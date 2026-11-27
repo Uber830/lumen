@@ -1,7 +1,13 @@
+// =============================================================================
+// The route of the student.
+// -----------------------------------------------------------------------------
+// The route file only declares the route and the metadata of the page: the
+// screen lives in its own module, so the router can split it.
+// =============================================================================
+
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PageHeader } from "@/components/ui-kit";
-import { LibraryGrid } from "@/features/resources/library-grid";
+import { EstudianteBiblioteca } from "@/features/student/screens/student-library";
 
 export const Route = createFileRoute("/estudiante/biblioteca")({
   head: () => ({
@@ -20,16 +26,3 @@ export const Route = createFileRoute("/estudiante/biblioteca")({
   }),
   component: EstudianteBiblioteca,
 });
-
-export function EstudianteBiblioteca() {
-  return (
-    <>
-      <PageHeader
-        title="Biblioteca"
-        subtitle="Todos los recursos publicados por el equipo de Lumen: se leen en la app y los simuladores se juegan aquí mismo."
-      />
-
-      <LibraryGrid actionLabel="Abrir" />
-    </>
-  );
-}

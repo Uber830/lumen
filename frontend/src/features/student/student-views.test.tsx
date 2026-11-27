@@ -192,13 +192,13 @@ async function render(element: React.ReactNode): Promise<string> {
 
 describe("the home of the student", () => {
   it("greets the student and gives the figures of the day", async () => {
-    const { StudentHome } = await import("@/routes/estudiante.index");
+    const { StudentHome } = await import("@/features/student/screens/student-home");
     const text = await render(<StudentHome />);
 
     expect(text).toContain("Hola, Sofía");
-    expect(text).toContain("Tenés 1 tareas pendientes y 7 recursos en tu biblioteca.");
+    expect(text).toContain("Tenés 1 tarea pendiente y 7 recursos en tu biblioteca.");
     expect(text).toContain("Promedio del periodo");
-    expect(text).toContain("4.20");
+    expect(text).toContain("4,20");
     expect(text).toContain("Funciones lineales");
     expect(text).toContain("Ecuaciones de primer grado");
   });
@@ -206,19 +206,19 @@ describe("the home of the student", () => {
 
 describe("the subjects of the student", () => {
   it("lists every subject with its teacher and its average", async () => {
-    const { EstudianteMaterias } = await import("@/routes/estudiante.materias");
+    const { EstudianteMaterias } = await import("@/features/student/screens/student-subjects");
     const text = await render(<EstudianteMaterias />);
 
     expect(text).toContain("Matemática");
     expect(text).toContain("Noveno A");
     expect(text).toContain("Ana Pérez");
-    expect(text).toContain("4.20");
+    expect(text).toContain("4,20");
   });
 });
 
 describe("the tasks of the student", () => {
   it("lists the works and the action they need", async () => {
-    const { Tareas } = await import("@/routes/estudiante.tareas");
+    const { Tareas } = await import("@/features/student/screens/student-tasks");
     const text = await render(<Tareas />);
 
     expect(text).toContain("Ecuaciones de primer grado");
@@ -229,19 +229,19 @@ describe("the tasks of the student", () => {
 
 describe("the grades of the student", () => {
   it("shows the average of the period", async () => {
-    const { Calificaciones } = await import("@/routes/estudiante.calificaciones");
+    const { Calificaciones } = await import("@/features/student/screens/student-grades");
     const text = await render(<Calificaciones />);
 
     expect(text).toContain("Calificaciones");
     expect(text).toContain("Promedios por materia");
-    expect(text).toContain("4.20");
+    expect(text).toContain("4,20");
     expect(text).toContain("Promedio del periodo");
   });
 });
 
 describe("the library of the student", () => {
   it("shows the shelf of the resources", async () => {
-    const { EstudianteBiblioteca } = await import("@/routes/estudiante.biblioteca");
+    const { EstudianteBiblioteca } = await import("@/features/student/screens/student-library");
     const text = await render(<EstudianteBiblioteca />);
 
     expect(text).toContain("Biblioteca");

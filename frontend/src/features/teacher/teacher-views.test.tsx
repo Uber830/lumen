@@ -186,7 +186,7 @@ async function render(element: React.ReactNode): Promise<string> {
 
 describe("the home of the teacher", () => {
   it("greets the teacher and counts what is waiting for him", async () => {
-    const { TeacherHome } = await import("@/routes/docente.index");
+    const { TeacherHome } = await import("@/features/teacher/screens/teacher-home");
     const text = await render(<TeacherHome />);
 
     expect(text).toContain("Hola, Julio");
@@ -206,7 +206,7 @@ describe("the home of the teacher", () => {
 
 describe("the classes of the teacher", () => {
   it("lists every class with its students, its material and its average", async () => {
-    const { Clases } = await import("@/routes/docente.clases");
+    const { Clases } = await import("@/features/teacher/screens/teacher-classes");
     const text = await render(<Clases />);
 
     expect(text).toContain("Matemática");
@@ -218,7 +218,7 @@ describe("the classes of the teacher", () => {
 
 describe("the tasks of the teacher", () => {
   it("lists the tasks that wait for a grade", async () => {
-    const { Tareas } = await import("@/routes/docente.tareas");
+    const { Tareas } = await import("@/features/teacher/screens/teacher-tasks");
     const text = await render(<Tareas />);
 
     expect(text).toContain("Ecuaciones de primer grado");
@@ -229,7 +229,7 @@ describe("the tasks of the teacher", () => {
 
 describe("the evaluations of the teacher", () => {
   it("lists the evaluations and how many questions each one has", async () => {
-    const { Evaluaciones } = await import("@/routes/docente.evaluaciones");
+    const { Evaluaciones } = await import("@/features/teacher/screens/teacher-evaluations");
     const text = await render(<Evaluaciones />);
 
     expect(text).toContain("Ecuaciones");
@@ -239,7 +239,7 @@ describe("the evaluations of the teacher", () => {
 
 describe("the library of the teacher", () => {
   it("shows the shelf of the resources", async () => {
-    const { Biblioteca } = await import("@/routes/docente.biblioteca");
+    const { Biblioteca } = await import("@/features/teacher/screens/teacher-library");
     const text = await render(<Biblioteca />);
 
     expect(text).toContain("Biblioteca");
