@@ -33,12 +33,16 @@ import { Route as AdminPeriodosRouteImport } from './routes/admin.periodos'
 import { Route as AdminPersonalizacionRouteImport } from './routes/admin.personalizacion'
 import { Route as AdminSoporteRouteImport } from './routes/admin.soporte'
 import { Route as DocenteIndexRouteImport } from './routes/docente.index'
+import { Route as DocenteBibliotecaRouteImport } from './routes/docente.biblioteca'
 import { Route as DocenteCalificacionesRouteImport } from './routes/docente.calificaciones'
 import { Route as DocenteChatRouteImport } from './routes/docente.chat'
+import { Route as DocenteClasesRouteImport } from './routes/docente.clases'
+import { Route as DocenteEvaluacionesRouteImport } from './routes/docente.evaluaciones'
 import { Route as DocenteIcfesRouteImport } from './routes/docente.icfes'
 import { Route as DocenteIcfesResultadosRouteImport } from './routes/docente.icfes-resultados'
 import { Route as DocenteIcfesSimulacrosRouteImport } from './routes/docente.icfes-simulacros'
 import { Route as DocenteMateriaRouteImport } from './routes/docente.materia'
+import { Route as DocenteTareasRouteImport } from './routes/docente.tareas'
 import { Route as EstudianteIndexRouteImport } from './routes/estudiante.index'
 import { Route as EstudianteChatRouteImport } from './routes/estudiante.chat'
 import { Route as EstudianteEvaluacionesRouteImport } from './routes/estudiante.evaluaciones'
@@ -173,6 +177,11 @@ const DocenteIndexRoute = DocenteIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DocenteRoute,
 } as any)
+const DocenteBibliotecaRoute = DocenteBibliotecaRouteImport.update({
+  id: '/biblioteca',
+  path: '/biblioteca',
+  getParentRoute: () => DocenteRoute,
+} as any)
 const DocenteCalificacionesRoute = DocenteCalificacionesRouteImport.update({
   id: '/calificaciones',
   path: '/calificaciones',
@@ -181,6 +190,16 @@ const DocenteCalificacionesRoute = DocenteCalificacionesRouteImport.update({
 const DocenteChatRoute = DocenteChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => DocenteRoute,
+} as any)
+const DocenteClasesRoute = DocenteClasesRouteImport.update({
+  id: '/clases',
+  path: '/clases',
+  getParentRoute: () => DocenteRoute,
+} as any)
+const DocenteEvaluacionesRoute = DocenteEvaluacionesRouteImport.update({
+  id: '/evaluaciones',
+  path: '/evaluaciones',
   getParentRoute: () => DocenteRoute,
 } as any)
 const DocenteIcfesRoute = DocenteIcfesRouteImport.update({
@@ -201,6 +220,11 @@ const DocenteIcfesSimulacrosRoute = DocenteIcfesSimulacrosRouteImport.update({
 const DocenteMateriaRoute = DocenteMateriaRouteImport.update({
   id: '/materia',
   path: '/materia',
+  getParentRoute: () => DocenteRoute,
+} as any)
+const DocenteTareasRoute = DocenteTareasRouteImport.update({
+  id: '/tareas',
+  path: '/tareas',
   getParentRoute: () => DocenteRoute,
 } as any)
 const EstudianteIndexRoute = EstudianteIndexRouteImport.update({
@@ -292,12 +316,16 @@ export interface FileRoutesByFullPath {
   '/admin/periodos': typeof AdminPeriodosRoute
   '/admin/personalizacion': typeof AdminPersonalizacionRoute
   '/admin/soporte': typeof AdminSoporteRoute
+  '/docente/biblioteca': typeof DocenteBibliotecaRoute
   '/docente/calificaciones': typeof DocenteCalificacionesRoute
   '/docente/chat': typeof DocenteChatRoute
+  '/docente/clases': typeof DocenteClasesRoute
+  '/docente/evaluaciones': typeof DocenteEvaluacionesRoute
   '/docente/icfes': typeof DocenteIcfesRoute
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/docente/tareas': typeof DocenteTareasRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
@@ -332,12 +360,16 @@ export interface FileRoutesByTo {
   '/admin/periodos': typeof AdminPeriodosRoute
   '/admin/personalizacion': typeof AdminPersonalizacionRoute
   '/admin/soporte': typeof AdminSoporteRoute
+  '/docente/biblioteca': typeof DocenteBibliotecaRoute
   '/docente/calificaciones': typeof DocenteCalificacionesRoute
   '/docente/chat': typeof DocenteChatRoute
+  '/docente/clases': typeof DocenteClasesRoute
+  '/docente/evaluaciones': typeof DocenteEvaluacionesRoute
   '/docente/icfes': typeof DocenteIcfesRoute
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/docente/tareas': typeof DocenteTareasRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
@@ -378,12 +410,16 @@ export interface FileRoutesById {
   '/admin/periodos': typeof AdminPeriodosRoute
   '/admin/personalizacion': typeof AdminPersonalizacionRoute
   '/admin/soporte': typeof AdminSoporteRoute
+  '/docente/biblioteca': typeof DocenteBibliotecaRoute
   '/docente/calificaciones': typeof DocenteCalificacionesRoute
   '/docente/chat': typeof DocenteChatRoute
+  '/docente/clases': typeof DocenteClasesRoute
+  '/docente/evaluaciones': typeof DocenteEvaluacionesRoute
   '/docente/icfes': typeof DocenteIcfesRoute
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/docente/tareas': typeof DocenteTareasRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
@@ -425,12 +461,16 @@ export interface FileRouteTypes {
     | '/admin/periodos'
     | '/admin/personalizacion'
     | '/admin/soporte'
+    | '/docente/biblioteca'
     | '/docente/calificaciones'
     | '/docente/chat'
+    | '/docente/clases'
+    | '/docente/evaluaciones'
     | '/docente/icfes'
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
     | '/docente/materia'
+    | '/docente/tareas'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
@@ -465,12 +505,16 @@ export interface FileRouteTypes {
     | '/admin/periodos'
     | '/admin/personalizacion'
     | '/admin/soporte'
+    | '/docente/biblioteca'
     | '/docente/calificaciones'
     | '/docente/chat'
+    | '/docente/clases'
+    | '/docente/evaluaciones'
     | '/docente/icfes'
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
     | '/docente/materia'
+    | '/docente/tareas'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
@@ -510,12 +554,16 @@ export interface FileRouteTypes {
     | '/admin/periodos'
     | '/admin/personalizacion'
     | '/admin/soporte'
+    | '/docente/biblioteca'
     | '/docente/calificaciones'
     | '/docente/chat'
+    | '/docente/clases'
+    | '/docente/evaluaciones'
     | '/docente/icfes'
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
     | '/docente/materia'
+    | '/docente/tareas'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
@@ -715,6 +763,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocenteIndexRouteImport
       parentRoute: typeof DocenteRoute
     }
+    '/docente/biblioteca': {
+      id: '/docente/biblioteca'
+      path: '/biblioteca'
+      fullPath: '/docente/biblioteca'
+      preLoaderRoute: typeof DocenteBibliotecaRouteImport
+      parentRoute: typeof DocenteRoute
+    }
     '/docente/calificaciones': {
       id: '/docente/calificaciones'
       path: '/calificaciones'
@@ -727,6 +782,20 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/docente/chat'
       preLoaderRoute: typeof DocenteChatRouteImport
+      parentRoute: typeof DocenteRoute
+    }
+    '/docente/clases': {
+      id: '/docente/clases'
+      path: '/clases'
+      fullPath: '/docente/clases'
+      preLoaderRoute: typeof DocenteClasesRouteImport
+      parentRoute: typeof DocenteRoute
+    }
+    '/docente/evaluaciones': {
+      id: '/docente/evaluaciones'
+      path: '/evaluaciones'
+      fullPath: '/docente/evaluaciones'
+      preLoaderRoute: typeof DocenteEvaluacionesRouteImport
       parentRoute: typeof DocenteRoute
     }
     '/docente/icfes': {
@@ -755,6 +824,13 @@ declare module '@tanstack/react-router' {
       path: '/materia'
       fullPath: '/docente/materia'
       preLoaderRoute: typeof DocenteMateriaRouteImport
+      parentRoute: typeof DocenteRoute
+    }
+    '/docente/tareas': {
+      id: '/docente/tareas'
+      path: '/tareas'
+      fullPath: '/docente/tareas'
+      preLoaderRoute: typeof DocenteTareasRouteImport
       parentRoute: typeof DocenteRoute
     }
     '/estudiante/': {
@@ -888,22 +964,30 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DocenteRouteChildren {
+  DocenteBibliotecaRoute: typeof DocenteBibliotecaRoute
   DocenteCalificacionesRoute: typeof DocenteCalificacionesRoute
   DocenteChatRoute: typeof DocenteChatRoute
+  DocenteClasesRoute: typeof DocenteClasesRoute
+  DocenteEvaluacionesRoute: typeof DocenteEvaluacionesRoute
   DocenteIcfesRoute: typeof DocenteIcfesRoute
   DocenteIcfesResultadosRoute: typeof DocenteIcfesResultadosRoute
   DocenteIcfesSimulacrosRoute: typeof DocenteIcfesSimulacrosRoute
   DocenteMateriaRoute: typeof DocenteMateriaRoute
+  DocenteTareasRoute: typeof DocenteTareasRoute
   DocenteIndexRoute: typeof DocenteIndexRoute
 }
 
 const DocenteRouteChildren: DocenteRouteChildren = {
+  DocenteBibliotecaRoute: DocenteBibliotecaRoute,
   DocenteCalificacionesRoute: DocenteCalificacionesRoute,
   DocenteChatRoute: DocenteChatRoute,
+  DocenteClasesRoute: DocenteClasesRoute,
+  DocenteEvaluacionesRoute: DocenteEvaluacionesRoute,
   DocenteIcfesRoute: DocenteIcfesRoute,
   DocenteIcfesResultadosRoute: DocenteIcfesResultadosRoute,
   DocenteIcfesSimulacrosRoute: DocenteIcfesSimulacrosRoute,
   DocenteMateriaRoute: DocenteMateriaRoute,
+  DocenteTareasRoute: DocenteTareasRoute,
   DocenteIndexRoute: DocenteIndexRoute,
 }
 
