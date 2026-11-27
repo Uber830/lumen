@@ -21,7 +21,7 @@ export const Route = createFileRoute("/docente/biblioteca")({
   component: Biblioteca,
 });
 
-function Biblioteca() {
+export function Biblioteca() {
   return (
     <>
       <PageHeader

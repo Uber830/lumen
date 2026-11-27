@@ -68,7 +68,7 @@ const COLUMNS: ActivityColumn[] = [
   { header: "", width: "160px" },
 ];
 
-function Evaluaciones() {
+export function Evaluaciones() {
   const { session } = useRouteContext({ from: "/docente/evaluaciones" });
   const schoolId = session.primarySchoolId;
   const teacherId = session.user.id;

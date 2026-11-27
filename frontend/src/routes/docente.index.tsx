@@ -42,7 +42,7 @@ function firstNameOf(given: string | null, full: string | null): string {
   return "";
 }
 
-function TeacherHome() {
+export function TeacherHome() {
   const { session } = useRouteContext({ from: "/docente/" });
   const schoolId = session.primarySchoolId;
   const teacherId = session.user.id;

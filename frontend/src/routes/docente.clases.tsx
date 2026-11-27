@@ -43,7 +43,7 @@ function averageLabel(average: number | null): string {
   return average.toFixed(1).replace(".", ",");
 }
 
-function Clases() {
+export function Clases() {
   const { session } = useRouteContext({ from: "/docente/clases" });
   const schoolId = session.primarySchoolId;
   const teacherId = session.user.id;
