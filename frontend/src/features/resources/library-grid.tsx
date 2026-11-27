@@ -25,11 +25,7 @@ import {
 } from "@/components/ui-kit";
 import { audienceLabel, coverOf, ResourceCard } from "@/features/resources/resource-card";
 import { LibraryPreview } from "@/features/resources/library-preview";
-import {
-  LIBRARY_PAGE_SIZE,
-  useLibrary,
-  type LibraryItem,
-} from "@/lib/library/library";
+import { LIBRARY_PAGE_SIZE, useLibrary, type LibraryItem } from "@/lib/library/library";
 
 /** The size of a piece, in the units a person reads. */
 export function formatLibrarySize(bytes: number | null): string {
@@ -110,9 +106,7 @@ export function LibraryGrid({
           </select>
 
           <div className="ml-auto">
-            <Chip tone="muted">
-              {library.data ? `${library.data.total} recursos` : "—"}
-            </Chip>
+            <Chip tone="muted">{library.data ? `${library.data.total} recursos` : "—"}</Chip>
           </div>
         </Toolbar>
 

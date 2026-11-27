@@ -15,10 +15,7 @@
 // team that publishes it and to the one that reads it.
 // =============================================================================
 
-import {
-  useQuery,
-  type UseQueryResult,
-} from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import { api, apiBaseUrl } from "@/lib/api/client";
 
