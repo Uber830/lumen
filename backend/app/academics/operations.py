@@ -802,11 +802,16 @@ async def list_teachers_for_student(
     Only the teachers of the student's own courses: a student does not
     get the staff directory of the school. Each teacher comes with the
     subjects they teach that student.
+
+    The profile is joined on the left: a teacher without a profile is
+    still a teacher, and the name it has is in the account. With an inner
+    join the teachers without a profile disappeared and the list came out
+    empty, so the student saw no teacher in their own subjects.
     """
     result = await session.execute(
         select(
             TeacherAssignment.teacher_id,
-            Profile.full_name,
+            func.coalesce(Profile.full_name, User.full_name),
             User.email,
             Subject.name,
         )
@@ -817,7 +822,7 @@ async def list_teachers_for_student(
             & (StudentEnrollment.student_id == student_id),
         )
         .join(Subject, Subject.id == CourseSubject.subject_id)
-        .join(Profile, Profile.id == TeacherAssignment.teacher_id)
+        .outerjoin(Profile, Profile.id == TeacherAssignment.teacher_id)
         .join(User, User.id == TeacherAssignment.teacher_id)
         .where(
             TeacherAssignment.school_id == school_id,

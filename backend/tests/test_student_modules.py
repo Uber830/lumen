@@ -159,6 +159,34 @@ async def test_a_student_without_courses_has_no_teachers(client, session_factory
     assert response.json() == []
 
 
+async def test_a_teacher_without_a_profile_still_comes_to_the_student(client, session_factory):
+    """A teacher without a profile is still a teacher.
+
+    The name the student sees comes from the account when the profile is
+    missing: with an inner join the teacher disappeared and the student
+    saw an empty list of teachers in their own subjects.
+    """
+    school = await seed_school_with_members(session_factory)
+    await _seed_course_subject_with_teacher(session_factory, school)
+
+    async with session_factory() as session:
+        from app.db.models import Profile
+
+        profile = await session.get(Profile, school.teacher_id)
+        assert profile is not None
+        await session.delete(profile)
+        await session.commit()
+
+    response = client.get("/v1/academics/my-teachers", headers=_auth(school.student_id))
+    assert response.status_code == 200, response.text
+
+    rows = response.json()
+    assert len(rows) == 1
+    assert rows[0]["user_id"] == str(school.teacher_id)
+    assert rows[0]["full_name"] == "Teacher"
+    assert rows[0]["subjects"] == ["Matematicas"]
+
+
 async def test_only_a_student_lists_their_teachers(client, session_factory):
     school = await seed_school_with_members(session_factory)
     await _seed_course_subject_with_teacher(session_factory, school)
