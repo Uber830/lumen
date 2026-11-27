@@ -1,46 +1,41 @@
 // =============================================================================
 // The menu of the teacher.
 // -----------------------------------------------------------------------------
-// The groups say what the section is about: the work of the day and the
-// tests of the school.
+// The groups say what the section is about: the operation of the day and the
+// communication with the community of the school.
 //
-// This file is the menu of the teacher as it is today; the role is being
-// rebuilt in its own branch.
+// The teacher reads the library of the platform, works on the classes of the
+// period and grades what the students hand in.
 // =============================================================================
 
 import {
   BarChart3,
   BookOpen,
+  ClipboardList,
   FileCheck2,
-  ListChecks,
+  LayoutDashboard,
+  Layers,
   MessageSquare,
-  PieChart,
-  Target,
 } from "lucide-react";
 
 import type { NavGroup } from "./types";
 
 export const NAV_DOCENTE: NavGroup[] = [
   {
-    label: "Mi trabajo",
+    label: "Operación",
     items: [
-      { label: "Mis materias", to: "/docente", icon: BookOpen },
-      { label: "Materia", to: "/docente/materia", icon: FileCheck2 },
-      { label: "Calificaciones", to: "/docente/calificaciones", icon: BarChart3 },
-      { label: "Mensajes", to: "/docente/chat", icon: MessageSquare },
+      { label: "Mi inicio", to: "/docente", icon: LayoutDashboard },
+      { label: "Biblioteca", to: "/docente/biblioteca", icon: BookOpen },
+      { label: "Mis clases", to: "/docente/clases", icon: Layers },
+      { label: "Tareas", to: "/docente/tareas", icon: ClipboardList },
+      { label: "Evaluaciones", to: "/docente/evaluaciones", icon: FileCheck2 },
     ],
   },
   {
-    label: "Pruebas",
+    label: "Comunicación",
     items: [
-      { label: "Banco ICFES", to: "/docente/icfes", icon: ListChecks, icfes: true },
-      { label: "Simulacros ICFES", to: "/docente/icfes-simulacros", icon: Target, icfes: true },
-      {
-        label: "Resultados ICFES",
-        to: "/docente/icfes-resultados",
-        icon: PieChart,
-        icfes: true,
-      },
+      { label: "Mensajes", to: "/docente/chat", icon: MessageSquare },
+      { label: "Calificaciones", to: "/docente/calificaciones", icon: BarChart3 },
     ],
   },
 ];
