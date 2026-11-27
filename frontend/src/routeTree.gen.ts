@@ -40,10 +40,13 @@ import { Route as DocenteIcfesResultadosRouteImport } from './routes/docente.icf
 import { Route as DocenteIcfesSimulacrosRouteImport } from './routes/docente.icfes-simulacros'
 import { Route as DocenteMateriaRouteImport } from './routes/docente.materia'
 import { Route as EstudianteIndexRouteImport } from './routes/estudiante.index'
+import { Route as EstudianteBibliotecaRouteImport } from './routes/estudiante.biblioteca'
+import { Route as EstudianteCalificacionesRouteImport } from './routes/estudiante.calificaciones'
 import { Route as EstudianteChatRouteImport } from './routes/estudiante.chat'
 import { Route as EstudianteEvaluacionesRouteImport } from './routes/estudiante.evaluaciones'
 import { Route as EstudianteIcfesRouteImport } from './routes/estudiante.icfes'
 import { Route as EstudianteMaterialesRouteImport } from './routes/estudiante.materiales'
+import { Route as EstudianteMateriasRouteImport } from './routes/estudiante.materias'
 import { Route as EstudianteNotasRouteImport } from './routes/estudiante.notas'
 import { Route as EstudianteTareasRouteImport } from './routes/estudiante.tareas'
 import { Route as PerfilIndexRouteImport } from './routes/perfil.index'
@@ -208,6 +211,17 @@ const EstudianteIndexRoute = EstudianteIndexRouteImport.update({
   path: '/',
   getParentRoute: () => EstudianteRoute,
 } as any)
+const EstudianteBibliotecaRoute = EstudianteBibliotecaRouteImport.update({
+  id: '/biblioteca',
+  path: '/biblioteca',
+  getParentRoute: () => EstudianteRoute,
+} as any)
+const EstudianteCalificacionesRoute =
+  EstudianteCalificacionesRouteImport.update({
+    id: '/calificaciones',
+    path: '/calificaciones',
+    getParentRoute: () => EstudianteRoute,
+  } as any)
 const EstudianteChatRoute = EstudianteChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -226,6 +240,11 @@ const EstudianteIcfesRoute = EstudianteIcfesRouteImport.update({
 const EstudianteMaterialesRoute = EstudianteMaterialesRouteImport.update({
   id: '/materiales',
   path: '/materiales',
+  getParentRoute: () => EstudianteRoute,
+} as any)
+const EstudianteMateriasRoute = EstudianteMateriasRouteImport.update({
+  id: '/materias',
+  path: '/materias',
   getParentRoute: () => EstudianteRoute,
 } as any)
 const EstudianteNotasRoute = EstudianteNotasRouteImport.update({
@@ -298,10 +317,13 @@ export interface FileRoutesByFullPath {
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/estudiante/biblioteca': typeof EstudianteBibliotecaRoute
+  '/estudiante/calificaciones': typeof EstudianteCalificacionesRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
   '/estudiante/materiales': typeof EstudianteMaterialesRoute
+  '/estudiante/materias': typeof EstudianteMateriasRoute
   '/estudiante/notas': typeof EstudianteNotasRoute
   '/estudiante/tareas': typeof EstudianteTareasRoute
   '/perfil/notificaciones': typeof PerfilNotificacionesRoute
@@ -338,10 +360,13 @@ export interface FileRoutesByTo {
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/estudiante/biblioteca': typeof EstudianteBibliotecaRoute
+  '/estudiante/calificaciones': typeof EstudianteCalificacionesRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
   '/estudiante/materiales': typeof EstudianteMaterialesRoute
+  '/estudiante/materias': typeof EstudianteMateriasRoute
   '/estudiante/notas': typeof EstudianteNotasRoute
   '/estudiante/tareas': typeof EstudianteTareasRoute
   '/perfil/notificaciones': typeof PerfilNotificacionesRoute
@@ -384,10 +409,13 @@ export interface FileRoutesById {
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/estudiante/biblioteca': typeof EstudianteBibliotecaRoute
+  '/estudiante/calificaciones': typeof EstudianteCalificacionesRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
   '/estudiante/materiales': typeof EstudianteMaterialesRoute
+  '/estudiante/materias': typeof EstudianteMateriasRoute
   '/estudiante/notas': typeof EstudianteNotasRoute
   '/estudiante/tareas': typeof EstudianteTareasRoute
   '/perfil/notificaciones': typeof PerfilNotificacionesRoute
@@ -431,10 +459,13 @@ export interface FileRouteTypes {
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
     | '/docente/materia'
+    | '/estudiante/biblioteca'
+    | '/estudiante/calificaciones'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
     | '/estudiante/materiales'
+    | '/estudiante/materias'
     | '/estudiante/notas'
     | '/estudiante/tareas'
     | '/perfil/notificaciones'
@@ -471,10 +502,13 @@ export interface FileRouteTypes {
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
     | '/docente/materia'
+    | '/estudiante/biblioteca'
+    | '/estudiante/calificaciones'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
     | '/estudiante/materiales'
+    | '/estudiante/materias'
     | '/estudiante/notas'
     | '/estudiante/tareas'
     | '/perfil/notificaciones'
@@ -516,10 +550,13 @@ export interface FileRouteTypes {
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
     | '/docente/materia'
+    | '/estudiante/biblioteca'
+    | '/estudiante/calificaciones'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
     | '/estudiante/materiales'
+    | '/estudiante/materias'
     | '/estudiante/notas'
     | '/estudiante/tareas'
     | '/perfil/notificaciones'
@@ -764,6 +801,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EstudianteIndexRouteImport
       parentRoute: typeof EstudianteRoute
     }
+    '/estudiante/biblioteca': {
+      id: '/estudiante/biblioteca'
+      path: '/biblioteca'
+      fullPath: '/estudiante/biblioteca'
+      preLoaderRoute: typeof EstudianteBibliotecaRouteImport
+      parentRoute: typeof EstudianteRoute
+    }
+    '/estudiante/calificaciones': {
+      id: '/estudiante/calificaciones'
+      path: '/calificaciones'
+      fullPath: '/estudiante/calificaciones'
+      preLoaderRoute: typeof EstudianteCalificacionesRouteImport
+      parentRoute: typeof EstudianteRoute
+    }
     '/estudiante/chat': {
       id: '/estudiante/chat'
       path: '/chat'
@@ -790,6 +841,13 @@ declare module '@tanstack/react-router' {
       path: '/materiales'
       fullPath: '/estudiante/materiales'
       preLoaderRoute: typeof EstudianteMaterialesRouteImport
+      parentRoute: typeof EstudianteRoute
+    }
+    '/estudiante/materias': {
+      id: '/estudiante/materias'
+      path: '/materias'
+      fullPath: '/estudiante/materias'
+      preLoaderRoute: typeof EstudianteMateriasRouteImport
       parentRoute: typeof EstudianteRoute
     }
     '/estudiante/notas': {
@@ -911,20 +969,26 @@ const DocenteRouteWithChildren =
   DocenteRoute._addFileChildren(DocenteRouteChildren)
 
 interface EstudianteRouteChildren {
+  EstudianteBibliotecaRoute: typeof EstudianteBibliotecaRoute
+  EstudianteCalificacionesRoute: typeof EstudianteCalificacionesRoute
   EstudianteChatRoute: typeof EstudianteChatRoute
   EstudianteEvaluacionesRoute: typeof EstudianteEvaluacionesRoute
   EstudianteIcfesRoute: typeof EstudianteIcfesRoute
   EstudianteMaterialesRoute: typeof EstudianteMaterialesRoute
+  EstudianteMateriasRoute: typeof EstudianteMateriasRoute
   EstudianteNotasRoute: typeof EstudianteNotasRoute
   EstudianteTareasRoute: typeof EstudianteTareasRoute
   EstudianteIndexRoute: typeof EstudianteIndexRoute
 }
 
 const EstudianteRouteChildren: EstudianteRouteChildren = {
+  EstudianteBibliotecaRoute: EstudianteBibliotecaRoute,
+  EstudianteCalificacionesRoute: EstudianteCalificacionesRoute,
   EstudianteChatRoute: EstudianteChatRoute,
   EstudianteEvaluacionesRoute: EstudianteEvaluacionesRoute,
   EstudianteIcfesRoute: EstudianteIcfesRoute,
   EstudianteMaterialesRoute: EstudianteMaterialesRoute,
+  EstudianteMateriasRoute: EstudianteMateriasRoute,
   EstudianteNotasRoute: EstudianteNotasRoute,
   EstudianteTareasRoute: EstudianteTareasRoute,
   EstudianteIndexRoute: EstudianteIndexRoute,
