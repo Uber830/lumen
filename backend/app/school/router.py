@@ -96,6 +96,26 @@ def _require_admin(context: RequestContext) -> Membership:
     return membership
 
 
+def _require_reader(context: RequestContext) -> Membership:
+    """The membership of a reader of the library, or a refusal.
+
+    The administrator manages the library and has its own panel. The
+    teacher and the student read it: they get the pieces that are
+    published for them, and nothing else.
+
+    The school comes from the session, never from the request.
+    """
+    from app.core.errors import ForbiddenError
+
+    membership = context.require_any_membership()
+    if membership.role not in (SchoolRole.TEACHER, SchoolRole.STUDENT):
+        raise ForbiddenError(
+            "Only teachers and students can read the library.",
+            code="insufficient_role",
+        )
+    return membership
+
+
 @router.get("/me", response_model=SchoolAdminMe)
 async def school_me(
     context: Annotated[RequestContext, Depends(get_context)],
@@ -416,6 +436,99 @@ async def delete_school_material(
     """
     membership = _require_admin(context)
     await operations.delete_school_material(session, membership.school_id, material_id)
+
+
+# ---------------------------------------------------------------------------
+# The library that the roles read
+# ---------------------------------------------------------------------------
+#
+# The teacher and the student do not manage the library: they read it.
+# They get the pieces that the editorial team published for them and
+# that the platform enabled for the school, and the audience of the
+# piece is the gate: nobody sees what is not for them.
+
+
+@router.get("/library", response_model=MaterialPage)
+async def list_school_library(
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+    q: Annotated[str | None, Query(description="Título, área o ID del material")] = None,
+    area: Annotated[str | None, Query(description="El área del material")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=50)] = 12,
+) -> MaterialPage:
+    """The library, as the caller may read it.
+
+    Read only: the roles that read the library do not publish, they do
+    not decide who sees what and they do not choose the school. The
+    filters and the pagination run in the server.
+    """
+    membership = _require_reader(context)
+    audiences = operations.library_audiences(membership.role)
+    page_data = await operations.list_material(
+        session,
+        membership.school_id,
+        query=q,
+        area=area,
+        audiences=audiences,
+        page=page,
+        per_page=per_page,
+    )
+    return MaterialPage.model_validate(page_data)
+
+
+@router.get("/library/{material_id}", response_model=MaterialDetailOut)
+async def get_school_library_material(
+    material_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> MaterialDetailOut:
+    """One piece of the library, with its access confirmed.
+
+    A piece that is not published for the caller answers 404: the
+    endpoint must not confirm that it exists.
+    """
+    membership = _require_reader(context)
+    audiences = operations.library_audiences(membership.role)
+    material = await operations.get_library_material(
+        session, membership.school_id, material_id, audiences
+    )
+    if material is None:
+        raise NotFoundError("Material not found.")
+    return MaterialDetailOut.model_validate(material)
+
+
+@router.get("/library/{material_id}/file")
+async def get_school_library_material_file(
+    material_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> Response:
+    """The file of a piece of the library.
+
+    The file is served by the API and shown inside the platform: the
+    material is consulted, not downloaded.
+    """
+    membership = _require_reader(context)
+    audiences = operations.library_audiences(membership.role)
+    found = await operations.get_library_material_file(
+        session, membership.school_id, material_id, audiences
+    )
+    if found is None:
+        raise NotFoundError("Material not found.")
+    stored, _material = found
+
+    try:
+        content = await get_storage().read(key=stored.storage_key)
+    except FileNotFoundError as error:
+        raise NotFoundError("The file is not in the storage.") from error
+
+    name = stored.file_name.replace('"', "'").replace("\n", " ").replace("\r", " ")
+    return Response(
+        content=content,
+        media_type=stored.mime_type,
+        headers={"Content-Disposition": f'inline; filename="{name}"'},
+    )
 
 
 @router.get("/overview", response_model=SchoolOverview)
