@@ -16,7 +16,17 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, Text, UniqueConstraint, text
+from sqlalchemy import (
+    ARRAY,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -168,6 +178,8 @@ class EvaluationAnswerKey(Base):
     closed_answer: Mapped[int | None] = mapped_column(Integer, nullable=True)
     closed_boolean: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     model_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # For multiple: the indexes of the options that are right.
+    closed_options: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
     points: Mapped[Decimal] = mapped_column(
         Numeric(5, 2),
         nullable=False,
@@ -285,6 +297,8 @@ class EvaluationAnswer(Base):
     closed_answer: Mapped[int | None] = mapped_column(Integer, nullable=True)
     closed_boolean: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     text_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # For multiple: the indexes of the options the student marked.
+    closed_options: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
     points_awarded: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 2),
         nullable=True,

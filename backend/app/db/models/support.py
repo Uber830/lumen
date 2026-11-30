@@ -69,6 +69,19 @@ class SupportCase(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    # The conversation of the school that this case mirrors. It is set
+    # when the case comes from a message of "Mensajes" addressed to the
+    # administration: what the platform answers in the thread of the case
+    # is also written in that conversation.
+    #
+    # The conversation may be deleted: the case keeps living without it,
+    # and the answer has nowhere to travel back to.
+    chat_conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("public.chat_conversations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
 
 class SupportMessage(Base):

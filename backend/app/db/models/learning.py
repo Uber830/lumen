@@ -151,6 +151,11 @@ class Task(Base):
         Numeric(5, 2),
         nullable=True,
     )
+    # The file that explains the task, when the teacher attaches one:
+    # the path of the file in the store, its name and its type.
+    attachment_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attachment_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attachment_type: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

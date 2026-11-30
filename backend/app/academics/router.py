@@ -38,6 +38,7 @@ from app.academics.schemas import (
     CourseSummary,
     CourseUpdate,
     SchoolMemberOut,
+    StudentClassmateOut,
     StudentEnrollmentCreate,
     StudentEnrollmentOut,
     StudentEnrollmentUpdate,
@@ -723,6 +724,41 @@ async def list_my_teachers(
             subjects=subjects,
         )
         for teacher_id, full_name, email, subjects in rows
+    ]
+
+
+@router.get("/my-classmates", response_model=list[StudentClassmateOut])
+async def list_my_classmates(
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> list[StudentClassmateOut]:
+    """The classmates of the caller: the students of their own courses.
+
+    A student uses this to start a conversation with a companion. It is
+    deliberately narrower than the member directory: only the students
+    they actually share a course with.
+    """
+    school_id = _school_id(context)
+
+    if context.role_in(school_id) != SchoolRole.STUDENT:
+        from app.core.errors import ForbiddenError
+
+        raise ForbiddenError(
+            "Only a student can list their classmates.",
+            code="insufficient_role",
+        )
+
+    rows = await operations.list_classmates_for_student(
+        session, school_id=school_id, student_id=context.user_id
+    )
+    return [
+        StudentClassmateOut(
+            user_id=classmate_id,
+            full_name=full_name,
+            email=email,
+            courses=courses,
+        )
+        for classmate_id, full_name, email, courses in rows
     ]
 
 

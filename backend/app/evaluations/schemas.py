@@ -66,11 +66,11 @@ class QuestionCreate(BaseModel):
 
     @model_validator(mode="after")
     def _check_options(self) -> QuestionCreate:
-        """A multiple-choice question needs at least two options."""
-        if self.kind == EvaluationKind.MULTIPLE_CHOICE and (
+        """A question with options needs at least two of them."""
+        if self.kind in (EvaluationKind.MULTIPLE_CHOICE, EvaluationKind.MULTIPLE) and (
             not self.options or len(self.options) < 2
         ):
-            raise ValueError("a multiple_choice question needs at least two options")
+            raise ValueError("a question with options needs at least two options")
         return self
 
 
@@ -108,11 +108,14 @@ class AnswerKeyCreate(BaseModel):
     closed_boolean: bool | None = None
     # The expected answer, for an open question.
     model_answer: str | None = Field(default=None, max_length=4000)
+    # The options that are right, for a question with several correct
+    # answers.
+    closed_options: list[int] | None = None
     points: Decimal = Field(default=Decimal("1.0"), ge=0)
 
     @model_validator(mode="after")
     def _check_exactly_one(self) -> AnswerKeyCreate:
-        """Exactly one of the three shapes is set.
+        """Exactly one of the four shapes is set.
 
         This mirrors the `evaluation_answer_keys_shape_ck` constraint
         the migrations declare.
@@ -121,11 +124,15 @@ class AnswerKeyCreate(BaseModel):
             self.closed_answer is not None,
             self.closed_boolean is not None,
             self.model_answer is not None,
+            self.closed_options is not None,
         ]
         if sum(given) != 1:
             raise ValueError(
-                "exactly one of closed_answer, closed_boolean or model_answer must be set"
+                "exactly one of closed_answer, closed_boolean, model_answer or "
+                "closed_options must be set"
             )
+        if self.closed_options is not None and not self.closed_options:
+            raise ValueError("closed_options cannot be empty")
         return self
 
 
@@ -139,6 +146,7 @@ class AnswerKeyOut(BaseModel):
     closed_answer: int | None
     closed_boolean: bool | None
     model_answer: str | None
+    closed_options: list[int] | None
     points: Decimal
     created_at: datetime
     updated_at: datetime
@@ -154,19 +162,26 @@ class AnswerCreate(BaseModel):
     closed_answer: int | None = Field(default=None, ge=0)
     closed_boolean: bool | None = None
     text_answer: str | None = Field(default=None, max_length=20000)
+    # The options the student marked, for a question with several
+    # correct answers.
+    closed_options: list[int] | None = None
 
     @model_validator(mode="after")
     def _check_exactly_one(self) -> AnswerCreate:
-        """Exactly one of the three shapes is set."""
+        """Exactly one of the four shapes is set."""
         given = [
             self.closed_answer is not None,
             self.closed_boolean is not None,
             self.text_answer is not None,
+            self.closed_options is not None,
         ]
         if sum(given) != 1:
             raise ValueError(
-                "exactly one of closed_answer, closed_boolean or text_answer must be set"
+                "exactly one of closed_answer, closed_boolean, text_answer or "
+                "closed_options must be set"
             )
+        if self.closed_options is not None and not self.closed_options:
+            raise ValueError("closed_options cannot be empty")
         return self
 
 
@@ -193,6 +208,7 @@ class AnswerOut(BaseModel):
     closed_answer: int | None
     closed_boolean: bool | None
     text_answer: str | None
+    closed_options: list[int] | None
     points_awarded: Decimal | None
     graded_by: uuid.UUID | None
     graded_at: datetime | None
@@ -208,11 +224,34 @@ class GradeAnswerRequest(BaseModel):
     feedback: str | None = Field(default=None, max_length=2000)
 
 
+class AttemptAnswerGrade(BaseModel):
+    """The grading of one open answer of an attempt."""
+
+    question_id: uuid.UUID
+    points_awarded: Decimal = Field(ge=0)
+    feedback: str | None = Field(default=None, max_length=2000)
+
+
+class AttemptGradeRequest(BaseModel):
+    """The teacher's grading of a whole attempt.
+
+    The closed questions are scored by the server against the answer
+    keys, so only the open ones are graded here. The attempt closes
+    with this: it goes from `submitted` to `graded` and keeps the score
+    of everything.
+    """
+
+    answers: list[AttemptAnswerGrade] = Field(default_factory=list)
+    feedback: str | None = Field(default=None, max_length=2000)
+
+
 __all__ = [
     "AnswerCreate",
     "AnswerKeyCreate",
     "AnswerKeyOut",
     "AnswerOut",
+    "AttemptAnswerGrade",
+    "AttemptGradeRequest",
     "AttemptOut",
     "EvaluationCreate",
     "EvaluationOut",

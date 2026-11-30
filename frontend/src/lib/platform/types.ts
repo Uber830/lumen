@@ -249,7 +249,13 @@ export type CaseLevel = "info" | "aviso" | "urgente";
 
 export type CaseStatus = "abierto" | "en_espera" | "resuelto";
 
-export type CaseChannel = "formulario_colegio" | "formulario_web" | "correo" | "llamada";
+export type CaseChannel =
+  | "formulario_colegio"
+  | "formulario_web"
+  | "correo"
+  | "llamada"
+  /** A message of "Mensajes" that the school wrote to its administration. */
+  | "mensaje_colegio";
 
 export type CaseCategory = "problema_tecnico" | "solicitud_material" | "duda_acceso" | "otro";
 
@@ -338,6 +344,7 @@ export const CASE_CHANNEL_LABEL: Record<CaseChannel, string> = {
   formulario_web: "Formulario web",
   correo: "Correo",
   llamada: "Llamada",
+  mensaje_colegio: "Mensaje del colegio",
 };
 
 /** What the school is asking for. */

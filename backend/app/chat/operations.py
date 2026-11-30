@@ -37,6 +37,7 @@ from app.db.models import (
     User,
 )
 from app.notifications.service import notify_chat_message
+from app.school.support import mirror_chat_message
 
 
 async def list_conversations(
@@ -297,6 +298,15 @@ async def send_message(
 
     # And their open panel is told to ask for the new message.
     await _announce_message(session, message=message)
+
+    # A message that goes to the administration of the school also
+    # reaches the desk of the support: the team of the platform is the
+    # one who answers, and it reads the message there.
+    await mirror_chat_message(
+        session,
+        message=message,
+        conversation=conversation,
+    )
     return message
 
 

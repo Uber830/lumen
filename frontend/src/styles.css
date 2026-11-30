@@ -241,6 +241,24 @@
 }
 
 /*
+ * The text that carries formulas.
+ *
+ * KaTeX draws the mathematics with its own fonts: that is the point of
+ * it. The size is a little bigger than the text around it, because a
+ * fraction needs room, and the formula on its own line keeps the
+ * margin of a paragraph.
+ */
+@utility math-text {
+  .katex {
+    font-size: 1.06em;
+  }
+
+  .katex-display {
+    margin: 0.35em 0;
+  }
+}
+
+/*
  * The cell that carries a code: the identifier is read character by
  * character, so it is set in the monospaced face.
  */

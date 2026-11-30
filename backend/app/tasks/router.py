@@ -145,9 +145,35 @@ async def create_task(
         description=body.description,
         due_at=body.due_at,
         max_score=body.max_score,
+        attachment_path=_check_attachment(school_id, body.course_subject_id, body.attachment_path),
+        attachment_name=body.attachment_name,
+        attachment_type=body.attachment_type,
     )
     await session.commit()
     return TaskOut.model_validate(task, from_attributes=True)
+
+
+def _check_attachment(
+    school_id: uuid.UUID,
+    course_subject_id: uuid.UUID,
+    path: str | None,
+) -> str | None:
+    """The file of a task has to be a file of that course subject.
+
+    The path of a file says who owns it: the material of a class lives
+    under its school and its course subject. A task may only carry a
+    file of the matter it belongs to.
+    """
+    if path is None:
+        return None
+
+    prefix = f"class-content/{school_id}/{course_subject_id}/"
+    if not path.startswith(prefix):
+        raise ForbiddenError(
+            "El archivo adjunto no pertenece a esa materia.",
+            code="attachment_forbidden",
+        )
+    return path
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
@@ -173,11 +199,38 @@ async def update_task(
             code="course_subject_forbidden",
         )
 
+    changes = _changes(body)
+
+    # A task may move to another course subject, but the teacher has to
+    # be able to write in the destination too: otherwise a task of one
+    # class would end up in another one without permission.
+    destination = task.course_subject_id
+    requested = changes.get("course_subject_id")
+    if requested is not None and requested != task.course_subject_id:
+        destination = uuid.UUID(str(requested))
+        if not await can_write_course_subject(
+            session,
+            context=context,
+            school_id=school_id,
+            course_subject_id=destination,
+        ):
+            raise ForbiddenError(
+                "Only the teacher assigned to that course subject can move the task there.",
+                code="course_subject_forbidden",
+            )
+
+    # The file of the task has to be a file of the course subject the
+    # task ends up in, not of the one it came from.
+    if changes.get("attachment_path") is not None:
+        changes["attachment_path"] = _check_attachment(
+            school_id, destination, str(changes["attachment_path"])
+        )
+
     updated = await operations.update_task(
         session,
         task_id=task_id,
         school_id=school_id,
-        changes=_changes(body),
+        changes=changes,
     )
     await session.commit()
     return TaskOut.model_validate(updated, from_attributes=True)

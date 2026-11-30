@@ -22,6 +22,7 @@ from sqlalchemy import Select, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, NotFoundError, ServiceUnavailableError
+from app.db.enums import SchoolRole
 from app.db.models import (
     AcademicPeriod,
     Course,
@@ -402,6 +403,7 @@ async def list_material(
     query: str | None = None,
     area: str | None = None,
     audience: str | None = None,
+    audiences: tuple[str, ...] | None = None,
     page: int = 1,
     per_page: int = 6,
 ) -> dict[str, Any]:
@@ -412,6 +414,11 @@ async def list_material(
 
     Only the material the platform enabled for this school comes back.
     The catalog as a whole is not visible to this role.
+
+    `audiences` is the set of audiences the caller may read. It is the
+    gate of the roles that read the library instead of managing it: a
+    teacher gets the pieces for everybody and the ones for teachers,
+    and nothing else.
     """
     page = max(1, page)
     per_page = max(1, min(per_page, 50))
@@ -428,6 +435,8 @@ async def list_material(
         filters.append(Material.area == area)
     if audience:
         filters.append(Material.visible_to == audience)
+    if audiences:
+        filters.append(Material.visible_to.in_(audiences))
     if query:
         pattern = f"%{query.strip().lower()}%"
         filters.append(
@@ -488,15 +497,18 @@ async def list_material(
 
     # The areas that the school can filter by: the ones it has material
     # of. The filter never offers an area with nothing behind it.
+    area_filters = [
+        MaterialSchool.school_id == school_id,
+        MaterialSchool.enabled.is_(True),
+        MaterialSchool.archived_at.is_(None),
+        Material.state == PUBLISHED_STATE,
+    ]
+    if audiences:
+        area_filters.append(Material.visible_to.in_(audiences))
     areas_result = await session.execute(
         select(Material.area)
         .join(MaterialSchool, MaterialSchool.material_id == Material.id)
-        .where(
-            MaterialSchool.school_id == school_id,
-            MaterialSchool.enabled.is_(True),
-            MaterialSchool.archived_at.is_(None),
-            Material.state == PUBLISHED_STATE,
-        )
+        .where(*area_filters)
         .distinct()
         .order_by(Material.area)
     )
@@ -508,12 +520,7 @@ async def list_material(
         session,
         select(func.count(Material.id))
         .join(MaterialSchool, MaterialSchool.material_id == Material.id)
-        .where(
-            MaterialSchool.school_id == school_id,
-            MaterialSchool.enabled.is_(True),
-            MaterialSchool.archived_at.is_(None),
-            Material.state == PUBLISHED_STATE,
-        ),
+        .where(*area_filters),
     )
 
     # The audiences the school can filter by: the ones it has material
@@ -521,16 +528,11 @@ async def list_material(
     audiences_result = await session.execute(
         select(Material.visible_to)
         .join(MaterialSchool, MaterialSchool.material_id == Material.id)
-        .where(
-            MaterialSchool.school_id == school_id,
-            MaterialSchool.enabled.is_(True),
-            MaterialSchool.archived_at.is_(None),
-            Material.state == PUBLISHED_STATE,
-        )
+        .where(*area_filters)
         .distinct()
         .order_by(Material.visible_to)
     )
-    audiences = [str(value) for value in audiences_result.scalars().all()]
+    audiences_found = [str(value) for value in audiences_result.scalars().all()]
 
     return {
         "items": items,
@@ -540,8 +542,75 @@ async def list_material(
         "per_page": per_page,
         "pages": (total + per_page - 1) // per_page if total else 0,
         "areas": areas,
-        "audiences": audiences,
+        "audiences": audiences_found,
     }
+
+
+# ---------------------------------------------------------------------------
+# The library that the roles read
+# ---------------------------------------------------------------------------
+#
+# The administrator manages the library of the school: it sees every
+# piece and decides who gets it. The teacher and the student read it:
+# they see the pieces that the editorial team published for them and
+# that the platform enabled for the school, and nothing else.
+#
+# The gate is the audience of the piece. A teacher does not see the
+# pieces that are only for the students, and the other way round.
+
+# The audiences each role can read in the library.
+LIBRARY_AUDIENCES: dict[SchoolRole, tuple[str, ...]] = {
+    SchoolRole.TEACHER: ("all", "teachers"),
+    SchoolRole.STUDENT: ("all", "students"),
+}
+
+
+def library_audiences(role: SchoolRole) -> tuple[str, ...]:
+    """The audiences a role can read in the library.
+
+    A role that is not a reader of the library gets the pieces for
+    everybody: nobody is locked out of what is public.
+    """
+    return LIBRARY_AUDIENCES.get(role, ("all",))
+
+
+async def get_library_material(
+    session: AsyncSession,
+    school_id: uuid.UUID,
+    material_id: uuid.UUID,
+    audiences: tuple[str, ...],
+) -> dict[str, Any] | None:
+    """One piece of the library, as the reader sees it.
+
+    A piece that is not published for the reader does not exist for it:
+    the answer is None and the endpoint answers 404.
+    """
+    material = await get_material(session, school_id, material_id)
+    if material is None:
+        return None
+    if material["visible_to"] not in audiences:
+        return None
+    return material
+
+
+async def get_library_material_file(
+    session: AsyncSession,
+    school_id: uuid.UUID,
+    material_id: uuid.UUID,
+    audiences: tuple[str, ...],
+) -> tuple[MaterialFile, Material] | None:
+    """The file of a piece of the library, and the piece that carries it.
+
+    The file of a piece that is not published for the reader does not
+    exist for it: the answer is None and the endpoint answers 404.
+    """
+    found = await get_material_file(session, school_id, material_id)
+    if found is None:
+        return None
+    stored, material = found
+    if material.visible_to not in audiences:
+        return None
+    return stored, material
 
 
 async def get_material(
@@ -886,11 +955,14 @@ __all__ = [
     "get_current_period",
     "get_material",
     "get_material_file",
+    "get_library_material",
+    "get_library_material_file",
     "get_entitlement",
     "get_overview",
     "get_profile",
     "get_school",
     "get_user",
+    "library_audiences",
     "list_material",
     "upload_school_file",
 ]

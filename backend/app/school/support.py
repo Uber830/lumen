@@ -16,11 +16,23 @@ import uuid
 from typing import Any
 
 from sqlalchemy import Integer, cast, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import func as sql_func
 
-from app.core.errors import NotFoundError, ValidationError
-from app.db.models import Profile, SupportCase, SupportMessage, User
+from app.core.errors import ConflictError, NotFoundError, ValidationError
+from app.db.enums import SchoolRole
+from app.db.models import (
+    ChatConversation,
+    ChatMember,
+    ChatMessage,
+    PlatformRole,
+    Profile,
+    SchoolMembership,
+    SupportCase,
+    SupportMessage,
+    User,
+)
 from app.notifications.service import (
     notify_support_case_answered,
     notify_support_case_opened,
@@ -339,6 +351,161 @@ async def _next_code(session: AsyncSession) -> str:
     return f"SOL-{int(highest) + 1}"
 
 
+async def _open_mirror_case(
+    session: AsyncSession,
+    *,
+    message: ChatMessage,
+    conversation: ChatConversation,
+) -> SupportCase:
+    """Open the case that mirrors a conversation.
+
+    Two messages that arrive at the same time reach the insert and only
+    one of them wins: the other one is not a refusal, it is the same
+    case that is already open. The insert happens inside a savepoint,
+    so the refusal does not undo the message that was written.
+    """
+    for attempt in range(3):
+        try:
+            async with session.begin_nested():
+                case = SupportCase(
+                    school_id=message.school_id,
+                    code=await _next_code(session),
+                    title=conversation.title or "Mensajes del colegio",
+                    category="otro",
+                    channel="mensaje_colegio",
+                    level="info",
+                    status="abierto",
+                    opened_by=message.sender_id,
+                    chat_conversation_id=conversation.id,
+                )
+                session.add(case)
+                await session.flush()
+            return case
+        except IntegrityError as exc:
+            # The other message won the race: the case is already open.
+            existing = await session.execute(
+                select(SupportCase).where(
+                    SupportCase.school_id == message.school_id,
+                    SupportCase.chat_conversation_id == conversation.id,
+                )
+            )
+            found = existing.scalar_one_or_none()
+            if found is not None:
+                return found
+            # The code of the case was taken by another request that
+            # does not mirror this conversation: the next try reads the
+            # code again and finds a free one.
+            if attempt == 2:
+                raise ConflictError(
+                    "No se pudo abrir la solicitud de soporte de la conversación.",
+                    code="support_case_conflict",
+                ) from exc
+    raise ConflictError(
+        "No se pudo abrir la solicitud de soporte de la conversación.",
+        code="support_case_conflict",
+    )
+
+
+async def mirror_chat_message(
+    session: AsyncSession,
+    *,
+    message: ChatMessage,
+    conversation: ChatConversation | None,
+) -> uuid.UUID | None:
+    """Copy a message of the school into the desk of the support.
+
+    A message that a teacher writes to the administration of the school
+    has to reach the team of the platform: they are the ones who answer.
+    The message arrives at the desk as a case of the school, and the case
+    points at the conversation it mirrors, so the answer can travel back
+    to the thread of "Mensajes".
+
+    A conversation that does not have an administrator in it does not
+    reach the desk: those messages are between the people of the school.
+
+    Returns the id of the case, or None when there is nothing to mirror.
+    """
+    if conversation is None:
+        return None
+
+    # The answer of the platform team comes back from the desk: it is
+    # written in the thread of the case, and it is not a message of the
+    # school to mirror.
+    sender_result = await session.execute(
+        select(SchoolMembership.id)
+        .where(
+            SchoolMembership.user_id == message.sender_id,
+            SchoolMembership.school_id == message.school_id,
+            SchoolMembership.revoked_at.is_(None),
+        )
+        .limit(1)
+    )
+    if sender_result.scalar_one_or_none() is None:
+        return None
+
+    # The team of the platform answers from the desk, so what they
+    # write is never a message of the school to mirror. It does not
+    # matter that one of them belongs to the school: the desk would
+    # answer itself.
+    platform_result = await session.execute(
+        select(PlatformRole.user_id).where(PlatformRole.user_id == message.sender_id).limit(1)
+    )
+    if platform_result.scalar_one_or_none() is not None:
+        return None
+
+    # Is there an administrator of the school in the conversation?
+    admin_result = await session.execute(
+        select(ChatMember.id)
+        .join(
+            SchoolMembership,
+            SchoolMembership.user_id == ChatMember.user_id,
+        )
+        .where(
+            ChatMember.conversation_id == conversation.id,
+            SchoolMembership.school_id == message.school_id,
+            SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
+            SchoolMembership.revoked_at.is_(None),
+        )
+        .limit(1)
+    )
+    if admin_result.scalar_one_or_none() is None:
+        return None
+
+    # The case of that conversation, if it is already open.
+    case_result = await session.execute(
+        select(SupportCase).where(
+            SupportCase.school_id == message.school_id,
+            SupportCase.chat_conversation_id == conversation.id,
+        )
+    )
+    case = case_result.scalar_one_or_none()
+    is_new = case is None
+
+    if case is None:
+        case = await _open_mirror_case(session, message=message, conversation=conversation)
+
+    session.add(
+        SupportMessage(
+            case_id=case.id,
+            author_id=message.sender_id,
+            author_role="colegio",
+            body=message.body,
+            attachment_ids=[],
+        )
+    )
+    await session.flush()
+
+    # The desk has to know that the message arrived: it is the bell of
+    # the platform team that says it.
+    actor_name = await _actor_name(session, user_id=message.sender_id)
+    if is_new:
+        await notify_support_case_opened(session, case=case, actor_name=actor_name)
+    else:
+        await notify_support_case_answered(session, case=case, actor_name=actor_name)
+
+    return case.id
+
+
 async def add_message(
     session: AsyncSession,
     school_id: uuid.UUID,
@@ -389,4 +556,4 @@ async def add_message(
     return await get_case(session, school_id, case_id)
 
 
-__all__ = ["add_message", "create_case", "get_case", "list_cases"]
+__all__ = ["add_message", "create_case", "get_case", "list_cases", "mirror_chat_message"]
