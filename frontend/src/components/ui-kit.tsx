@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -44,6 +45,49 @@ export function PageHeader({
 }
 
 /**
+ * The head of a module of creation: the note that says what is being
+ * built, the title, what it is about and the actions of the screen.
+ *
+ * It is the head of the screens that build something (a task, an
+ * evaluation): a small line above the title that names the module and
+ * says which course it is for, and the two actions that close it —
+ * "Descartar" and "Publicar".
+ */
+export function ModuleHead({
+  note,
+  noteDetail,
+  title,
+  description,
+  actions,
+}: {
+  /** The line that names the module, with its icon. */
+  note: ReactNode;
+  /** What follows the name of the module: the kind and the course. */
+  noteDetail?: ReactNode;
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-border pb-4">
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+          {note}
+          {noteDetail ? <span className="text-muted-foreground/80">{noteDetail}</span> : null}
+        </p>
+        <h1 className="mt-[7px] text-[25px] font-bold leading-tight tracking-[-0.022em]">
+          {title}
+        </h1>
+        {description ? (
+          <p className="mt-[3px] max-w-[64ch] text-[13.5px] text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
+    </header>
+  );
+}
+
+/**
  * The button of the panel.
  *
  * Four variants, and only one primary action per screen. The ghost one
@@ -71,6 +115,7 @@ export function Button({
   icon: Icon,
   size = "md",
   className,
+  to,
   ...rest
 }: {
   /** The label of the button. It may be missing: a button of only an
@@ -80,6 +125,9 @@ export function Button({
   icon?: LucideIcon;
   /** The size of the button: the smallest one is for the cards. */
   size?: "xs" | "sm" | "md";
+  /** When it is given, the control opens another view: it is a link
+   * that wears the clothes of a button. */
+  to?: string;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   // A control that cannot be used stays in the tab order when it is
   // marked with `aria-disabled`: the reader can reach it and hear the
@@ -87,22 +135,20 @@ export function Button({
   const unavailable =
     rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true";
 
-  return (
-    <button
-      type="button"
-      className={cn(
-        "inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-idx border border-transparent font-medium transition-[background,border-color,transform] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45",
-        size === "xs"
-          ? "gap-[5px] px-[9px] py-1 text-[11.6px]"
-          : size === "sm"
-            ? "px-[11px] py-1.5 text-[12.4px]"
-            : "px-[15px] py-2 text-[13.2px]",
-        buttonVariants[variant],
-        unavailable && "cursor-not-allowed opacity-45",
-        className,
-      )}
-      {...rest}
-    >
+  const classes = cn(
+    "inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-idx border border-transparent font-medium transition-[background,border-color,transform] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45",
+    size === "xs"
+      ? "gap-[5px] px-[9px] py-1 text-[11.6px]"
+      : size === "sm"
+        ? "px-[11px] py-1.5 text-[12.4px]"
+        : "px-[15px] py-2 text-[13.2px]",
+    buttonVariants[variant],
+    unavailable && "cursor-not-allowed opacity-45",
+    className,
+  );
+
+  const content = (
+    <>
       {Icon && (
         <Icon
           className={size === "xs" ? "size-[13.5px] shrink-0" : "size-[15.5px] shrink-0"}
@@ -111,6 +157,20 @@ export function Button({
         />
       )}
       {children}
+    </>
+  );
+
+  if (to) {
+    return (
+      <Link to={to} className={classes}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" className={classes} {...rest}>
+      {content}
     </button>
   );
 }
@@ -157,6 +217,14 @@ export function StatCard({
       className="relative overflow-hidden rounded-2xl border border-border bg-card px-[18px] py-[17px]"
       style={{ "--acc": accent } as React.CSSProperties}
     >
+      {/* The mark of the card: a line of the colour of the figure along
+          the bottom edge. It is the only thing that tells one figure from
+          another before the reader reads a word, so it never disappears. */}
+      <span
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 h-[2px] opacity-85"
+        style={{ background: accent }}
+      />
       <div className="mb-2.5 flex items-center justify-between gap-2.5">
         <p className="text-[12.6px] font-medium text-muted-foreground">{label}</p>
         {Icon && (
@@ -223,6 +291,286 @@ export function SectionCard({
       )}
       <div className={cn("px-[18px] py-[18px]", bodyClassName)}>{children}</div>
     </section>
+  );
+}
+
+/**
+ * The short figure of a card: the icon, the line and its explanation.
+ *
+ * It is the piece that says "here is the number" inside a card that
+ * already has a title: the icon carries the subject, the line carries
+ * the figure and the text under it says what the figure means.
+ */
+export function MiniStat({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: LucideIcon;
+  title: ReactNode;
+  description?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-[13px]">
+      <span className="grid size-10 shrink-0 place-items-center rounded-idx bg-primary-soft text-primary">
+        <Icon className="size-[19px]" strokeWidth={1.9} aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[14.4px] font-semibold text-foreground">{title}</p>
+        {description && <p className="mt-px text-[12.2px] text-muted-foreground">{description}</p>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The note that stays inside a card: what the reader has to know.
+ *
+ * It is never a warning for its own sake: the tone says why the note is
+ * there, and the icon says it without depending on the colour.
+ */
+export type CalloutTone = "info" | "success" | "warning" | "danger";
+
+const calloutTones: Record<CalloutTone, string> = {
+  info: "border-primary/30 bg-primary-soft text-foreground",
+  success: "border-success/30 bg-success-soft text-foreground",
+  warning: "border-warning/30 bg-warning-soft text-foreground",
+  danger: "border-destructive/30 bg-destructive-soft text-foreground",
+};
+
+const calloutIconTones: Record<CalloutTone, string> = {
+  info: "text-primary",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-destructive",
+};
+
+export function Callout({
+  tone = "info",
+  icon: Icon = Info,
+  title,
+  children,
+  className,
+}: {
+  tone?: CalloutTone;
+  icon?: LucideIcon;
+  title?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex gap-[11px] rounded-idx border px-[15px] py-[13px] text-[13.2px]",
+        calloutTones[tone],
+        className,
+      )}
+    >
+      <Icon
+        className={cn("mt-px size-[17px] shrink-0", calloutIconTones[tone])}
+        strokeWidth={1.9}
+        aria-hidden
+      />
+      <div className="min-w-0">
+        {title && <b className="mb-[2px] block font-semibold">{title}</b>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The rows of a list that lives inside a card.
+ *
+ * Each row carries its own line and its own explanation, and the last
+ * one has no rule under it: the list ends where the content ends.
+ */
+export function RowList({ children, className }: { children: ReactNode; className?: string }) {
+  return <ul className={cn("flex flex-col", className)}>{children}</ul>;
+}
+
+export function RowLine({
+  title,
+  detail,
+  children,
+  className,
+}: {
+  title: ReactNode;
+  detail?: ReactNode;
+  /** What goes at the right of the row: a figure, a chip, a control. */
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-4 border-b border-border py-3 last:border-b-0",
+        className,
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.3px] font-medium text-foreground">{title}</span>
+        {detail && <span className="mt-px block text-[12px] text-muted-foreground">{detail}</span>}
+      </span>
+      {children ? (
+        <span className="flex shrink-0 items-center gap-2 text-[12px] text-muted-foreground">
+          {children}
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * The shortcuts of a screen: what the person does most of the time.
+ *
+ * Each one says what it opens and what it is for, so the reader does
+ * not have to guess where the button takes them.
+ */
+export type ActionItem = {
+  to: string;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+};
+
+export function ActionList({ items, className }: { items: ActionItem[]; className?: string }) {
+  return (
+    <ul className={cn("flex flex-col gap-2", className)}>
+      {items.map((item) => (
+        <li key={item.to}>
+          <Link
+            to={item.to}
+            className="flex items-center gap-[11px] rounded-idx border border-border bg-secondary px-[10px] py-[9px] transition-colors hover:border-input"
+          >
+            <item.icon className="size-[17px] shrink-0 opacity-85" strokeWidth={1.9} aria-hidden />
+            <span className="min-w-0 flex-1 text-left">
+              <b className="block text-[13.2px] font-medium text-foreground">{item.label}</b>
+              <span className="block text-[11.6px] text-muted-foreground">{item.hint}</span>
+            </span>
+            <ChevronRight
+              className="size-[15px] shrink-0 text-muted-foreground"
+              strokeWidth={1.9}
+              aria-hidden
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The toggle of the tabs of a table.
+ *
+ * The pieces of the panel that filter a list do it with a segmented
+ * control and not with a dropdown: the two or three states are seen at
+ * once, and the count of each one travels with its name.
+ */
+export type SegmentOption = {
+  id: string;
+  label: string;
+  count?: number;
+};
+
+export function SegmentedControl({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: {
+  options: SegmentOption[];
+  value: string;
+  onChange: (id: string) => void;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn(
+        "flex items-center gap-1 rounded-idx border border-border bg-muted p-1",
+        className,
+      )}
+    >
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="tab"
+          aria-selected={value === option.id}
+          onClick={() => onChange(option.id)}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-idx px-3 py-1.5 text-[12.6px] font-medium transition-colors",
+            value === option.id
+              ? "bg-card text-foreground"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {option.label}
+          {option.count !== undefined && (
+            <span className="font-mono text-[11.6px]">{option.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The link that opens another view from inside a row.
+ *
+ * It is a link and not a button: it carries the reader somewhere else.
+ * It wears the colour of the accent, because it is the way into that
+ * view, and it takes a surface when the cursor is over it.
+ */
+export function LinkAction({
+  to,
+  children,
+  title,
+}: {
+  to: string;
+  children: ReactNode;
+  /** What the link does, for the reader who cannot see it. */
+  title?: string;
+}) {
+  return (
+    <Link
+      to={to}
+      title={title}
+      className="inline-flex items-center gap-1.5 rounded-idx px-[9px] py-1 text-[12.8px] font-semibold text-primary transition-colors hover:bg-primary-soft"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * The action of a row that opens something in place.
+ *
+ * It wears the clothes of `LinkAction`, but it is a button: what it
+ * opens is a sheet over the list, not another view.
+ */
+export function ActionButton({
+  children,
+  onClick,
+  title,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className="inline-flex items-center gap-1.5 rounded-idx px-[9px] py-1 text-[12.8px] font-semibold text-primary transition-colors hover:bg-primary-soft"
+    >
+      {children}
+    </button>
   );
 }
 

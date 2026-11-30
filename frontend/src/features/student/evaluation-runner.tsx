@@ -9,6 +9,7 @@
 // browser only shows what the API tells it.
 // =============================================================================
 
+import { MathText } from "@/features/math/math-text";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -36,6 +37,14 @@ import {
 import { cn } from "@/lib/utils";
 import type { EvaluationAttempt, EvaluationQuestion } from "@/lib/api/types";
 
+/** The name of each kind of question, as the student reads it. */
+const KIND_LABEL: Record<string, string> = {
+  multiple_choice: "Opción múltiple",
+  multiple: "Varias correctas",
+  true_false: "Verdadero o falso",
+  open: "Respuesta abierta",
+};
+
 export function EvaluationRunner({
   evaluation,
   onExit,
@@ -44,14 +53,20 @@ export function EvaluationRunner({
   onExit: () => void;
 }) {
   const start = useStartEvaluationAttempt();
-  const [attempt, setAttempt] = useState<EvaluationAttempt | null>(null);
+  // The attempt the student already had, if any: the list knows it, and
+  // a student who reopens an evaluation keeps the answers they saved.
+  const [attempt, setAttempt] = useState<EvaluationAttempt | null>(evaluation.attempt);
 
   // Starting is idempotent on the server: the student keeps the
-  // attempt they already had.
+  // attempt they already had. The guard keeps the page from asking
+  // twice when it is mounted two times.
   const { mutate: startAttempt } = start;
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current || attempt) return;
+    started.current = true;
     startAttempt(evaluation.id, { onSuccess: setAttempt });
-  }, [evaluation.id, startAttempt]);
+  }, [evaluation.id, startAttempt, attempt]);
 
   const questions = useEvaluationQuestions(attempt ? evaluation.id : null);
   const savedAnswers = useAttemptAnswers(attempt?.id ?? null);
@@ -133,6 +148,27 @@ export function EvaluationRunner({
       return;
     }
     choose({ kind: "multiple_choice", index: optionIndex });
+  }
+
+  /**
+   * A question with several correct answers: the student marks the
+   * options they think are right, and the answer is saved with the
+   * whole set every time one of them changes.
+   */
+  function chooseMultiple(optionIndex: number) {
+    if (!question) return;
+    const current = answers[question.id];
+    const marked = current?.kind === "multiple" ? current.indexes : [];
+    const next = marked.includes(optionIndex)
+      ? marked.filter((index) => index !== optionIndex)
+      : [...marked, optionIndex].sort((a, b) => a - b);
+    // The API does not take an empty set of options: when the student
+    // unmarks the last one, the answer is cleared instead.
+    if (next.length === 0) {
+      removeAnswer();
+      return;
+    }
+    choose({ kind: "multiple", indexes: next });
   }
 
   function chooseBoolean(value: boolean) {
@@ -233,15 +269,18 @@ export function EvaluationRunner({
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
           <SectionCard
             title={`Pregunta ${index + 1} de ${list.length}`}
-            description={`${question.kind === "multiple_choice" ? "Opción múltiple" : question.kind === "true_false" ? "Verdadero o falso" : "Respuesta abierta"} · ${question.points} puntos`}
+            description={`${KIND_LABEL[question.kind] ?? "Respuesta abierta"} · ${question.points} puntos`}
           >
-            <p className="text-base font-medium">{question.prompt}</p>
+            <p className="text-base font-medium">
+              <MathText text={question.prompt} />
+            </p>
 
             <div className="mt-4">
               <QuestionInput
                 question={question}
                 answer={answers[question.id] ?? null}
                 onChoose={chooseOption}
+                onChooseMultiple={chooseMultiple}
                 onChooseBoolean={chooseBoolean}
                 onChangeText={saveText}
                 onCommitText={commitText}
@@ -354,6 +393,7 @@ function QuestionInput({
   question,
   answer,
   onChoose,
+  onChooseMultiple,
   onChooseBoolean,
   onChangeText,
   onCommitText,
@@ -361,10 +401,40 @@ function QuestionInput({
   question: EvaluationQuestion;
   answer: EvaluationAnswerInput | null;
   onChoose: (index: number) => void;
+  onChooseMultiple: (index: number) => void;
   onChooseBoolean: (value: boolean) => void;
   onChangeText: (text: string) => void;
   onCommitText: (text: string) => void;
 }) {
+  if (question.kind === "multiple") {
+    const marked = answer?.kind === "multiple" ? answer.indexes : [];
+    return (
+      <ul className="space-y-2">
+        {(question.options ?? []).map((option, optionIndex) => {
+          const selected = marked.includes(optionIndex);
+          return (
+            <li key={`${question.id}-${optionIndex}`}>
+              <label
+                className={cn(
+                  "flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors",
+                  selected ? "border-primary bg-primary-soft" : "border-border hover:bg-muted",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  onChange={() => onChooseMultiple(optionIndex)}
+                  className="accent-[var(--color-primary)]"
+                />
+                <MathText text={option} />
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   if (question.kind === "multiple_choice") {
     return (
       <ul className="space-y-2">
@@ -385,7 +455,7 @@ function QuestionInput({
                   onChange={() => onChoose(optionIndex)}
                   className="accent-[var(--color-primary)]"
                 />
-                {option}
+                <MathText text={option} />
               </label>
             </li>
           );

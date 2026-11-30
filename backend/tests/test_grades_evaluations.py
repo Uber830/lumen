@@ -544,6 +544,172 @@ async def test_a_wrong_answer_scores_zero(client, session_factory):
     assert str(submitted.json()["score"]) == "0"
 
 
+async def test_a_question_with_several_correct_answers_is_scored_by_the_set(
+    client, session_factory
+):
+    """The answer of a "varias correctas" question is right when the set matches."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple",
+            "prompt": "Cuales de estos son primos?",
+            "options": ["2", "4", "7", "9"],
+            "points": 3,
+        },
+    )
+    assert question.status_code == 201, question.text
+    question_id = question.json()["id"]
+
+    key = client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": question_id, "closed_options": [0, 2], "points": 3},
+    )
+    assert key.status_code == 201, key.text
+    assert key.json()["closed_options"] == [0, 2]
+
+    attempt = client.post(
+        f"/v1/evaluations/{evaluation_id}/attempts",
+        headers=_auth(school.student_id),
+    )
+    attempt_id = attempt.json()["id"]
+
+    answer = client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.student_id),
+        json={"question_id": question_id, "closed_options": [2, 0]},
+    )
+    assert answer.status_code == 201, answer.text
+
+    submitted = client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/submit",
+        headers=_auth(school.student_id),
+    )
+    assert submitted.status_code == 200, submitted.text
+    body = submitted.json()
+    assert str(body["score"]) == "3.00"
+    assert str(body["max_score"]) == "3.00"
+
+
+async def test_a_partly_right_set_of_options_scores_zero(client, session_factory):
+    """Marking only some of the correct options is not the right answer."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple",
+            "prompt": "Cuales de estos son primos?",
+            "options": ["2", "4", "7", "9"],
+            "points": 3,
+        },
+    )
+    question_id = question.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": question_id, "closed_options": [0, 2]},
+    )
+
+    attempt = client.post(
+        f"/v1/evaluations/{evaluation_id}/attempts",
+        headers=_auth(school.student_id),
+    )
+    attempt_id = attempt.json()["id"]
+
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.student_id),
+        json={"question_id": question_id, "closed_options": [0]},
+    )
+
+    submitted = client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/submit",
+        headers=_auth(school.student_id),
+    )
+    assert str(submitted.json()["score"]) == "0"
+
+
+async def test_a_question_with_several_correct_answers_needs_its_options(client, session_factory):
+    """A question of "varias correctas" without options is refused."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={"kind": "multiple", "prompt": "Cuales de estos son primos?", "options": None},
+    )
+    assert question.status_code == 422, question.text
+
+
+async def test_the_key_of_a_question_with_several_correct_answers_is_not_empty(
+    client, session_factory
+):
+    """A key with no correct option is refused: it would never be right."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple",
+            "prompt": "Cuales de estos son primos?",
+            "options": ["2", "4", "7", "9"],
+        },
+    )
+    question_id = question.json()["id"]
+
+    key = client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": question_id, "closed_options": []},
+    )
+    assert key.status_code == 422, key.text
+
+
+async def test_the_teacher_reads_the_options_of_the_key(client, session_factory):
+    """The key of a "varias correctas" question carries the set of options."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple",
+            "prompt": "Cuales de estos son primos?",
+            "options": ["2", "4", "7", "9"],
+        },
+    )
+    question_id = question.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": question_id, "closed_options": [0, 2]},
+    )
+
+    keys = client.get(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+    )
+    assert keys.status_code == 200, keys.text
+    key = next(item for item in keys.json() if item["question_id"] == question_id)
+    assert key["closed_options"] == [0, 2]
+
+
 async def test_starting_an_attempt_is_idempotent(client, session_factory):
     school = await seed_school_with_members(session_factory)
     _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
@@ -658,6 +824,165 @@ async def test_the_teacher_grades_an_open_answer(client, session_factory):
     assert graded.status_code == 200, graded.text
     assert str(graded.json()["points_awarded"]) == "4"
     assert graded.json()["graded_by"] == str(school.teacher_id)
+
+
+async def test_the_teacher_closes_the_attempt_with_the_points_of_the_open_answers(
+    client, session_factory
+):
+    """Grading the open answers closes the attempt and keeps the score."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+
+    closed = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 1 + 1",
+            "options": ["2", "3"],
+            "points": 3,
+        },
+    )
+    closed_id = closed.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": closed_id, "closed_answer": 0, "points": 3},
+    )
+
+    open_question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={"kind": "open", "prompt": "Explica tu respuesta", "points": 5},
+    )
+    open_id = open_question.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": open_id, "model_answer": "Una respuesta aceptable", "points": 5},
+    )
+
+    attempt = client.post(
+        f"/v1/evaluations/{evaluation_id}/attempts",
+        headers=_auth(school.student_id),
+    )
+    attempt_id = attempt.json()["id"]
+
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.student_id),
+        json={"question_id": closed_id, "closed_answer": 0},
+    )
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.student_id),
+        json={"question_id": open_id, "text_answer": "Mi respuesta"},
+    )
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/submit",
+        headers=_auth(school.student_id),
+    )
+
+    graded = client.patch(
+        f"/v1/evaluations/attempts/{attempt_id}/grade",
+        headers=_auth(school.teacher_id),
+        json={
+            "answers": [
+                {"question_id": open_id, "points_awarded": 4, "feedback": "Vas por buen camino"}
+            ]
+        },
+    )
+    assert graded.status_code == 200, graded.text
+    # The closed question is worth its three points and the open one the
+    # four the teacher gave.
+    assert str(graded.json()["score"]) == "7.00"
+    assert str(graded.json()["max_score"]) == "8.00"
+    assert graded.json()["status"] == "graded"
+    assert graded.json()["graded_at"] is not None
+
+    answers = client.get(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.teacher_id),
+    )
+    open_answer = next(a for a in answers.json() if a["question_id"] == open_id)
+    assert str(open_answer["points_awarded"]) == "4.00"
+    assert open_answer["feedback"] == "Vas por buen camino"
+
+
+async def test_an_evaluation_without_open_questions_can_be_closed(client, session_factory):
+    """A teacher can close an attempt of an evaluation of closed questions.
+
+    There is nothing to grade by hand: the server already scored the
+    closed answers against the keys. The teacher still has to close the
+    attempt, or the evaluation waits for a note forever.
+    """
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+
+    closed = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 1 + 1",
+            "options": ["2", "3"],
+            "points": 3,
+        },
+    )
+    closed_id = closed.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": closed_id, "closed_answer": 0, "points": 3},
+    )
+
+    attempt = client.post(
+        f"/v1/evaluations/{evaluation_id}/attempts",
+        headers=_auth(school.student_id),
+    )
+    attempt_id = attempt.json()["id"]
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.student_id),
+        json={"question_id": closed_id, "closed_answer": 0},
+    )
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/submit",
+        headers=_auth(school.student_id),
+    )
+
+    graded = client.patch(
+        f"/v1/evaluations/attempts/{attempt_id}/grade",
+        headers=_auth(school.teacher_id),
+        json={"answers": []},
+    )
+    assert graded.status_code == 200, graded.text
+    assert str(graded.json()["score"]) == "3.00"
+    assert str(graded.json()["max_score"]) == "3.00"
+    assert graded.json()["status"] == "graded"
+    assert graded.json()["graded_at"] is not None
+
+
+async def test_a_student_cannot_close_an_attempt(client, session_factory):
+    """Only the teacher of the course subject grades."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+
+    attempt = client.post(
+        f"/v1/evaluations/{evaluation_id}/attempts",
+        headers=_auth(school.student_id),
+    )
+    attempt_id = attempt.json()["id"]
+
+    refused = client.patch(
+        f"/v1/evaluations/attempts/{attempt_id}/grade",
+        headers=_auth(school.student_id),
+        json={"answers": []},
+    )
+    assert refused.status_code == 403
 
 
 async def test_evaluations_from_another_school_are_invisible(client, session_factory):

@@ -201,6 +201,12 @@ export function useGradeSubmission(): UseMutationResult<
       }),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.submissionsByTask(vars.taskId) });
+      // The counts of the task change with the grade: the list of tasks
+      // says how many deliveries wait for a note.
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      // The grid of the course subject counts the graded deliveries:
+      // without this, its "X of Y" and its average stay old.
+      qc.invalidateQueries({ queryKey: ["grades", "submissions"] });
     },
   });
 }

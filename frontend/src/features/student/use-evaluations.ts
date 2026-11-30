@@ -125,19 +125,22 @@ export function useStartEvaluationAttempt(): UseMutationResult<EvaluationAttempt
 /** The shape of an answer, one per question kind. */
 export type EvaluationAnswerInput =
   | { kind: "multiple_choice"; index: number }
+  | { kind: "multiple"; indexes: number[] }
   | { kind: "true_false"; value: boolean }
   | { kind: "open"; text: string };
 
 /**
  * The body the API expects for an answer.
  *
- * The API takes exactly one of the three shapes, so the answer kind
+ * The API takes exactly one of the four shapes, so the answer kind
  * decides which one is sent.
  */
 export function answerPayload(questionId: string, answer: EvaluationAnswerInput) {
   switch (answer.kind) {
     case "multiple_choice":
       return { question_id: questionId, closed_answer: answer.index };
+    case "multiple":
+      return { question_id: questionId, closed_options: answer.indexes };
     case "true_false":
       return { question_id: questionId, closed_boolean: answer.value };
     case "open":
@@ -194,6 +197,9 @@ export function useSubmitEvaluationAttempt(): UseMutationResult<EvaluationAttemp
 
 /** The answer of a question, as it was stored. */
 export function answerFromRow(row: EvaluationAnswer): EvaluationAnswerInput | null {
+  if (row.closed_options !== null && row.closed_options !== undefined) {
+    return { kind: "multiple", indexes: [...row.closed_options] };
+  }
   if (row.closed_answer !== null && row.closed_answer !== undefined) {
     return { kind: "multiple_choice", index: Number(row.closed_answer) };
   }

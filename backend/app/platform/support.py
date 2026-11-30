@@ -27,6 +27,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Integer, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.chat import operations as chat_operations
 from app.core.errors import NotFoundError
 from app.db.models import AuditLog, Profile, School, SupportCase, SupportMessage, User
 from app.notifications.service import notify_support_case_replied
@@ -46,6 +47,9 @@ CASE_CHANNELS: tuple[str, ...] = (
     "formulario_web",
     "correo",
     "llamada",
+    # A message of "Mensajes" that the school wrote to its
+    # administration: it reaches the desk the same way a request does.
+    "mensaje_colegio",
 )
 
 # The kinds of request a school opens.
@@ -316,6 +320,18 @@ async def answer_case(
         case=case,
         actor_name=await _actor_name(session, author_id),
     )
+
+    # The case may mirror a conversation of "Mensajes": the answer also
+    # goes there, so the person who wrote reads it in the thread they
+    # wrote in.
+    if case.chat_conversation_id is not None and author_id is not None:
+        await chat_operations.send_message(
+            session,
+            school_id=case.school_id,
+            conversation_id=case.chat_conversation_id,
+            sender_id=author_id,
+            body=body.strip(),
+        )
 
     case.status = "en_espera"
     case.resolved_at = None

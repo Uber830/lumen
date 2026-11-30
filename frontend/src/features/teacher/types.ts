@@ -70,13 +70,15 @@ export type TeacherEvaluationsResult = {
 /**
  * The correct answer of a question.
  *
- * The API takes exactly one of the three shapes, so the kind of the
+ * The API takes exactly one of the four shapes, so the kind of the
  * question decides which one is sent.
  */
 export type EvaluationAnswerDraft = {
   closed_answer?: number | null;
   closed_boolean?: boolean | null;
   model_answer?: string | null;
+  /** The options that are right, for a question with several correct answers. */
+  closed_options?: number[] | null;
 };
 
 /** One question of an evaluation that is being written. */

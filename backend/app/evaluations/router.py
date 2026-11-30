@@ -35,6 +35,7 @@ from app.evaluations.schemas import (
     AnswerKeyCreate,
     AnswerKeyOut,
     AnswerOut,
+    AttemptGradeRequest,
     AttemptOut,
     EvaluationCreate,
     EvaluationOut,
@@ -410,6 +411,7 @@ async def set_answer_key(
         closed_answer=body.closed_answer,
         closed_boolean=body.closed_boolean,
         model_answer=body.model_answer,
+        closed_options=body.closed_options,
         points=body.points,
     )
     await session.commit()
@@ -565,6 +567,7 @@ async def save_answer(
         closed_answer=body.closed_answer,
         closed_boolean=body.closed_boolean,
         text_answer=body.text_answer,
+        closed_options=body.closed_options,
     )
     await session.commit()
     return AnswerOut.model_validate(answer, from_attributes=True)
@@ -731,6 +734,43 @@ async def grade_answer(
     )
     await session.commit()
     return AnswerOut.model_validate(graded, from_attributes=True)
+
+
+@router.patch("/attempts/{attempt_id}/grade", response_model=AttemptOut)
+async def grade_attempt(
+    body: AttemptGradeRequest,
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+    attempt_id: Annotated[uuid.UUID, Path()],
+) -> AttemptOut:
+    """Grade an attempt and close it.
+
+    The closed questions are scored by the server against the answer
+    keys; the open ones are the ones the teacher grades here. The
+    attempt ends as `graded` and keeps the score of everything.
+    """
+    school_id = context.require_any_membership().school_id
+    attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
+    evaluation = await operations.get_evaluation(
+        session, evaluation_id=attempt.evaluation_id, school_id=school_id
+    )
+
+    await _require_admin_access(
+        session,
+        context=context,
+        school_id=school_id,
+        course_subject_id=evaluation.course_subject_id,
+    )
+
+    graded = await operations.grade_attempt(
+        session,
+        attempt_id=attempt_id,
+        school_id=school_id,
+        graded_by=context.user_id,
+        answers=[answer.model_dump() for answer in body.answers],
+    )
+    await session.commit()
+    return AttemptOut.model_validate(graded, from_attributes=True)
 
 
 __all__ = ["router"]

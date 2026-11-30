@@ -47,6 +47,10 @@ COLUMNS_ADDED_BY_ALTER = {
     "material_schools": {"archived_at"},
     "icfes_simulations": {"material_id", "average_score", "status"},
     "support_messages": {"attachment_ids"},
+    "support_cases": {"chat_conversation_id"},
+    "tasks": {"attachment_path", "attachment_name", "attachment_type"},
+    "evaluation_answer_keys": {"closed_options"},
+    "evaluation_answers": {"closed_options"},
 }
 
 # Columns that a migration creates and another one drops.

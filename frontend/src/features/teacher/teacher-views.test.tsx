@@ -55,6 +55,9 @@ const tasks: TaskSummary[] = [
     description: "Hoja 1",
     due_at: "2026-03-20T00:00:00Z",
     max_score: null,
+    attachment_path: null,
+    attachment_name: null,
+    attachment_type: null,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     course_subject_label: "Matemática",
@@ -77,6 +80,7 @@ const libraryPage: LibraryPage = {
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => () => ({}),
   useRouteContext: () => ({ session }),
+  useNavigate: () => vi.fn(),
   redirect: () => new Error("redirect"),
   Link: ({ children }: { children?: unknown }) => children,
 }));
@@ -150,6 +154,7 @@ vi.mock("@/features/teacher/use-evaluations", () => ({
 vi.mock("@/lib/storage/hooks", () => ({
   useTasks: () => ({ data: tasks, isLoading: false, isError: false }),
   useCreateTask: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
+  useCreateContentItem: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
 }));
 
 vi.mock("@/lib/library/library", () => ({
@@ -186,7 +191,7 @@ async function render(element: React.ReactNode): Promise<string> {
 
 describe("the home of the teacher", () => {
   it("greets the teacher and counts what is waiting for him", async () => {
-    const { TeacherHome } = await import("@/routes/docente.index");
+    const { TeacherHome } = await import("@/features/teacher/views/teacher-home");
     const text = await render(<TeacherHome />);
 
     expect(text).toContain("Hola, Julio");
@@ -205,20 +210,22 @@ describe("the home of the teacher", () => {
 });
 
 describe("the classes of the teacher", () => {
-  it("lists every class with its students, its material and its average", async () => {
-    const { Clases } = await import("@/routes/docente.clases");
+  it("waits for the launch with the notice of the module", async () => {
+    const { Clases } = await import("@/features/teacher/views/teacher-classes");
     const text = await render(<Clases />);
 
-    expect(text).toContain("Matemática");
-    expect(text).toContain("Noveno A");
-    expect(text).toContain("28");
-    expect(text).toContain("4,2");
+    // The module is not published yet: it shows the notice, the same
+    // way the ICFES module of the platform does.
+    expect(text).toContain("Próximamente");
+    expect(text).toContain("Mis clases");
+    expect(text).toContain("Tareas");
+    expect(text).toContain("Calificaciones");
   });
 });
 
 describe("the tasks of the teacher", () => {
   it("lists the tasks that wait for a grade", async () => {
-    const { Tareas } = await import("@/routes/docente.tareas");
+    const { Tareas } = await import("@/features/teacher/views/teacher-tasks");
     const text = await render(<Tareas />);
 
     expect(text).toContain("Ecuaciones de primer grado");
@@ -229,7 +236,7 @@ describe("the tasks of the teacher", () => {
 
 describe("the evaluations of the teacher", () => {
   it("lists the evaluations and how many questions each one has", async () => {
-    const { Evaluaciones } = await import("@/routes/docente.evaluaciones");
+    const { Evaluaciones } = await import("@/features/teacher/views/teacher-evaluations");
     const text = await render(<Evaluaciones />);
 
     expect(text).toContain("Ecuaciones");
@@ -239,10 +246,56 @@ describe("the evaluations of the teacher", () => {
 
 describe("the library of the teacher", () => {
   it("shows the shelf of the resources", async () => {
-    const { Biblioteca } = await import("@/routes/docente.biblioteca");
+    const { Biblioteca } = await import("@/features/teacher/views/teacher-library");
     const text = await render(<Biblioteca />);
 
     expect(text).toContain("Biblioteca");
     expect(text).toContain("La estantería de la biblioteca");
+  });
+});
+
+describe("the module of creation of a task", () => {
+  it("opens with the three columns of the design", async () => {
+    const { NuevaTarea } = await import("@/features/teacher/views/teacher-new-task");
+    const text = await render(<NuevaTarea />);
+
+    expect(text).toContain("Nueva tarea");
+    expect(text).toContain("Módulo de creación");
+    expect(text).toContain("Datos de la tarea");
+    expect(text).toContain("Qué ve el estudiante");
+    expect(text).toContain("Consignas y criterios");
+    expect(text).toContain("Publicar tarea");
+    expect(text).toContain("Descartar");
+  });
+
+  it("says what the student is missing while nothing is written", async () => {
+    const { NuevaTarea } = await import("@/features/teacher/views/teacher-new-task");
+    const text = await render(<NuevaTarea />);
+
+    expect(text).toContain("Aún no has escrito las consignas.");
+    expect(text).toContain("Aún no has escrito los criterios de evaluación.");
+  });
+});
+
+describe("the module of creation of an evaluation", () => {
+  it("opens with the three columns of the design", async () => {
+    const { NuevaEvaluacion } = await import("@/features/teacher/views/teacher-new-evaluation");
+    const text = await render(<NuevaEvaluacion />);
+
+    expect(text).toContain("Nueva evaluación");
+    expect(text).toContain("Módulo de creación");
+    expect(text).toContain("Datos de la evaluación");
+    expect(text).toContain("Preguntas");
+    expect(text).toContain("Agrega la primera pregunta");
+    expect(text).toContain("Publicar evaluación");
+  });
+
+  it("offers the three kinds of question to add", async () => {
+    const { NuevaEvaluacion } = await import("@/features/teacher/views/teacher-new-evaluation");
+    const text = await render(<NuevaEvaluacion />);
+
+    expect(text).toContain("Opción múltiple");
+    expect(text).toContain("Verdadero o falso");
+    expect(text).toContain("Abierta");
   });
 });

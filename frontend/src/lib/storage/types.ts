@@ -61,6 +61,10 @@ export type Task = {
   description: string | null;
   due_at: string | null;
   max_score: string | null;
+  /** The file that explains the task, when the teacher attaches one. */
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_type: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -94,6 +98,10 @@ export type CreateTaskInput = {
   description?: string | null;
   due_at?: string | null;
   max_score?: number | null;
+  /** The file that explains the task, already uploaded to the store. */
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_type?: string | null;
 };
 
 export type UpsertTaskSubmissionInput = {

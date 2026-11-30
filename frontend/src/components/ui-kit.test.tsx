@@ -2,12 +2,19 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BookOpen } from "lucide-react";
 import {
+  Callout,
   CollapsibleCard,
   EmptyHint,
   EmptyState,
+  MiniStat,
   Pagination,
   PanelTable,
+  RowLine,
+  RowList,
+  SegmentedControl,
+  StatCard,
   StatusPill,
 } from "@/components/ui-kit";
 
@@ -250,6 +257,170 @@ describe("EmptyHint", () => {
     });
 
     expect(container.textContent).toContain("Aún no hay docentes.");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+});
+
+describe("StatCard", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("marks the card with a line of the colour of the figure", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(<StatCard label="Docentes" value="12" tone="warning" delta="sin activar" />);
+    });
+
+    expect(container.textContent).toContain("Docentes");
+    expect(container.textContent).toContain("12");
+
+    // The mark of the card: a line along the bottom edge, in the colour
+    // of the figure.
+    const mark = container.querySelector("span[aria-hidden]");
+    expect(mark).not.toBeNull();
+    expect(mark?.getAttribute("style")).toContain("background");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+});
+
+describe("Callout", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("says the title and the explanation, with the icon", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <Callout tone="info" title="El material lo carga Lumen">
+          Escríbele a tu coordinador si falta algo.
+        </Callout>,
+      );
+    });
+
+    expect(container.textContent).toContain("El material lo carga Lumen");
+    expect(container.textContent).toContain("Escríbele a tu coordinador");
+    expect(container.querySelector("svg")).not.toBeNull();
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+});
+
+describe("MiniStat", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("carries the figure, its explanation and the icon", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <MiniStat
+          icon={BookOpen}
+          title="18 recursos listos para usar"
+          description="5 áreas · se leen dentro de la app"
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("18 recursos listos para usar");
+    expect(container.textContent).toContain("5 áreas");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+});
+
+describe("RowLine", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("carries the title, the detail and what goes at its right", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <RowList>
+          <RowLine title="Clase 7° A — Matemáticas" detail="31 estudiantes">
+            <span>3 sin nota</span>
+          </RowLine>
+        </RowList>,
+      );
+    });
+
+    expect(container.textContent).toContain("Clase 7° A — Matemáticas");
+    expect(container.textContent).toContain("31 estudiantes");
+    expect(container.textContent).toContain("3 sin nota");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+});
+
+describe("SegmentedControl", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("marks the state it shows and reports the change", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <SegmentedControl
+          options={[
+            { id: "pending", label: "Por calificar", count: 4 },
+            { id: "graded", label: "Calificadas", count: 7 },
+          ]}
+          value="pending"
+          onChange={onChange}
+          ariaLabel="Estado de las actividades"
+        />,
+      );
+    });
+
+    const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1]?.getAttribute("aria-selected")).toBe("false");
+    expect(container.textContent).toContain("Por calificar");
+    expect(container.textContent).toContain("4");
+
+    await act(async () => {
+      tabs[1]?.click();
+    });
+    expect(onChange).toHaveBeenCalledWith("graded");
 
     await act(async () => {
       root.unmount();

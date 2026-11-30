@@ -1,12 +1,14 @@
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { Download, FileText, Loader2, Paperclip, Send, Upload, X } from "lucide-react";
+import { FileText, Loader2, Paperclip, Send, Upload, X } from "lucide-react";
 
 import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { StatusBadge, toneForEstado } from "@/components/status-badge";
+import { FileAttachment } from "@/features/files/file-attachment";
 import { useMySubmissions, useSaveSubmission } from "@/features/student/use-my-submissions";
+import { splitTaskDescription } from "@/features/teacher/task-content";
 import { useTasks, type Task } from "@/lib/storage/hooks";
-import { fileUrl, uploadTaskSubmission } from "@/lib/storage/files";
+import { uploadTaskSubmission } from "@/lib/storage/files";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/estudiante/tareas")({
@@ -29,6 +31,20 @@ export const Route = createFileRoute("/estudiante/tareas")({
 
 /** The size limit of the bucket, in bytes. */
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+/** The state of a delivery, in the language of the app. */
+function estadoLabel(status: string | undefined): string {
+  switch (status) {
+    case "graded":
+      return "Calificada";
+    case "submitted":
+      return "Entregada";
+    case "draft":
+      return "Borrador";
+    default:
+      return "Sin entregar";
+  }
+}
 
 function formatDate(value: string | null): string {
   if (!value) return "Sin fecha";
@@ -57,7 +73,6 @@ function Tareas() {
   const [filePath, setFilePath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   if (!schoolId || !studentId) {
@@ -76,6 +91,9 @@ function Tareas() {
   );
   const selected = (tasks.data ?? []).find((task) => task.id === selectedId) ?? null;
   const submission = selected ? (submissionByTaskId.get(selected.id) ?? null) : null;
+  // The description of the task carries the consignas and the criteria:
+  // they are read apart, the way the teacher wrote them.
+  const taskContent = splitTaskDescription(selected?.description);
 
   function selectTask(task: Task) {
     const current = submissionByTaskId.get(task.id) ?? null;
@@ -123,18 +141,6 @@ function Tareas() {
     }
   }
 
-  function download(path: string) {
-    setDownloading(true);
-    try {
-      // The API serves the file with the session of who asks for it.
-      window.open(fileUrl(path) ?? "", "_blank", "noopener");
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "No se pudo descargar el archivo.");
-    } finally {
-      setDownloading(false);
-    }
-  }
-
   return (
     <>
       <PageHeader title="Tareas" subtitle={`${tasks.data?.length ?? 0} tareas asignadas`} />
@@ -171,7 +177,7 @@ function Tareas() {
                       </p>
                     </div>
                     <StatusBadge tone={toneForEstado(current?.status ?? "draft")}>
-                      {current?.status ?? "draft"}
+                      {estadoLabel(current?.status)}
                     </StatusBadge>
                   </li>
                 );
@@ -190,10 +196,36 @@ function Tareas() {
         >
           {selected ? (
             <div className="space-y-4">
+              {selected.attachment_path ? (
+                <div>
+                  <p className="mb-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/70">
+                    Material de la tarea
+                  </p>
+                  <FileAttachment
+                    path={selected.attachment_path}
+                    name={selected.attachment_name}
+                    type={selected.attachment_type}
+                    detail="adjunto por tu docente · lo ve todo el curso"
+                  />
+                </div>
+              ) : null}
+
               {selected.description ? (
-                <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-                  {selected.description}
-                </p>
+                <div className="space-y-2">
+                  {taskContent.consignas ? (
+                    <p className="whitespace-pre-line rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                      {taskContent.consignas}
+                    </p>
+                  ) : null}
+                  {taskContent.criterios ? (
+                    <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                      <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-foreground/70">
+                        Criterios de evaluación
+                      </p>
+                      <p className="whitespace-pre-line">{taskContent.criterios}</p>
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
 
               <div
@@ -206,7 +238,9 @@ function Tareas() {
               >
                 <Upload className="size-7 text-muted-foreground" strokeWidth={1.75} />
                 <p className="mt-3 text-sm font-semibold">Arrastrá tu archivo acá</p>
-                <p className="text-xs text-muted-foreground">PDF, DOCX o imagenes · hasta 50 MB</p>
+                <p className="text-xs text-muted-foreground">
+                  PDF, DOCX, imagen o texto · hasta 50 MB
+                </p>
                 <input
                   ref={inputRef}
                   type="file"
@@ -303,19 +337,12 @@ function Tareas() {
                     <p className="mt-1 text-foreground">{submission.feedback}</p>
                   ) : null}
                   {submission.file_path ? (
-                    <button
-                      type="button"
-                      onClick={() => void download(submission.file_path as string)}
-                      disabled={downloading}
-                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline disabled:opacity-60"
-                    >
-                      {downloading ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Download className="size-3.5" />
-                      )}
-                      Descargar el archivo que entregaste
-                    </button>
+                    <div className="mt-2">
+                      <FileAttachment
+                        path={submission.file_path}
+                        detail="el archivo que entregaste"
+                      />
+                    </div>
                   ) : null}
                 </div>
               ) : (
