@@ -1,10 +1,3 @@
-// =============================================================================
-// The library of the teacher.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-// =============================================================================
-
 import { PageHeader } from "@/components/ui-kit";
 import { LibraryGrid } from "@/features/resources/library-grid";
 

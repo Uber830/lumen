@@ -34,6 +34,13 @@ describe("the answer payload", () => {
       text_answer: "La respuesta",
     });
   });
+
+  it("sends the whole set of a question with several correct answers", () => {
+    expect(answerPayload("q1", { kind: "multiple", indexes: [0, 2] })).toEqual({
+      question_id: "q1",
+      closed_options: [0, 2],
+    });
+  });
 });
 
 /** A stored answer, as the API returns it. */
@@ -46,6 +53,7 @@ function storedAnswer(changes: Partial<EvaluationAnswer>): EvaluationAnswer {
     closed_answer: null,
     closed_boolean: null,
     text_answer: null,
+    closed_options: null,
     points_awarded: null,
     graded_by: null,
     graded_at: null,
@@ -86,6 +94,13 @@ describe("the answer of a saved attempt", () => {
     expect(answerFromRow(storedAnswer({ closed_answer: 0 }))).toEqual({
       kind: "multiple_choice",
       index: 0,
+    });
+  });
+
+  it("restores the options of a question with several correct answers", () => {
+    expect(answerFromRow(storedAnswer({ closed_options: [0, 2] }))).toEqual({
+      kind: "multiple",
+      indexes: [0, 2],
     });
   });
 });

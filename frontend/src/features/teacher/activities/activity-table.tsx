@@ -8,8 +8,13 @@
 
 import type { ReactNode } from "react";
 
-import { PanelTable, TableShell, tableCellClass, tableHeadClass } from "@/components/ui-kit";
-import { cn } from "@/lib/utils";
+import {
+  PanelTable,
+  SegmentedControl,
+  TableShell,
+  tableCellClass,
+  tableHeadClass,
+} from "@/components/ui-kit";
 import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
 
 /**
@@ -28,29 +33,12 @@ export function SegmentedTabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div
-      role="tablist"
-      className="flex items-center gap-1 rounded-idx border border-border bg-muted p-1"
-    >
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={value === tab.id}
-          onClick={() => onChange(tab.id)}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-idx px-3 py-1.5 text-[12.6px] font-medium transition-colors",
-            value === tab.id
-              ? "bg-card text-foreground"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {tab.label}
-          <span className="font-mono text-[11.6px]">{tab.count}</span>
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      options={tabs}
+      value={value}
+      onChange={onChange}
+      ariaLabel="Estado de las actividades"
+    />
   );
 }
 

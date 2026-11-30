@@ -32,7 +32,7 @@ export type AcademicPeriodModality = "bimestre" | "trimestre" | "semestre" | "an
 export type EnrollmentStatus = "active" | "withdrawn" | "completed";
 export type ContentKind = "document" | "video" | "link" | "text";
 export type TaskSubmissionStatus = "draft" | "submitted" | "graded" | "returned";
-export type EvaluationKind = "multiple_choice" | "true_false" | "open";
+export type EvaluationKind = "multiple_choice" | "multiple" | "true_false" | "open";
 export type EvaluationAttemptStatus = "in_progress" | "submitted" | "graded" | "expired";
 
 // --- Auth ------------------------------------------------------------------
@@ -132,6 +132,8 @@ export type EvaluationAnswerKey = {
   closed_answer: number | null;
   closed_boolean: boolean | null;
   model_answer: string | null;
+  /** The options that are right, for a question with several correct answers. */
+  closed_options: number[] | null;
   points: string;
   created_at: string;
   updated_at: string;
@@ -160,6 +162,8 @@ export type EvaluationAnswer = {
   closed_answer: number | null;
   closed_boolean: boolean | null;
   text_answer: string | null;
+  /** The options the student marked, for a question with several correct answers. */
+  closed_options: number[] | null;
   points_awarded: string | null;
   graded_by: string | null;
   graded_at: string | null;

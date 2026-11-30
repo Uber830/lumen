@@ -114,6 +114,9 @@ async def create_task(
     description: str | None,
     due_at: datetime | None,
     max_score: Decimal | None,
+    attachment_path: str | None = None,
+    attachment_name: str | None = None,
+    attachment_type: str | None = None,
 ) -> Task:
     """Post a task to a course subject."""
     await _require_course_subject(session, school_id, course_subject_id)
@@ -127,6 +130,9 @@ async def create_task(
         description=description,
         due_at=due_at,
         max_score=max_score,
+        attachment_path=attachment_path,
+        attachment_name=attachment_name,
+        attachment_type=attachment_type,
     )
     session.add(task)
     await _flush_or_conflict(session)

@@ -1,13 +1,12 @@
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
+import { ClipboardList } from "lucide-react";
 import { useState } from "react";
-import { PageHeader, SectionCard, EmptyHint } from "@/components/ui-kit";
+
+import { Chip, EmptyState, PageHeader, SectionCard, Toolbar } from "@/components/ui-kit";
+import { Select } from "@/components/select-field";
 import { useAcademicPeriods } from "@/features/academics/hooks";
-import {
-  useMyCourseSubjects,
-  type MyCourseSubject,
-} from "@/features/teacher/use-my-course-subjects";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { GradeGrid } from "@/features/teacher/grade-grid";
-import type { AcademicPeriod } from "@/features/academics/types";
 
 export const Route = createFileRoute("/docente/calificaciones")({
   head: () => ({
@@ -72,35 +71,56 @@ function Calificaciones() {
         }
       />
 
-      <SectionCard bodyClassName="p-0">
-        <div className="flex flex-wrap gap-3 border-b border-border p-4">
-          <SubjectSelect
-            items={myCourseSubjects.items}
+      <SectionCard className="overflow-hidden" bodyClassName="p-0">
+        <Toolbar>
+          <Select
+            aria-label="Materia"
             value={courseSubjectId}
             onChange={setPickedSubjectId}
-            loading={myCourseSubjects.isLoading}
+            disabled={myCourseSubjects.isLoading || myCourseSubjects.items.length === 0}
+            placeholder="Elegí una materia"
+            emptyLabel="Sin materias"
+            options={myCourseSubjects.items.map((item) => ({
+              value: item.id,
+              label: `${item.subject_name} · ${item.course_name}`,
+              hint: `${item.enrolled_students} estudiantes`,
+            }))}
+            className="w-full max-w-[280px]"
           />
-          <PeriodSelect
-            periods={periods.data ?? []}
+
+          <Select
+            aria-label="Período"
             value={periodId}
             onChange={setPickedPeriodId}
-            loading={periods.isLoading}
+            disabled={periods.isLoading || (periods.data ?? []).length === 0}
+            placeholder="Elegí un período"
+            emptyLabel="Sin períodos"
+            options={(periods.data ?? []).map((period) => ({
+              value: period.id,
+              label: period.is_current ? `${period.name} (actual)` : period.name,
+            }))}
+            className="w-full max-w-[240px]"
           />
-        </div>
+
+          <div className="ml-auto flex items-center gap-2.5">
+            {selectedPeriod ? <Chip tone="info">{selectedPeriod.name}</Chip> : null}
+          </div>
+        </Toolbar>
 
         {myCourseSubjects.isLoading ? (
-          <p className="px-5 py-6 text-sm text-muted-foreground">Cargando tus materias...</p>
+          <p className="px-[18px] py-6 text-sm text-muted-foreground">Cargando tus materias...</p>
         ) : myCourseSubjects.items.length === 0 ? (
-          <div className="p-5">
-            <EmptyHint>
-              No tenés materias asignadas. El administrador debe asignarte a un curso y materia
-              antes de poder cargar notas.
-            </EmptyHint>
-          </div>
+          <EmptyState
+            icon={ClipboardList}
+            title="No tenés materias asignadas"
+            description="El administrador debe asignarte a un curso y materia antes de poder cargar notas."
+          />
         ) : !selected || !periodId ? (
-          <p className="px-5 py-6 text-sm text-muted-foreground">
-            Elegí una materia y un período para ver la grilla.
-          </p>
+          <EmptyState
+            icon={ClipboardList}
+            title="Elegí una materia y un período"
+            description="La grilla se abre con la materia y el período que elegís arriba."
+          />
         ) : (
           <GradeGrid
             schoolId={schoolId}
@@ -108,68 +128,10 @@ function Calificaciones() {
             courseId={selected.course_id}
             courseName={selected.course_name}
             periodId={periodId}
+            periodName={selectedPeriod?.name ?? "Periodo"}
           />
         )}
       </SectionCard>
     </>
-  );
-}
-
-function SubjectSelect({
-  items,
-  value,
-  onChange,
-  loading,
-}: {
-  items: MyCourseSubject[];
-  value: string;
-  onChange: (id: string) => void;
-  loading: boolean;
-}) {
-  return (
-    <select
-      aria-label="Materia"
-      disabled={loading || items.length === 0}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-input bg-card px-3 py-2 text-sm disabled:opacity-60"
-    >
-      {items.length === 0 && <option value="">Sin materias</option>}
-      {items.map((cs) => (
-        <option key={cs.id} value={cs.id}>
-          {cs.subject_name} · {cs.course_name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function PeriodSelect({
-  periods,
-  value,
-  onChange,
-  loading,
-}: {
-  periods: AcademicPeriod[];
-  value: string;
-  onChange: (id: string) => void;
-  loading: boolean;
-}) {
-  return (
-    <select
-      aria-label="Período"
-      disabled={loading || periods.length === 0}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-input bg-card px-3 py-2 text-sm disabled:opacity-60"
-    >
-      {periods.length === 0 && <option value="">Sin períodos</option>}
-      {periods.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.name}
-          {p.is_current ? " (actual)" : ""}
-        </option>
-      ))}
-    </select>
   );
 }

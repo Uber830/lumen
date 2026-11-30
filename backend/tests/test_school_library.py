@@ -20,6 +20,7 @@ What is checked here:
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 
 import pytest
@@ -80,7 +81,7 @@ async def _publish(
 
 
 @pytest.fixture
-async def library(session_factory, engine) -> SchoolFixture:
+async def library(session_factory, engine) -> AsyncGenerator[SchoolFixture, None]:
     """A school with the three roles and a catalog with one piece per audience."""
     school = await seed_school_with_members(session_factory)
 
@@ -117,9 +118,7 @@ async def library(session_factory, engine) -> SchoolFixture:
         await session.execute(
             delete(MaterialSchool).where(MaterialSchool.school_id == school.school_id)
         )
-        await session.execute(
-            delete(Material).where(Material.ref.like(f"{REF_PREFIX}%"))
-        )
+        await session.execute(delete(Material).where(Material.ref.like(f"{REF_PREFIX}%")))
         await session.commit()
 
 
@@ -175,9 +174,7 @@ async def test_a_piece_that_is_not_published_for_the_role_answers_404(
         )
         student_piece_id = student_piece.id
 
-    detail = client.get(
-        f"/v1/school/library/{student_piece_id}", headers=_auth(library.teacher_id)
-    )
+    detail = client.get(f"/v1/school/library/{student_piece_id}", headers=_auth(library.teacher_id))
     assert detail.status_code == 404
 
     # The same piece, read by the role it is for, comes back.
@@ -211,28 +208,20 @@ async def test_the_file_of_a_piece_that_is_not_for_the_role_answers_404(
         )
         await session.commit()
 
-    denied = client.get(
-        f"/v1/school/library/{piece_id}/file", headers=_auth(library.student_id)
-    )
+    denied = client.get(f"/v1/school/library/{piece_id}/file", headers=_auth(library.student_id))
     assert denied.status_code == 404
 
-    allowed = client.get(
-        f"/v1/school/library/{piece_id}/file", headers=_auth(library.teacher_id)
-    )
+    allowed = client.get(f"/v1/school/library/{piece_id}/file", headers=_auth(library.teacher_id))
     # The teacher may read the piece: the file is served by the API.
     assert allowed.status_code in (200, 404)
 
 
 async def test_the_search_and_the_area_filter_run_in_the_server(client, library) -> None:
-    by_query = client.get(
-        "/v1/school/library?q=docentes", headers=_auth(library.teacher_id)
-    )
+    by_query = client.get("/v1/school/library?q=docentes", headers=_auth(library.teacher_id))
     assert by_query.status_code == 200
     assert _titles(by_query) == ["Pieza para docentes"]
 
-    by_area = client.get(
-        "/v1/school/library?area=Matemáticas", headers=_auth(library.teacher_id)
-    )
+    by_area = client.get("/v1/school/library?area=Matemáticas", headers=_auth(library.teacher_id))
     assert by_area.status_code == 200
     assert by_area.json()["total"] == 2
 

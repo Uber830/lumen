@@ -23,6 +23,7 @@ The rules come from the RLS policies the migrations declared:
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -37,6 +38,7 @@ from app.core.context import RequestContext
 from app.core.errors import (
     ConflictError,
     NotFoundError,
+    ValidationError,
 )
 from app.db.enums import EvaluationAttemptStatus, EvaluationKind
 from app.db.models import (
@@ -307,6 +309,7 @@ async def set_answer_key(
     closed_boolean: bool | None,
     model_answer: str | None,
     points: Decimal,
+    closed_options: list[int] | None = None,
 ) -> EvaluationAnswerKey:
     """Set the answer key of a question, replacing the previous one.
 
@@ -321,6 +324,7 @@ async def set_answer_key(
         row.closed_answer = closed_answer
         row.closed_boolean = closed_boolean
         row.model_answer = model_answer
+        row.closed_options = closed_options
         row.points = points
         await session.flush()
         return row
@@ -333,6 +337,7 @@ async def set_answer_key(
         closed_answer=closed_answer,
         closed_boolean=closed_boolean,
         model_answer=model_answer,
+        closed_options=closed_options,
         points=points,
     )
     session.add(key)
@@ -401,8 +406,21 @@ async def start_attempt(
     try:
         await session.flush()
     except IntegrityError as exc:
+        # Two requests at the same time (the student opened the
+        # evaluation twice) reach the insert and only one of them
+        # wins. The other one is not a refusal: it is the same
+        # attempt, and the student keeps it.
         await session.rollback()
-        raise ConflictError("You already started this evaluation.") from exc
+        existing = await session.execute(
+            select(EvaluationAttempt).where(
+                EvaluationAttempt.evaluation_id == evaluation_id,
+                EvaluationAttempt.student_id == student_id,
+            )
+        )
+        row = existing.scalar_one_or_none()
+        if row is None:
+            raise ConflictError("You already started this evaluation.") from exc
+        return row
     return attempt
 
 
@@ -475,6 +493,7 @@ async def save_answer(
     closed_answer: int | None,
     closed_boolean: bool | None,
     text_answer: str | None,
+    closed_options: list[int] | None = None,
 ) -> EvaluationAnswer:
     """Record a student's answer, replacing the previous one."""
     existing = await session.execute(
@@ -489,6 +508,7 @@ async def save_answer(
         row.closed_answer = closed_answer
         row.closed_boolean = closed_boolean
         row.text_answer = text_answer
+        row.closed_options = closed_options
         await session.flush()
         return row
 
@@ -500,6 +520,7 @@ async def save_answer(
         closed_answer=closed_answer,
         closed_boolean=closed_boolean,
         text_answer=text_answer,
+        closed_options=closed_options,
     )
     session.add(answer)
     try:
@@ -552,6 +573,130 @@ async def grade_answer(
     return row
 
 
+async def grade_attempt(
+    session: AsyncSession,
+    *,
+    attempt_id: uuid.UUID,
+    school_id: uuid.UUID,
+    graded_by: uuid.UUID,
+    answers: list[Mapping[str, Any]],
+) -> EvaluationAttempt:
+    """Grade the open answers of an attempt and close it.
+
+    The closed questions are scored by the server against the answer
+    keys. The open ones are the teacher's: this sets the points of each
+    of them, recomputes the score of the attempt with everything (the
+    closed ones and the open ones) and moves the attempt to `graded`,
+    so the student sees the note and the activity stops waiting for the
+    teacher.
+    """
+    attempt = await get_attempt(session, attempt_id=attempt_id, school_id=school_id)
+
+    questions = {
+        question.id: question
+        for question in await list_questions(session, evaluation_id=attempt.evaluation_id)
+    }
+    rows = {row.question_id: row for row in await list_answers(session, attempt_id=attempt_id)}
+
+    for entry in answers:
+        question_id = cast(uuid.UUID, entry["question_id"])
+        points = Decimal(str(entry["points_awarded"]))
+        feedback = entry.get("feedback")
+
+        question = questions.get(question_id)
+        if question is None:
+            raise NotFoundError("Question not found.")
+        if question.kind != EvaluationKind.OPEN:
+            raise ValidationError(
+                "Only an open question is graded by the teacher: the closed ones are "
+                "scored by the server."
+            )
+        if not isinstance(points, Decimal):
+            points = Decimal(str(points))
+        if points > question.points:
+            raise ValidationError(
+                "The points of an answer cannot be more than the points of its question."
+            )
+
+        row = rows.get(question_id)
+        if row is None:
+            continue
+
+        row.points_awarded = points
+        row.feedback = feedback if isinstance(feedback, str) else None
+        row.graded_by = graded_by
+        row.graded_at = datetime.now(UTC)
+
+    await session.flush()
+
+    score, max_score = await score_attempt(session, attempt_id=attempt_id, school_id=school_id)
+    attempt.status = EvaluationAttemptStatus.GRADED
+    attempt.graded_at = datetime.now(UTC)
+    attempt.score = score
+    attempt.max_score = max_score
+    await session.flush()
+    return attempt
+
+
+async def score_attempt(
+    session: AsyncSession,
+    *,
+    attempt_id: uuid.UUID,
+    school_id: uuid.UUID,
+) -> tuple[Decimal, Decimal]:
+    """The score of an attempt, with the open answers included.
+
+    The closed questions are worth their points when the answer agrees
+    with the key; the open ones are worth the points the teacher gave.
+    """
+    attempt = await get_attempt(session, attempt_id=attempt_id, school_id=school_id)
+
+    keys_result = await session.execute(
+        select(EvaluationAnswerKey)
+        .join(
+            EvaluationQuestion,
+            EvaluationQuestion.id == EvaluationAnswerKey.question_id,
+        )
+        .where(EvaluationQuestion.evaluation_id == attempt.evaluation_id)
+    )
+    keys = {key.question_id: key for key in keys_result.scalars().all()}
+
+    answers_result = await session.execute(
+        select(EvaluationAnswer).where(EvaluationAnswer.attempt_id == attempt_id)
+    )
+    answers = list(answers_result.scalars().all())
+
+    score = Decimal("0")
+    max_score = Decimal("0")
+
+    for question_id, key in keys.items():
+        max_score += key.points
+        answer = next((a for a in answers if a.question_id == question_id), None)
+        if answer is None:
+            continue
+
+        if key.model_answer is not None:
+            # An open question: the points are the ones the teacher gave.
+            score += answer.points_awarded or Decimal("0")
+            continue
+
+        if key.closed_options is not None:
+            # A question with several correct answers: the answer is
+            # right when the student marked exactly the same options.
+            marked = set(answer.closed_options or [])
+            right = set(key.closed_options)
+            if marked == right:
+                score += key.points
+        elif (
+            key.closed_answer is not None
+            and answer.closed_answer == key.closed_answer
+            or (key.closed_boolean is not None and answer.closed_boolean == key.closed_boolean)
+        ):
+            score += key.points
+
+    return score, max_score
+
+
 async def score_closed_attempt(
     session: AsyncSession,
     *,
@@ -597,7 +742,14 @@ async def score_closed_attempt(
         if answer is None:
             continue
 
-        if (
+        if key.closed_options is not None:
+            # A question with several correct answers: the answer is
+            # right when the student marked exactly the same options.
+            marked = set(answer.closed_options or [])
+            right = set(key.closed_options)
+            if marked == right:
+                score += key.points
+        elif (
             key.closed_answer is not None
             and answer.closed_answer == key.closed_answer
             or (key.closed_boolean is not None and answer.closed_boolean == key.closed_boolean)
@@ -641,12 +793,14 @@ __all__ = [
     "get_attempt",
     "get_evaluation",
     "grade_answer",
+    "grade_attempt",
     "list_answer_keys",
     "list_answers",
     "list_attempts",
     "list_evaluations",
     "list_questions",
     "save_answer",
+    "score_attempt",
     "score_closed_attempt",
     "set_answer_key",
     "start_attempt",

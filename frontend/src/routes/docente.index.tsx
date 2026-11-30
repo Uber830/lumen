@@ -1,13 +1,6 @@
-// =============================================================================
-// The route of the teacher.
-// -----------------------------------------------------------------------------
-// The route file only declares the route and the metadata of the page: the
-// screen lives in its own module, so the router can split it.
-// =============================================================================
-
 import { createFileRoute } from "@tanstack/react-router";
 
-import { TeacherHome } from "@/features/teacher/screens/teacher-home";
+import { TeacherHome } from "@/features/teacher/views/teacher-home";
 
 export const Route = createFileRoute("/docente/")({
   head: () => ({

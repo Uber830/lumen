@@ -17,6 +17,10 @@ class TaskBase(BaseModel):
     course_subject_id: uuid.UUID
     due_at: datetime | None = None
     max_score: Decimal | None = Field(default=None, ge=0, le=1000)
+    # The file that explains the task, when the teacher attaches one.
+    attachment_path: str | None = Field(default=None, max_length=1024)
+    attachment_name: str | None = Field(default=None, max_length=255)
+    attachment_type: str | None = Field(default=None, max_length=120)
 
     @field_validator("title")
     @classmethod
@@ -45,6 +49,9 @@ class TaskUpdate(BaseModel):
     course_subject_id: uuid.UUID | None = None
     due_at: datetime | None = None
     max_score: Decimal | None = Field(default=None, ge=0, le=1000)
+    attachment_path: str | None = Field(default=None, max_length=1024)
+    attachment_name: str | None = Field(default=None, max_length=255)
+    attachment_type: str | None = Field(default=None, max_length=120)
 
 
 class TaskOut(BaseModel):
@@ -56,6 +63,9 @@ class TaskOut(BaseModel):
     description: str | None
     due_at: datetime | None
     max_score: Decimal | None
+    attachment_path: str | None
+    attachment_name: str | None
+    attachment_type: str | None
     created_at: datetime
     updated_at: datetime
 

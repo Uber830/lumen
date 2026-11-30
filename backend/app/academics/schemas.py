@@ -290,6 +290,19 @@ class StudentTeacherOut(BaseModel):
     subjects: list[str] = Field(default_factory=list)
 
 
+class StudentClassmateOut(BaseModel):
+    """A classmate of the student: a student of one of their courses.
+
+    A student gets the classmates they actually have, not the student
+    directory of the school.
+    """
+
+    user_id: uuid.UUID
+    full_name: str
+    email: str | None = None
+    courses: list[str] = Field(default_factory=list)
+
+
 # ---------------------------------------------------------------------------
 # Study plan
 # ---------------------------------------------------------------------------

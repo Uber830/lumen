@@ -49,6 +49,188 @@ El tema de Tailwind los expone como utilidades (`src/styles.css`):
 además `surface-card` (la tarjeta sin sombra), `table-head-band` (la banda
 oscura de la cabecera) y `code-cell` (las referencias en monoespaciada).
 
+## Las piezas del panel
+
+Todo lo que se dibuja en el panel se arma con las piezas de
+`frontend/src/components/ui-kit.tsx`. Son las mismas para los cuatro roles:
+la vista del docente habla el mismo idioma que la de la plataforma y la del
+administrador.
+
+| Pieza | Qué es |
+| --- | --- |
+| `PageHeader` | El título de la vista, su bajada y la acción de la pantalla (una sola). |
+| `StatCard` | La cifra: la etiqueta, el número, su explicación y **la línea de color al pie** que la marca. |
+| `MiniStat` | La cifra corta dentro de una tarjeta: el icono, la línea y su explicación. |
+| `SectionCard` | La tarjeta: cabecera con título y bajada, cuerpo y acciones a la derecha. |
+| `Callout` | La nota que se queda dentro de una tarjeta (info, éxito, aviso, peligro). |
+| `RowList` / `RowLine` | Las filas de una lista dentro de una tarjeta: la línea, su explicación y lo que va a la derecha. |
+| `Chip` / `StatusPill` | El estado: un punto y la palabra, nunca el color solo. |
+| `Toolbar` / `SearchField` | La barra de una tabla: la búsqueda, los filtros y el contador. |
+| `SegmentedControl` | El interruptor de estados de una tabla, con la cuenta de cada uno. |
+| `PanelTable` | La tabla: cabecera de tinta, `caption`, `th scope` y, en móvil, una ficha por fila. |
+| `Pagination` | El pie de una lista larga. |
+| `EmptyState` / `EmptyHint` | La lista vacía: el icono, la causa y la salida. |
+| `ActionList` | Los atajos de una pantalla. |
+| `LinkAction` | El enlace que abre otra vista desde una fila. |
+| `ModuleHead` | La cabeza de un módulo de creación: la nota que lo nombra, el título y las dos acciones que lo cierran. |
+| `Button` con `to` | El botón que en realidad es un enlace: abre otra vista y no ejecuta nada. |
+
+La **línea de color al pie de la tarjeta de cifras** es lo que distingue una
+cifra de otra antes de leerla: es el acento de la figura (marca, verde,
+ámbar o tinta) y por eso cambia con el tono del tema oscuro.
+
+La retícula, la paleta y la tipografía no se tocan al armar una vista nueva:
+se pide en `styles.css` y en `site.css`, y se compone con estas piezas.
+
+## Los módulos de creación
+
+Crear contenido —una tarea, una evaluación— **no es un diálogo**: es una
+página propia, con su dirección, para que el docente pueda volver a ella y
+para que el trabajo que escribe no quepa en una caja modal.
+
+El módulo tiene tres columnas, en este orden:
+
+1. **Los datos** — título, curso, fecha límite, material.
+2. **Lo que ve el estudiante** — la vista previa, en vivo, mientras escribe.
+3. **El editor** — las consignas y los criterios.
+
+La columna del medio es la razón del módulo: el docente lee la tarea como la
+va a leer el estudiante, sin salir de la pantalla. En pantallas angostas la
+vista previa baja debajo de las otras dos.
+
+Cada módulo de creación se apoya en `ModuleHead` y en las piezas de archivo
+(`FileDrop` y `FileChip`, en
+`frontend/src/features/teacher/activities/file-pieces.tsx`).
+
+La tarea guarda **consignas y criterios** en la descripción, separados por un
+título (`Criterios de evaluación`). `features/teacher/task-content.ts` es el
+único lugar que sabe dónde está la costura: el que escribe y el que lee
+usan la misma función.
+
+## La hoja de revisión
+
+Calificar no es una tabla: es una **hoja**. Cuando el docente abre "Ver" en la
+lista de tareas o de evaluaciones, se abre una hoja ancha
+(`features/teacher/activities/review-sheet.tsx`) con dos cosas:
+
+1. **La barra de estudiantes**, agrupados por estado (por calificar, ya
+   calificadas, sin entregar), con el estudiante que se está leyendo marcado.
+2. **Lo que respondió el estudiante**, al lado de **lo que era verdad**: la
+   respuesta va en un bloque, la clave en otro, y la pregunta dice si quedó
+   correcta, incorrecta o sin responder.
+
+La hoja se lee de dos en dos preguntas, como se lee una hoja de papel: una
+pregunta, su respuesta y la verdad, antes de la siguiente. El paginador es de
+estudiantes y de preguntas, y cada estudiante recuerda en qué página quedó.
+
+**El pie de la hoja califica.** En la lista hay **una sola acción por fila**:
+"Calificar N" cuando hay entregas esperando nota, "Ver" cuando no la hay. Las
+dos abren la misma hoja, así que no tiene sentido ofrecer dos botones que
+hacen lo mismo. En el pie de la hoja está *Calificar a {estudiante}* (o *Editar la
+nota de*), que abre la nota y el comentario. En una tarea es un número y un
+comentario; en una evaluación son los puntos de cada respuesta abierta, porque
+las de opción múltiple y las de verdadero o falso ya las corrigió el servidor
+contra las claves.
+
+Una evaluación **sin preguntas abiertas** también se puede calificar: el
+servidor ya corrigió las cerradas, y lo que el docente hace es cerrar el
+intento con ese resultado. La hoja se queda en el estudiante recién calificado,
+para que lea la nota que acaba de asignar antes de pasar al siguiente.
+
+## Los mensajes
+
+El módulo de mensajes (`components/chat-panel.tsx`) es el hilo de una
+conversación: la lista de las conversaciones a la izquierda, el hilo a la
+derecha, y el pie que escribe.
+
+- **El hilo se lee como un chat**: el mensaje más antiguo arriba y el más
+  reciente abajo, pegado al campo de escritura. El servidor manda los
+  mensajes al revés (el más reciente primero, como toda lista de cosas
+  nuevas), y el panel los da vuelta.
+- **El campo de escritura es un cuadro que crece**, no una línea: un mensaje
+  no siempre cabe en una línea.
+- **La lista de contactos dice con quién se habla**: el docente ve la materia
+  que dicta cada colega, y el estudiante ve a sus docentes y a sus
+  compañeros de clase.
+
+**Un mensaje que el docente escribe a la administración del colegio también
+llega al escritorio de soporte** ("Soporte y auditoría" del rol plataforma):
+el equipo de Lumen es quien responde, y lo hace en el hilo del caso que el
+mensaje abre. Lo que el equipo responde allí **vuelve a la conversación**,
+así que el docente lo lee en "Mensajes".
+
+## El material y los archivos
+
+Un archivo se muestra siempre con la misma fila (`features/files/file-attachment.tsx`):
+su tipo en una casilla, su nombre y tres acciones —**Leer** (el texto de un
+.txt, un .md o un .csv, dentro de la app), **Abrir** (un PDF o una imagen, en
+otra pestaña) y **Descargar** (a la computadora, con su nombre).
+
+El material que el docente adjunta a una tarea **viaja con la tarea**: lo ve
+todo el curso, junto a las consignas, y el docente lo vuelve a leer en la hoja
+de revisión ("Material que le entregaste"). Es la hoja con los ejercicios: un
+PDF, un documento o un texto.
+
+Antes de publicar, el archivo todavía está en el navegador del docente, y
+"Vista del estudiante" lo muestra como lo verá el estudiante: el texto leído
+dentro de la app, el PDF dibujado en la página con el enlace para abrirlo en
+otra pestaña, y el nombre del documento cuando su formato no se puede dibujar
+(`features/files/local-file.tsx`).
+
+**El estudiante entrega un archivo, no solo texto plano**: hay materias donde
+les piden cargar la tarea hecha o varios ejercicios. La entrega puede llevar
+un archivo (PDF, DOCX, imagen o texto, hasta 50 MB), y el comentario de texto
+es opcional. Lo que el estudiante entrega como archivo lo ve el docente en la
+hoja de revisión, con la misma fila de archivo.
+
+## Las fórmulas
+
+Un enunciado de matemáticas se escribe en LaTeX dentro del texto
+(`features/math/`): `$...$` para una fórmula en la línea y `$$...$$` para una
+fórmula aparte. KaTeX la dibuja. El texto que no es fórmula sigue siendo texto.
+
+```
+¿Cuál es el resultado de $\frac{1}{2} + \frac{1}{4}$?
+```
+
+## El contenido nuevo
+
+Crear contenido para una materia **sí es un diálogo**
+(`features/teacher/activities/new-content-dialog.tsx`): es una pieza corta —
+un título, un tipo y un recurso—, no un módulo. El tipo elige el campo:
+enlace (URL), texto (cuerpo) o archivo (se adjunta). Un archivo se sube al
+material del curso, de modo que el contenido queda disponible para el curso y
+no solo en el navegador del docente.
+
+## La grilla de calificaciones
+
+La grilla (`features/teacher/grade-grid.tsx`) tiene una fila por estudiante y
+tres cosas sobre su trabajo:
+
+- **Actividades**: cuántas de las tareas y evaluaciones de la materia ya tienen
+  nota, y cuántas faltan;
+- **Promedio**: el promedio de lo calificado, en la escala colombiana (0 a 5),
+  para poder compararlo con la nota del periodo;
+- **Nota del periodo**: la nota que el docente registra y que es la que se
+  publica. Se guarda al salir del campo.
+
+La nota del periodo no es lo mismo que el promedio: el promedio sale del
+trabajo, la nota es la decisión del docente.
+
+## Las listas y su paginación
+
+Las listas del panel se cortan siempre igual: **diez filas por página**, con
+el pie que dice cuántas hay (`Mostrando 1–10 de 37`) y los botones para
+moverse. Es el mismo corte de las listas del administrador y de la
+plataforma, y el pie se esconde solo cuando todo cabe en una página.
+
+La lista del docente se corta en el navegador (`features/teacher/use-paginated.ts`),
+porque el servidor le manda la lista entera; las del administrador se cortan
+en el servidor.
+
+Las tablas del panel se dibujan siempre con `PanelTable`: cabecera de tinta,
+`<caption>`, `<th scope="col">` y, en móvil, una ficha por fila.
+
 ## La retícula
 
 La página lleva un cuaderno muy tenue detrás de todo, fijo y sin capturar el

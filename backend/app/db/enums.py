@@ -187,6 +187,7 @@ class EvaluationKind(StrEnum):
     """
 
     MULTIPLE_CHOICE = "multiple_choice"
+    MULTIPLE = "multiple"
     TRUE_FALSE = "true_false"
     OPEN = "open"
 

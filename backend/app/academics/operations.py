@@ -24,6 +24,7 @@ from typing import Any, Protocol, cast
 from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.academics.study_plan import STUDY_PLANS, find_plan
 from app.core.errors import ConflictError, NotFoundError, ValidationError
@@ -847,6 +848,65 @@ async def list_teachers_for_student(
     return [
         (teacher_id, names[teacher_id], emails[teacher_id], subjects[teacher_id])
         for teacher_id in names
+    ]
+
+
+async def list_classmates_for_student(
+    session: AsyncSession,
+    *,
+    school_id: uuid.UUID,
+    student_id: uuid.UUID,
+) -> list[tuple[uuid.UUID, str, str | None, list[str]]]:
+    """The classmates of the student: the students of their own courses.
+
+    Only the classmates they actually have: a student does not get the
+    student directory of the school. Each one comes with the courses
+    they share with the student.
+    """
+    # The enrollments of the student are one side of the join, and the
+    # ones of the classmate are the other: the same table twice, so it
+    # is aliased.
+    mine = aliased(StudentEnrollment)
+    theirs = aliased(StudentEnrollment)
+
+    result = await session.execute(
+        select(
+            theirs.student_id,
+            func.coalesce(Profile.full_name, User.full_name),
+            User.email,
+            mine.course_id,
+        )
+        .join(mine, mine.course_id == theirs.course_id)
+        .outerjoin(Profile, Profile.id == theirs.student_id)
+        .join(User, User.id == theirs.student_id)
+        .where(
+            mine.school_id == school_id,
+            mine.student_id == student_id,
+            mine.status == "active",
+            theirs.school_id == school_id,
+            theirs.status == "active",
+            theirs.student_id != student_id,
+        )
+        .order_by(func.coalesce(Profile.full_name, User.full_name))
+    )
+
+    names: dict[uuid.UUID, str] = {}
+    emails: dict[uuid.UUID, str | None] = {}
+    courses: dict[uuid.UUID, list[str]] = {}
+
+    for classmate_id, full_name, email, course_id in result.all():
+        names.setdefault(classmate_id, full_name)
+        emails.setdefault(classmate_id, email)
+        course_list = courses.setdefault(classmate_id, [])
+        # The courses are ids: they travel as text, the way the API
+        # sends them.
+        course_text = str(course_id)
+        if course_text not in course_list:
+            course_list.append(course_text)
+
+    return [
+        (classmate_id, names[classmate_id], emails[classmate_id], courses[classmate_id])
+        for classmate_id in names
     ]
 
 

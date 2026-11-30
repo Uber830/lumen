@@ -11,7 +11,14 @@ import {
   Users,
 } from "lucide-react";
 
-import { Button, Chip, PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
+import {
+  ActionList,
+  Button,
+  PageHeader,
+  SectionCard,
+  StatCard,
+  type ActionItem,
+} from "@/components/ui-kit";
 import { useSchoolOverview, type ActivityEntry } from "@/lib/school/overview";
 
 export const Route = createFileRoute("/admin/")({
@@ -36,7 +43,7 @@ export const Route = createFileRoute("/admin/")({
  * The quick actions of the panel: the four things the administrator
  * of a school does most of the time.
  */
-const quickActions = [
+const quickActions: ActionItem[] = [
   {
     to: "/admin/docentes",
     label: "Nuevo docente",
@@ -334,30 +341,7 @@ function AdminDashboard() {
         </SectionCard>
 
         <SectionCard title="Acciones rápidas" description="Atajos de alta frecuencia">
-          <div className="flex flex-col gap-2">
-            {quickActions.map((action) => (
-              <Link
-                key={action.to}
-                to={action.to}
-                className="flex items-center gap-[11px] rounded-idx border border-border bg-secondary px-[10px] py-[9px] transition-colors hover:border-input hover:bg-secondary"
-              >
-                <action.icon
-                  className="size-[17px] shrink-0 opacity-85"
-                  strokeWidth={1.9}
-                  aria-hidden
-                />
-                <span className="min-w-0 flex-1 text-left">
-                  <b className="block text-[13.2px] font-medium text-foreground">{action.label}</b>
-                  <span className="block text-[11.6px] text-muted-foreground">{action.hint}</span>
-                </span>
-                <ChevronRight
-                  className="size-[15px] shrink-0 text-muted-foreground"
-                  strokeWidth={1.9}
-                  aria-hidden
-                />
-              </Link>
-            ))}
-          </div>
+          <ActionList items={quickActions} />
         </SectionCard>
       </div>
 

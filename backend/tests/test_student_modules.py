@@ -19,6 +19,7 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import select
 
 from tests.academic_helpers import (
     SchoolFixture,
@@ -192,6 +193,87 @@ async def test_only_a_student_lists_their_teachers(client, session_factory):
     await _seed_course_subject_with_teacher(session_factory, school)
 
     response = client.get("/v1/academics/my-teachers", headers=_auth(school.teacher_id))
+    assert response.status_code == 403
+
+
+# ===========================================================================
+# The classmates of a student
+# ===========================================================================
+
+
+async def _enroll_in_the_same_course(
+    session_factory,
+    school: SchoolFixture,
+    course_id: uuid.UUID,
+    student_id: uuid.UUID,
+) -> None:
+    """Enroll a student in a course."""
+    async with session_factory() as session:
+        from app.db.models import StudentEnrollment
+
+        session.add(
+            StudentEnrollment(
+                id=uuid.uuid4(),
+                school_id=school.school_id,
+                course_id=course_id,
+                student_id=student_id,
+                status="active",
+                enrolled_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+
+
+async def test_a_student_lists_the_classmates_of_their_course(client, session_factory):
+    school = await seed_school_with_members(session_factory)
+    await _seed_course_subject_with_teacher(session_factory, school)
+
+    # The classmate joins the same course as the student.
+    classmate_id = await _add_student(session_factory, school)
+    async with session_factory() as session:
+        from app.db.models import StudentEnrollment
+
+        course_id = await session.scalar(
+            select(StudentEnrollment.course_id).where(
+                StudentEnrollment.student_id == school.student_id
+            )
+        )
+    await _enroll_in_the_same_course(session_factory, school, course_id, classmate_id)
+
+    response = client.get("/v1/academics/my-classmates", headers=_auth(school.student_id))
+    assert response.status_code == 200, response.text
+
+    rows = response.json()
+    assert len(rows) == 1
+    assert rows[0]["user_id"] == str(classmate_id)
+    assert rows[0]["full_name"] == "Other Student"
+    assert len(rows[0]["courses"]) == 1
+
+
+async def test_a_student_does_not_see_themselves_among_the_classmates(client, session_factory):
+    school = await seed_school_with_members(session_factory)
+    await _seed_course_subject_with_teacher(session_factory, school)
+
+    response = client.get("/v1/academics/my-classmates", headers=_auth(school.student_id))
+    assert response.status_code == 200, response.text
+
+    ids = [row["user_id"] for row in response.json()]
+    assert str(school.student_id) not in ids
+
+
+async def test_a_student_without_courses_has_no_classmates(client, session_factory):
+    school = await seed_school_with_members(session_factory)
+
+    response = client.get("/v1/academics/my-classmates", headers=_auth(school.student_id))
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+async def test_only_a_student_lists_their_classmates(client, session_factory):
+    school = await seed_school_with_members(session_factory)
+    await _seed_course_subject_with_teacher(session_factory, school)
+
+    response = client.get("/v1/academics/my-classmates", headers=_auth(school.teacher_id))
     assert response.status_code == 403
 
 
