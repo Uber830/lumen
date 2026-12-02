@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 
+import process from "node:process";
+
 import { defineConfig, loadEnv } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
@@ -86,8 +88,14 @@ export default defineConfig(({ command }) => ({
     ...(command === "build"
       ? [
           // Cloudflare Workers / Pages deployment target.
-          nitro({ preset: "cloudflare-module" }),
+          // The target of the build is chosen by the environment: the
+          // Windows Server runs this output with Node behind IIS, and
+          // Cloudflare keeps its own target.
+          //   NITRO_PRESET=node-server          -> .output/server/index.mjs
+          //   NITRO_PRESET=cloudflare-module    -> worker for Cloudflare
+          nitro({ preset: process.env.NITRO_PRESET ?? "cloudflare-module" }),
         ]
       : []),
   ],
 }));
+

@@ -183,3 +183,16 @@ se corre `./scripts/dev-db.sh reset`.
 | [docs/catalogo.md](docs/catalogo.md) | el catálogo editorial: ciclo de vida, cobertura y reglas |
 | [docs/site-style-guide.md](docs/site-style-guide.md) | la dirección visual del sitio público (landing y acceso) |
 | [README-brand.md](README-brand.md) | la marca: el vector del logo, los colores y cómo regenerarlo |
+
+## Despliegue en Windows Server + IIS
+
+La app corre sin contenedores: IIS hace de proxy inverso, el backend FastAPI
+y el frontend SSR (Nitro sobre Node) son servicios de Windows, y Postgres
+es una base de datos local. La guia completa esta en
+[deploy/windows/README.md](deploy/windows/README.md): preparacion del
+servidor, variables de entorno, despliegue, migraciones, rollback y copias
+de seguridad.
+
+El pipeline que despliega a produccion esta en
+[.github/workflows/deploy-windows.yml](.github/workflows/deploy-windows.yml)
+y usa un runner self-hosted de Windows en el mismo servidor.

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <id>lumen-web</id>
+  <name>Lumen Web (TanStack Start SSR)</name>
+  <description>El servidor SSR del frontend, con Node, solo en local.</description>
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>C:\Lumen\current\frontend\.output\server\index.mjs</arguments>
+  <workingdirectory>C:\Lumen\current\frontend</workingdirectory>
+  <env name="NITRO_PORT" value="3000" />
+  <env name="NITRO_HOST" value="127.0.0.1" />
+  <env name="NODE_ENV" value="production" />
+  <stdexeout>C:\Lumen\logs\lumen-web.out.log</stdexeout>
+  <stderror>C:\Lumen\logs\lumen-web.err.log</stderror>
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="30 sec" />
+  <onfailure action="restart" delay="60 sec" />
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <stopparentprocessfirst>true</stopparentprocessfirst>
+  <waithint>15 sec</waithint>
+  <failsafe>3 sec</failsafe>
+</service>
