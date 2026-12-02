@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <id>lumen-api</id>
+  <name>Lumen API (FastAPI)</name>
+  <description>La API de Lumen: la sirve uvicorn, solo en local.</description>
+  <executable>C:\Lumen\venv\Scripts\python.exe</executable>
+  <arguments>-m uvicorn app.main:app --host 127.0.0.1 --port 8010 --proxy-headers --app-dir C:\Lumen\current\backend</arguments>
+  <workingdirectory>C:\Lumen</workingdirectory>
+  <stdexeout>C:\Lumen\logs\lumen-api.out.log</stdexeout>
+  <stderror>C:\Lumen\logs\lumen-api.err.log</stderror>
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="30 sec" />
+  <onfailure action="restart" delay="60 sec" />
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <stopparentprocessfirst>true</stopparentprocessfirst>
+  <waithint>15 sec</waithint>
+  <failsafe>3 sec</failsafe>
+</service>
