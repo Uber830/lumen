@@ -75,6 +75,10 @@ test.describe("el panel del colegio", () => {
     await page.getByLabel(/Nombre completo/i).fill(nombre);
     await page.getByLabel(/Correo institucional/i).fill(`e2e.${Date.now()}@example.com`);
     await page.getByRole("button", { name: /Crear docente/i }).click();
+    // The modal of the form closes with its animation. The search is typed
+    // when it is already gone: written over the modal, the value is lost
+    // and the list keeps showing every teacher.
+    await page.getByRole("dialog").waitFor({ state: "hidden", timeout: 10_000 });
     // La lista trae diez por página: se busca al docente por su nombre
     // para no depender de en qué página caiga.
     const busqueda = page.getByPlaceholder(/Buscar por nombre o correo/i);
@@ -107,15 +111,10 @@ test.describe("el panel del colegio", () => {
 
     // 3. The assignment is in the list: the teacher, the course and the
     // subject. The list is cut in pages, so the teacher is looked for
-    // in all of them: the run does not depend on the page it lands on.
+    // with the filter of the table: the run does not depend on the page
+    // it lands on, nor on the moment the list is refreshed.
+    await page.getByLabel("Filtrar por docente").selectOption({ label: nombre });
     const fila = page.getByRole("row").filter({ hasText: nombre });
-    const siguiente = page.getByRole("button", { name: "Página siguiente" }).first();
-    for (let intento = 0; intento < 6; intento += 1) {
-      if (await fila.isVisible()) break;
-      if (await siguiente.isDisabled()) break;
-      await siguiente.click();
-      await page.waitForTimeout(500);
-    }
     await expect(fila).toBeVisible(READY);
     await expect(fila).toContainText(/7° A/);
   });

@@ -15,14 +15,19 @@ export const Route = createFileRoute("/estudiante/tareas")({
       { title: "Tareas — Lumen" },
       {
         name: "description",
-        content: "Los trabajos y las evaluaciones de tus docentes, y el estado de cada entrega.",
+        content: "Los trabajos que te asignan tus docentes, y el estado de cada entrega.",
       },
       { property: "og:title", content: "Tareas — Lumen" },
       {
         property: "og:description",
-        content: "Entrega tus trabajos y rendí tus evaluaciones.",
+        content: "Entrega tus trabajos y revisa lo que ya entregaste.",
       },
     ],
+  }),
+  // The list can be opened for one subject: "Mis materias" sends the
+  // student here with the subject already chosen.
+  validateSearch: (search: Record<string, unknown>): { materia?: string } => ({
+    materia: typeof search.materia === "string" ? search.materia : undefined,
   }),
   component: Tareas,
 });

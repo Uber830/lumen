@@ -24,11 +24,15 @@ export function StatusBadge({
   tone = "neutral",
   className,
 }: {
+  /**
+   * The text of the badge. It can carry an icon next to the word: the
+   * word is not turned into a string, so the icon is drawn.
+   */
   children: ReactNode;
   tone?: Tone;
   className?: string;
 }) {
-  return <StatusPill label={String(children)} tone={toneMap[tone]} className={className} />;
+  return <StatusPill label={children} tone={toneMap[tone]} className={className} />;
 }
 
 export function toneForEstado(estado: string): Tone {

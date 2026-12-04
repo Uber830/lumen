@@ -21,6 +21,7 @@ import {
   Pagination,
   SearchField,
   SectionCard,
+  SelectField,
   Toolbar,
 } from "@/components/ui-kit";
 import { audienceLabel, coverOf, ResourceCard } from "@/features/resources/resource-card";
@@ -91,19 +92,15 @@ export function LibraryGrid({
             className="w-full max-w-[280px]"
           />
 
-          <select
+          <SelectField
             value={area}
-            onChange={(event) => applyArea(event.target.value)}
-            aria-label="Filtrar por área"
-            className="rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors focus:border-ring"
-          >
-            <option value="all">Todas las áreas</option>
-            {areas.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+            onChange={applyArea}
+            label="Filtrar por área"
+            options={[
+              { id: "all", label: "Todas las áreas" },
+              ...areas.map((item) => ({ id: item, label: item })),
+            ]}
+          />
 
           <div className="ml-auto">
             <Chip tone="muted">{library.data ? `${library.data.total} recursos` : "—"}</Chip>
@@ -139,7 +136,7 @@ export function LibraryGrid({
         ) : library.data && library.data.items.length > 0 ? (
           <>
             {/* The shelf: every piece as a card, with its cover. */}
-            <ul className="grid gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {library.data.items.map((item) => (
                 <li key={item.id}>
                   <ResourceCard

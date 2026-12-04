@@ -31,7 +31,7 @@ import { useAcademicPeriods } from "@/features/academics/hooks";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { useGroupGrades } from "@/features/teacher/use-group-grades";
 import { useCourseSubjectContentCounts } from "@/features/teacher/use-course-content";
-import { usePaginated } from "@/features/teacher/use-paginated";
+import { usePaginated } from "@/lib/use-paginated";
 import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { useTasks } from "@/lib/storage/hooks";
 import { cn } from "@/lib/utils";

@@ -99,7 +99,7 @@ export function ResourceCard({
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-idx border border-border bg-card transition-colors",
+        "flex h-full flex-col overflow-hidden rounded-idx border border-border bg-card transition-colors",
         "hover:border-primary/40",
       )}
     >
@@ -127,7 +127,9 @@ export function ResourceCard({
           <h3 className="line-clamp-2 text-[13.4px] font-semibold leading-[1.35] text-foreground">
             {data.title}
           </h3>
-          <p className="mt-1 text-[11.8px] leading-snug text-muted-foreground">{data.meta}</p>
+          <p className="mt-1 line-clamp-2 text-[11.8px] leading-snug text-muted-foreground">
+            {data.meta}
+          </p>
         </div>
 
         {chips ? <div className="flex flex-wrap items-center gap-1.5">{chips}</div> : null}

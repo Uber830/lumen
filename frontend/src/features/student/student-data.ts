@@ -44,6 +44,21 @@ function dueValue(dueAt: string | null): number {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
+/**
+ * The evaluations the student still owes.
+ *
+ * An evaluation that was not started and one that was started but not
+ * sent are both still owed; the ones that were sent, graded or that
+ * expired are not.
+ */
+export function pendingEvaluations(evaluations: StudentEvaluation[]): StudentEvaluation[] {
+  return evaluations.filter((evaluation) => {
+    const attempt = evaluation.attempt;
+    if (!attempt) return true;
+    return attempt.status === "in_progress";
+  });
+}
+
 /** How urgent a task is, in the words the reader knows. */
 export function urgencyOf(dueAt: string | null, now: Date = new Date()): StudentUrgency {
   if (!dueAt) return { label: "Sin fecha", tone: "muted" };
@@ -194,6 +209,7 @@ export function gradedWorks(args: {
       id: submission.id,
       title: task.title,
       subject,
+      courseSubjectId: task.course_subject_id,
       kind: "Tarea",
       teacher: teacher?.full_name ?? null,
       date: submission.graded_at ?? submission.submitted_at,
@@ -212,6 +228,7 @@ export function gradedWorks(args: {
       id: attempt.id,
       title: evaluation.title,
       subject,
+      courseSubjectId: evaluation.course_subject_id,
       kind: "Evaluación",
       teacher: teacher?.full_name ?? null,
       date: attempt.graded_at ?? attempt.submitted_at,
@@ -223,4 +240,77 @@ export function gradedWorks(args: {
   }
 
   return works.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+}
+
+/**
+ * The pieces a note is made of.
+ *
+ * A note on the sheet is not a mystery: it is the work of the student in
+ * that subject and period. These are the pieces that compose it.
+ */
+export type WorkComposition = {
+  tasks: number;
+  evaluations: number;
+  total: number;
+};
+
+/** Count the pieces of work that make up a note. */
+export function compositionOf(works: GradedWork[]): WorkComposition {
+  let tasks = 0;
+  let evaluations = 0;
+  for (const work of works) {
+    if (work.kind === "Evaluación") evaluations += 1;
+    else tasks += 1;
+  }
+  return { tasks, evaluations, total: tasks + evaluations };
+}
+
+/**
+ * The composition of a note, written the way it is read:
+ * "2 tareas · 1 evaluación".
+ */
+export function compositionLabel(composition: WorkComposition): string {
+  if (composition.total === 0) return "Sin trabajos calificados";
+  const parts: string[] = [];
+  if (composition.tasks > 0) {
+    parts.push(`${composition.tasks} ${composition.tasks === 1 ? "tarea" : "tareas"}`);
+  }
+  if (composition.evaluations > 0) {
+    parts.push(
+      `${composition.evaluations} ${composition.evaluations === 1 ? "evaluación" : "evaluaciones"}`,
+    );
+  }
+  return parts.join(" · ");
+}
+
+/** The graded works grouped by the subject they belong to. */
+export function worksBySubject(works: GradedWork[]): Map<string, GradedWork[]> {
+  const groups = new Map<string, GradedWork[]>();
+  for (const work of works) {
+    const group = groups.get(work.courseSubjectId);
+    if (group) group.push(work);
+    else groups.set(work.courseSubjectId, [work]);
+  }
+  return groups;
+}
+
+/**
+ * How a note moved between the last two periods.
+ *
+ * The periods come oldest first, so the last two of the list are the two
+ * most recent ones.
+ */
+export function trendOf(
+  row: StudentGradeRow,
+  periodNames: string[],
+): "up" | "down" | "flat" | null {
+  const values = periodNames
+    .map((name) => row.grades[name])
+    .filter((value): value is number => value !== null && value !== undefined);
+  if (values.length < 2) return null;
+  const last = values[values.length - 1];
+  const previous = values[values.length - 2];
+  if (last > previous) return "up";
+  if (last < previous) return "down";
+  return "flat";
 }

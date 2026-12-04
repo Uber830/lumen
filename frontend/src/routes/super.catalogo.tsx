@@ -212,7 +212,7 @@ function Catalogo() {
         ) : (
           <>
             {/* The shelf: every resource as a card, with its cover. */}
-            <ul className="grid gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => (
                 <li key={item.id}>
                   <ResourceCard

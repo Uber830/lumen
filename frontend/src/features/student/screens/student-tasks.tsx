@@ -3,42 +3,40 @@
 // -----------------------------------------------------------------------------
 // The screen lives here and not in the route file: the router splits the
 // route, and a screen that is not a route can be split with it.
+//
+// A task is a job the student hands in: a file, a photo, a written answer.
+// It is not an exam. The evaluations live in their own screen
+// ("/estudiante/evaluaciones") with their own words, so nothing here reads
+// like a test: "Entregar", never "Rendir".
 // =============================================================================
 
-import { useRouteContext } from "@tanstack/react-router";
+import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Paperclip, X } from "lucide-react";
 
 import {
   Button,
   Chip,
+  Pagination,
   EmptyState,
   PageHeader,
   PanelTable,
   SearchField,
   SectionCard,
+  SelectField,
   TableShell,
   Toolbar,
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/dialog";
-import { EvaluationRunner } from "@/features/student/evaluation-runner";
 import { SubmissionDialog } from "@/features/student/submission-dialog";
-import type { StudentWorkRow } from "@/features/student/types";
-import { useStudentEvaluations } from "@/features/student/use-evaluations";
+import { urgencyOf } from "@/features/student/student-data";
+import type { StudentTaskRow } from "@/features/student/types";
 import { useMySubmissions } from "@/features/student/use-my-submissions";
 import { useMySubjects } from "@/features/student/use-my-subjects";
+import { usePaginated } from "@/lib/use-paginated";
 import { useTasks } from "@/lib/storage/hooks";
 import type { TaskSubmission } from "@/lib/storage/types";
-import type { EvaluationAttempt } from "@/lib/api/types";
 
 function formatDate(value: string | null): string {
   if (!value) return "Sin fecha";
@@ -49,7 +47,7 @@ function formatDate(value: string | null): string {
 /** The state of a delivery of a task, in the words the reader knows. */
 function taskStatus(submission: TaskSubmission | undefined): {
   label: string;
-  tone: StudentWorkRow["statusTone"];
+  tone: StudentTaskRow["statusTone"];
 } {
   if (!submission) return { label: "Pendiente", tone: "warn" };
   if (submission.status === "draft") return { label: "Borrador", tone: "muted" };
@@ -58,19 +56,7 @@ function taskStatus(submission: TaskSubmission | undefined): {
   return { label: "Devuelta", tone: "danger" };
 }
 
-/** The state of an attempt of an evaluation. */
-function evaluationStatus(attempt: EvaluationAttempt | null): {
-  label: string;
-  tone: StudentWorkRow["statusTone"];
-} {
-  if (!attempt) return { label: "Pendiente", tone: "warn" };
-  if (attempt.status === "in_progress") return { label: "En curso", tone: "warn" };
-  if (attempt.status === "submitted") return { label: "En revisión", tone: "info" };
-  if (attempt.status === "graded") return { label: "Calificada", tone: "ok" };
-  return { label: "Venció", tone: "danger" };
-}
-
-/** The order of the works: the ones that are due first come first. */
+/** The order of the tasks: the ones that are due first come first. */
 function dueValue(dueAt: string | null): number {
   if (!dueAt) return Number.POSITIVE_INFINITY;
   const time = new Date(dueAt).getTime();
@@ -83,14 +69,16 @@ export function Tareas() {
   const studentId = session.user.id;
 
   const [query, setQuery] = useState("");
-  const [subjectId, setSubjectId] = useState("all");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
-  const [activeEvaluationId, setActiveEvaluationId] = useState<string | null>(null);
-  const [resultEvaluationId, setResultEvaluationId] = useState<string | null>(null);
+
+  // The subject the list is filtered by lives in the address: the filter
+  // can arrive from "Mis materias" and the reader can change it here.
+  const navigate = useNavigate({ from: "/estudiante/tareas" });
+  const { materia } = useSearch({ from: "/estudiante/tareas" });
+  const subjectId = materia ?? "all";
 
   const tasks = useTasks(schoolId);
   const submissions = useMySubmissions(schoolId);
-  const evaluations = useStudentEvaluations(schoolId, studentId);
   const subjects = useMySubjects(schoolId, studentId);
 
   const submissionByTaskId = useMemo(
@@ -98,8 +86,8 @@ export function Tareas() {
     [submissions.data],
   );
 
-  const rows = useMemo<StudentWorkRow[]>(() => {
-    const list: StudentWorkRow[] = [];
+  const rows = useMemo<StudentTaskRow[]>(() => {
+    const list: StudentTaskRow[] = [];
 
     for (const task of tasks.data ?? []) {
       const submission = submissionByTaskId.get(task.id);
@@ -107,7 +95,6 @@ export function Tareas() {
       list.push({
         id: task.id,
         title: task.title,
-        kind: "Tarea",
         subject: task.course_subject_label,
         courseSubjectId: task.course_subject_id,
         dueAt: task.due_at,
@@ -118,32 +105,10 @@ export function Tareas() {
       });
     }
 
-    for (const evaluation of evaluations.data ?? []) {
-      const status = evaluationStatus(evaluation.attempt);
-      list.push({
-        id: evaluation.id,
-        title: evaluation.title,
-        kind: "Evaluación",
-        // The same label the tasks carry: the course and the subject, so
-        // the column reads the same way in every row of the table.
-        subject: [evaluation.course_name, evaluation.subject_name].filter(Boolean).join(" - "),
-        courseSubjectId: evaluation.course_subject_id,
-        dueAt: evaluation.due_at,
-        delivered: Boolean(
-          evaluation.attempt &&
-          evaluation.attempt.status !== "in_progress" &&
-          evaluation.attempt.status !== "expired",
-        ),
-        hasFile: false,
-        statusLabel: status.label,
-        statusTone: status.tone,
-      });
-    }
-
     return list.sort(
       (a, b) => dueValue(a.dueAt) - dueValue(b.dueAt) || a.title.localeCompare(b.title),
     );
-  }, [tasks.data, evaluations.data, submissionByTaskId]);
+  }, [tasks.data, submissionByTaskId]);
 
   const subjectOptions = useMemo(() => {
     const names = new Map<string, string>();
@@ -154,6 +119,9 @@ export function Tareas() {
     return [...names.entries()].map(([id, name]) => ({ id, name }));
   }, [subjects.items, rows]);
 
+  // The name of the subject the list is filtered by, when it is filtered.
+  const filteredSubject = subjectOptions.find((option) => option.id === subjectId) ?? null;
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return rows.filter((row) => {
@@ -162,6 +130,9 @@ export function Tareas() {
       return row.title.toLowerCase().includes(needle) || row.subject.toLowerCase().includes(needle);
     });
   }, [rows, query, subjectId]);
+
+  // The list is cut in pages, the same way the lists of the admin are.
+  const page = usePaginated(visible);
 
   if (!schoolId || !studentId) {
     return (
@@ -174,20 +145,17 @@ export function Tareas() {
     );
   }
 
-  const activeEvaluation = evaluations.data?.find((row) => row.id === activeEvaluationId) ?? null;
-  if (activeEvaluation) {
-    return (
-      <EvaluationRunner evaluation={activeEvaluation} onExit={() => setActiveEvaluationId(null)} />
-    );
-  }
-
   const openTask = (tasks.data ?? []).find((task) => task.id === openTaskId) ?? null;
   const openSubmission = openTask ? (submissionByTaskId.get(openTask.id) ?? null) : null;
-  const resultEvaluation = evaluations.data?.find((row) => row.id === resultEvaluationId) ?? null;
+
+  const pendingCount = rows.filter((row) => !row.delivered).length;
 
   return (
     <>
-      <PageHeader title="Tareas" subtitle="Trabajos y evaluaciones asignados por tus docentes." />
+      <PageHeader
+        title="Tareas"
+        subtitle="Los trabajos que te asignan tus docentes y que entregas con un archivo o un escrito."
+      />
 
       <SectionCard className="overflow-hidden" bodyClassName="p-0">
         <Toolbar>
@@ -199,26 +167,43 @@ export function Tareas() {
             className="w-full max-w-[280px]"
           />
 
-          <select
+          <SelectField
             value={subjectId}
-            onChange={(event) => setSubjectId(event.target.value)}
-            aria-label="Filtrar por materia"
-            className="rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors focus:border-ring"
-          >
-            <option value="all">Todas las materias</option>
-            {subjectOptions.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => {
+              void navigate({
+                to: "/estudiante/tareas",
+                search: value === "all" ? {} : { materia: value },
+              });
+            }}
+            label="Filtrar por materia"
+            options={[
+              { id: "all", label: "Todas las materias" },
+              ...subjectOptions.map((subject) => ({ id: subject.id, label: subject.name })),
+            ]}
+          />
 
-          <div className="ml-auto">
-            <Chip tone="muted">{rows.length} trabajos</Chip>
+          {filteredSubject ? (
+            <span className="inline-flex items-center gap-1.5 rounded-idx bg-primary-soft px-[9px] py-[3px] text-[11.8px] font-medium text-primary">
+              {filteredSubject.name}
+              <button
+                type="button"
+                onClick={() => void navigate({ to: "/estudiante/tareas", search: {} })}
+                className="inline-flex items-center rounded-idx hover:bg-primary/10"
+                title="Ver las tareas de todas las materias"
+              >
+                <X className="size-3.5" aria-hidden />
+                <span className="sr-only">Quitar el filtro de materia</span>
+              </button>
+            </span>
+          ) : null}
+
+          <div className="ml-auto flex items-center gap-2">
+            {pendingCount > 0 ? <Chip tone="warn">{pendingCount} por entregar</Chip> : null}
+            <Chip tone="muted">{rows.length} tareas</Chip>
           </div>
         </Toolbar>
 
-        {tasks.isLoading || evaluations.isLoading ? (
+        {tasks.isLoading ? (
           <div className="px-[18px] py-4" aria-hidden>
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="flex items-center gap-4 py-[11px]">
@@ -231,15 +216,15 @@ export function Tareas() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title="No hay trabajos asignados"
-            description="Cuando tus docentes publiquen una tarea o una evaluación, aparecerán aquí."
+            title="No hay tareas asignadas"
+            description="Cuando tus docentes publiquen un trabajo, aparecerá aquí con su fecha de entrega."
           />
         ) : (
           <>
             <TableShell>
               <PanelTable className="w-full border-collapse">
                 <caption className="sr-only">
-                  Los trabajos y las evaluaciones de tus docentes, con su fecha y su estado
+                  Las tareas de tus docentes, con su fecha de entrega y su estado
                 </caption>
                 <thead>
                   <tr>
@@ -261,58 +246,61 @@ export function Tareas() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((row) => (
-                    <tr key={`${row.kind}-${row.id}`} className="transition-colors hover:bg-muted">
-                      <td className={tableCellClass}>
-                        <p className="font-medium text-foreground">{row.title}</p>
-                        <p className="text-[12px] text-muted-foreground">
-                          {row.kind}
-                          {row.hasFile ? " · con archivo" : ""}
-                        </p>
-                      </td>
-                      <td className={tableCellClass}>{row.subject}</td>
-                      <td className={`${tableCellClass} font-mono text-[12.6px]`}>
-                        {formatDate(row.dueAt)}
-                      </td>
-                      <td className={tableCellClass}>
-                        <Chip tone={row.statusTone} dot>
-                          {row.statusLabel}
-                        </Chip>
-                      </td>
-                      <td className={`${tableCellClass} text-right`}>
-                        {row.kind === "Tarea" ? (
+                  {page.visible.map((row) => {
+                    const urgency = urgencyOf(row.dueAt);
+                    // Only the tasks that are still owed carry a warning:
+                    // a task that is already in does not become late.
+                    const urgent = !row.delivered && urgency.tone !== "muted";
+                    return (
+                      <tr key={row.id} className="transition-colors hover:bg-muted">
+                        <td className={tableCellClass}>
+                          <p className="font-medium text-foreground">{row.title}</p>
+                          {row.hasFile ? (
+                            <p className="flex items-center gap-1 text-[12px] text-muted-foreground">
+                              <Paperclip className="size-3" aria-hidden />
+                              con archivo adjunto
+                            </p>
+                          ) : null}
+                        </td>
+                        <td className={tableCellClass}>{row.subject}</td>
+                        <td className={`${tableCellClass} font-mono text-[12.6px]`}>
+                          {formatDate(row.dueAt)}
+                          {urgent ? (
+                            <span className="ml-2 font-sans text-[11.5px] text-muted-foreground">
+                              {urgency.label}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className={tableCellClass}>
+                          <Chip tone={row.statusTone} dot>
+                            {row.statusLabel}
+                          </Chip>
+                        </td>
+                        <td className={`${tableCellClass} text-right`}>
                           <Button variant="ghost" size="sm" onClick={() => setOpenTaskId(row.id)}>
                             {row.delivered ? "Ver entrega" : "Entregar"}
                           </Button>
-                        ) : row.delivered ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setResultEvaluationId(row.id)}
-                          >
-                            Ver entrega
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setActiveEvaluationId(row.id)}
-                          >
-                            Responder
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </PanelTable>
             </TableShell>
 
             {visible.length === 0 ? (
               <p className="px-[18px] py-6 text-[13px] text-muted-foreground">
-                Ningún trabajo coincide con la búsqueda.
+                Ninguna tarea coincide con la búsqueda.
               </p>
             ) : null}
+
+            <Pagination
+              page={page.page}
+              pageCount={page.pageCount}
+              total={page.total}
+              pageSize={page.pageSize}
+              onPageChange={page.setPage}
+            />
           </>
         )}
       </SectionCard>
@@ -327,47 +315,6 @@ export function Tareas() {
           onClose={() => setOpenTaskId(null)}
         />
       ) : null}
-
-      {/* The result of an evaluation the student already handed in. */}
-      <Dialog
-        open={resultEvaluation !== null}
-        onOpenChange={(next) => (next ? undefined : setResultEvaluationId(null))}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{resultEvaluation?.title ?? "Evaluación"}</DialogTitle>
-            <DialogDescription>
-              {resultEvaluation?.subject_name ?? ""} · Tu entrega de esta evaluación.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 text-[13.4px]">
-            <p className="text-muted-foreground">
-              Estado:{" "}
-              <span className="text-foreground">
-                {evaluationStatus(resultEvaluation?.attempt ?? null).label}
-              </span>
-            </p>
-            {resultEvaluation?.attempt?.score !== null &&
-            resultEvaluation?.attempt?.score !== undefined ? (
-              <p className="font-mono text-[13px]">
-                Puntaje: {Number(resultEvaluation.attempt.score)}
-                {resultEvaluation.attempt.max_score !== null
-                  ? ` / ${Number(resultEvaluation.attempt.max_score)}`
-                  : ""}
-              </p>
-            ) : (
-              <p className="text-muted-foreground">
-                El puntaje aparece cuando el docente revisa la evaluación.
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setResultEvaluationId(null)}>
-              Cerrar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

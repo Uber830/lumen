@@ -24,6 +24,8 @@ export type GradedWork = {
   title: string;
   /** The subject it belongs to. */
   subject: string;
+  /** The course subject it belongs to: the way to group the notes. */
+  courseSubjectId: string;
   kind: StudentWorkKind;
   /** The teacher who graded it, when the student knows the teacher. */
   teacher: string | null;
@@ -47,16 +49,15 @@ export type SubjectOverview = {
   average: number | null;
   /** The tasks of the subject the student still owes. */
   pendingTasks: number;
-  /** The pieces of material of the subject. */
-  material: number;
+  /** The evaluations of the subject the student still owes. */
+  pendingEvaluations: number;
 };
 
-/** A row of the list of work: a task or an evaluation. */
-export type StudentWorkRow = {
+/** A row of the list of tasks: a work the student hands in with a file. */
+export type StudentTaskRow = {
   id: string;
   title: string;
-  kind: StudentWorkKind;
-  /** The subject the work belongs to. */
+  /** The subject the task belongs to, with its course. */
   subject: string;
   /** The course subject it was posted to. */
   courseSubjectId: string;

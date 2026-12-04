@@ -3,19 +3,30 @@
 // -----------------------------------------------------------------------------
 // The screen lives here and not in the route file: the router splits the
 // route, and a screen that is not a route can be split with it.
+//
+// This is the index of the academic life of the student: what he studies,
+// who teaches it, how he is doing and what he still owes in each one.
+//
+// The numbers of the last column are the way into the lists where that
+// work is done: the count of the tasks opens the tasks of the subject and
+// the count of the evaluations opens the evaluations of the subject. The
+// index is not a summary that leaves the reader stuck: every figure is a
+// door.
 // =============================================================================
 
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { useRouteContext } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
 
 import {
+  ButtonLink,
   Chip,
   EmptyState,
   PageHeader,
   PanelTable,
   SearchField,
   SectionCard,
+  SelectField,
   TableShell,
   Toolbar,
   tableCellClass,
@@ -26,12 +37,13 @@ import {
   averageOfRowInPeriod,
   currentPeriodName,
   deliveredTaskIds,
+  pendingEvaluations,
   teacherOfSubject,
 } from "@/features/student/student-data";
-import { useMyContent } from "@/features/student/use-my-content";
 import { useMySubmissions } from "@/features/student/use-my-submissions";
 import { useMySubjects } from "@/features/student/use-my-subjects";
 import { useMyTeachers } from "@/features/student/use-my-teachers";
+import { useStudentEvaluations } from "@/features/student/use-evaluations";
 import type { SubjectOverview } from "@/features/student/types";
 import { formatNumber } from "@/lib/format";
 import { useStudentGrades } from "@/lib/grades/student";
@@ -51,7 +63,7 @@ export function EstudianteMaterias() {
   const periods = useAcademicPeriods(schoolId);
   const tasks = useTasks(schoolId);
   const submissions = useMySubmissions(schoolId);
-  const content = useMyContent(schoolId);
+  const evaluations = useStudentEvaluations(schoolId, studentId);
 
   const periodName = useMemo(
     () => currentPeriodName(periods.data ?? []) ?? grades.data?.periods.at(-1)?.name ?? null,
@@ -66,6 +78,7 @@ export function EstudianteMaterias() {
 
   const rows = useMemo<SubjectOverview[]>(() => {
     const delivered = deliveredTaskIds(submissions.data ?? []);
+    const owedEvaluations = pendingEvaluations(evaluations.data ?? []);
     const gradeBySubject = new Map(
       (grades.data?.rows ?? []).map((row) => [row.course_subject_id, row]),
     );
@@ -84,8 +97,9 @@ export function EstudianteMaterias() {
         pendingTasks: (tasks.data ?? []).filter(
           (task) => task.course_subject_id === subject.id && !delivered.has(task.id),
         ).length,
-        material: (content.data ?? []).filter((item) => item.course_subject_id === subject.id)
-          .length,
+        pendingEvaluations: owedEvaluations.filter(
+          (evaluation) => evaluation.course_subject_id === subject.id,
+        ).length,
       };
     });
   }, [
@@ -95,7 +109,7 @@ export function EstudianteMaterias() {
     periodName,
     tasks.data,
     submissions.data,
-    content.data,
+    evaluations.data,
   ]);
 
   const visible = useMemo(() => {
@@ -110,6 +124,11 @@ export function EstudianteMaterias() {
       );
     });
   }, [rows, query, courseId]);
+
+  const pendingTotal = useMemo(
+    () => rows.reduce((total, row) => total + row.pendingTasks + row.pendingEvaluations, 0),
+    [rows],
+  );
 
   if (!schoolId || !studentId) {
     return (
@@ -126,7 +145,7 @@ export function EstudianteMaterias() {
     <>
       <PageHeader
         title="Mis materias"
-        subtitle="Materias, docentes y promedios del periodo vigente."
+        subtitle="Las materias en las que estás matriculado: quién las da, cómo vas y qué te falta entregar."
       />
 
       <SectionCard className="overflow-hidden" bodyClassName="p-0">
@@ -139,21 +158,22 @@ export function EstudianteMaterias() {
             className="w-full max-w-[280px]"
           />
 
-          <select
+          <SelectField
             value={courseId}
-            onChange={(event) => setCourseId(event.target.value)}
-            aria-label="Filtrar por curso"
-            className="rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors focus:border-ring"
-          >
-            <option value="all">Todos los cursos</option>
-            {courses.map((course) => (
-              <option key={course.id} value={course.id}>
-                {course.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCourseId}
+            label="Filtrar por curso"
+            options={[
+              { id: "all", label: "Todos los cursos" },
+              ...courses.map((course) => ({ id: course.id, label: course.name })),
+            ]}
+          />
 
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            {pendingTotal > 0 ? (
+              <Chip tone="warn">{pendingTotal} por entregar</Chip>
+            ) : (
+              <Chip tone="ok">Todo al día</Chip>
+            )}
             <Chip tone="muted">{rows.length} materias</Chip>
           </div>
         </Toolbar>
@@ -183,7 +203,7 @@ export function EstudianteMaterias() {
             <TableShell>
               <PanelTable className="w-full border-collapse">
                 <caption className="sr-only">
-                  Tus materias, con su docente, su promedio, sus tareas pendientes y su material
+                  Tus materias, con su docente, tu promedio y lo que te falta entregar en cada una
                 </caption>
                 <thead>
                   <tr>
@@ -196,52 +216,60 @@ export function EstudianteMaterias() {
                     <th scope="col" className={`${tableHeadClass} text-right`}>
                       Promedio
                     </th>
-                    <th scope="col" className={`${tableHeadClass} text-right`}>
-                      Tareas
-                    </th>
-                    <th scope="col" className={`${tableHeadClass} text-right`}>
-                      Material
-                    </th>
-                    <th scope="col" className={`${tableHeadClass} text-right`}>
-                      Acción
+                    <th scope="col" className={tableHeadClass}>
+                      Te falta entregar
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((row) => (
-                    <tr key={row.id} className="transition-colors hover:bg-muted">
-                      <td className={tableCellClass}>
-                        <p className="font-medium text-foreground">{row.subject_name}</p>
-                        <p className="text-[12px] text-muted-foreground">{row.course_name}</p>
-                      </td>
-                      <td className={tableCellClass}>
-                        {row.teacher ?? <span className="text-muted-foreground">—</span>}
-                      </td>
-                      <td
-                        className={`${tableCellClass} text-right font-mono text-[12.6px] text-foreground`}
-                      >
-                        {formatNumber(row.average)}
-                      </td>
-                      <td
-                        className={`${tableCellClass} text-right font-mono text-[12.6px] text-foreground`}
-                      >
-                        {row.pendingTasks}
-                      </td>
-                      <td
-                        className={`${tableCellClass} text-right font-mono text-[12.6px] text-foreground`}
-                      >
-                        {row.material}
-                      </td>
-                      <td className={`${tableCellClass} text-right`}>
-                        <Link
-                          to="/estudiante/materiales"
-                          className="text-[12.6px] font-semibold text-primary hover:underline"
+                  {visible.map((row) => {
+                    const pending = row.pendingTasks + row.pendingEvaluations;
+                    return (
+                      <tr key={row.id} className="transition-colors hover:bg-muted">
+                        <td className={tableCellClass}>
+                          <p className="font-medium text-foreground">{row.subject_name}</p>
+                          <p className="text-[12px] text-muted-foreground">{row.course_name}</p>
+                        </td>
+                        <td className={tableCellClass}>
+                          {row.teacher ?? <span className="text-muted-foreground">—</span>}
+                        </td>
+                        <td
+                          className={`${tableCellClass} text-right font-mono text-[12.6px] text-foreground`}
                         >
-                          Ver
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                          {formatNumber(row.average)}
+                        </td>
+                        <td className={tableCellClass}>
+                          {pending === 0 ? (
+                            <span className="text-[12.5px] text-muted-foreground">
+                              Nada pendiente
+                            </span>
+                          ) : (
+                            <span className="flex flex-wrap items-center gap-2">
+                              {row.pendingTasks > 0 ? (
+                                <ButtonLink
+                                  to="/estudiante/tareas"
+                                  search={{ materia: row.id }}
+                                  size="xs"
+                                >
+                                  {row.pendingTasks} {row.pendingTasks === 1 ? "tarea" : "tareas"}
+                                </ButtonLink>
+                              ) : null}
+                              {row.pendingEvaluations > 0 ? (
+                                <ButtonLink
+                                  to="/estudiante/evaluaciones"
+                                  search={{ materia: row.id }}
+                                  size="xs"
+                                >
+                                  {row.pendingEvaluations}{" "}
+                                  {row.pendingEvaluations === 1 ? "evaluación" : "evaluaciones"}
+                                </ButtonLink>
+                              ) : null}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </PanelTable>
             </TableShell>
@@ -254,6 +282,11 @@ export function EstudianteMaterias() {
           </>
         )}
       </SectionCard>
+
+      <p className="mt-4 text-[12.5px] text-muted-foreground">
+        El promedio es el del periodo vigente. Al hacer clic en una tarea o en una evaluación vas
+        directo a la lista de esa materia.
+      </p>
     </>
   );
 }

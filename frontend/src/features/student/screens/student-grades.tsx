@@ -3,11 +3,20 @@
 // -----------------------------------------------------------------------------
 // The screen lives here and not in the route file: the router splits the
 // route, and a screen that is not a route can be split with it.
+//
+// A note on the sheet is not a mystery. It is the work of the student in
+// one subject and one period, so the screen says so twice: the average of
+// each subject carries the pieces it is made of ("2 tareas · 1
+// evaluación"), and the detail below is grouped by subject, with the note
+// of the period at the head of its own group.
+//
+// The screen is kept short on purpose: the figures of the day live in
+// "Mi inicio", so here there are only the notes and the work behind them.
 // =============================================================================
 
 import { useRouteContext } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BarChart3, GraduationCap, Target, TrendingUp } from "lucide-react";
+import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 
 import {
   Chip,
@@ -15,8 +24,9 @@ import {
   MeterRow,
   PageHeader,
   PanelTable,
+  RowLine,
+  RowList,
   SectionCard,
-  StatCard,
   TableShell,
   Toolbar,
   tableCellClass,
@@ -25,8 +35,12 @@ import {
 import { useAcademicPeriods } from "@/features/academics/hooks";
 import {
   averageOfPeriod,
+  compositionLabel,
+  compositionOf,
   currentPeriodName,
   gradedWorks,
+  trendOf,
+  worksBySubject,
   worksOfPeriod,
   yearAverage,
 } from "@/features/student/student-data";
@@ -44,10 +58,30 @@ const MAX_SCORE = 5;
 
 type ViewMode = "periodo" | "todos";
 
-function formatDate(value: string | null): string {
-  if (!value) return "Sin fecha";
+/**
+ * A day, written the way it is read.
+ *
+ * A date without a time ("2026-03-31") is a day of the school, not an
+ * instant: it is read as it is written, and the timezone does not move it
+ * to the day before.
+ */
+function formatDay(value: string): string | null {
+  const options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("es-CO", options);
+  }
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Sin fecha" : date.toLocaleDateString("es-CO");
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("es-CO", options);
+}
+
+/** The dates of a period, written the way they are read. */
+function formatRange(start: string | null, end: string | null): string | null {
+  if (!start || !end) return null;
+  const from = formatDay(start);
+  const to = formatDay(end);
+  if (!from || !to) return null;
+  return `${from} — ${to}`;
 }
 
 export function Calificaciones() {
@@ -76,6 +110,10 @@ export function Calificaciones() {
   // picks another one.
   const selectedPeriod = periodName || currentPeriod || periodList[0]?.name || "";
 
+  // The periods as they are shown: the most recent one first, so the
+  // period the student is living in is the first column.
+  const displayPeriods = useMemo(() => [...periodList].reverse(), [periodList]);
+
   const rows = grades.data?.rows ?? [];
 
   const periodAverage = useMemo(
@@ -100,23 +138,37 @@ export function Calificaciones() {
     [works, periods.data, selectedPeriod],
   );
 
+  // The graded works of the period, grouped by the subject they belong
+  // to: the group is what ties a note to the pieces it is made of.
+  const groups = useMemo(() => {
+    const bySubject = worksBySubject(worksOfSelected);
+    return rows
+      .map((row) => {
+        const items = bySubject.get(row.course_subject_id) ?? [];
+        return { row, items, composition: compositionOf(items) };
+      })
+      .filter((group) => group.items.length > 0);
+  }, [worksOfSelected, rows]);
+
   const year = useMemo(() => yearAverage(rows), [rows]);
 
-  const best = useMemo(() => {
+  // The best and the worst subject of the year: the two figures that
+  // say where the student stands.
+  const extremes = useMemo(() => {
     const values = rows
       .map((row) => ({ name: row.subject_name, value: row.average }))
       .filter((row): row is { name: string; value: number } => row.value !== null);
     if (values.length === 0) return null;
-    return values.reduce((top, row) => (row.value > top.value ? row : top));
+    return {
+      best: values.reduce((top, row) => (row.value > top.value ? row : top)),
+      lowest: values.reduce((low, row) => (row.value < low.value ? row : low)),
+    };
   }, [rows]);
 
-  const lowest = useMemo(() => {
-    const values = rows
-      .map((row) => ({ name: row.subject_name, value: row.average }))
-      .filter((row): row is { name: string; value: number } => row.value !== null);
-    if (values.length === 0) return null;
-    return values.reduce((low, row) => (row.value < low.value ? row : low));
-  }, [rows]);
+  const selectedRange = useMemo(() => {
+    const period = (periods.data ?? []).find((row) => row.name === selectedPeriod);
+    return period ? formatRange(period.start_date, period.end_date) : null;
+  }, [periods.data, selectedPeriod]);
 
   if (!schoolId || !studentId) {
     return (
@@ -178,7 +230,7 @@ export function Calificaciones() {
               className="rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors focus:border-ring"
             >
               {periodList.length === 0 ? <option value="">Sin periodos</option> : null}
-              {periodList.map((period) => (
+              {displayPeriods.map((period) => (
                 <option key={period.id} value={period.name}>
                   {period.name}
                 </option>
@@ -206,7 +258,9 @@ export function Calificaciones() {
         <div className="grid grid-cols-1 gap-4">
           <SectionCard
             title="Promedios por materia"
-            description={selectedPeriod ? `El promedio de ${selectedPeriod}` : undefined}
+            description={
+              selectedRange ? `${selectedPeriod} · ${selectedRange}` : (selectedPeriod ?? undefined)
+            }
           >
             {rows.length === 0 ? (
               <EmptyHint>Todavía no hay notas registradas para vos.</EmptyHint>
@@ -214,7 +268,11 @@ export function Calificaciones() {
               <>
                 <div className="space-y-1">
                   {rows.map((row) => {
-                    const value = row.grades[selectedPeriod];
+                    const value = row.grades[selectedPeriod] ?? row.average;
+                    const group = groups.find(
+                      (entry) => entry.row.course_subject_id === row.course_subject_id,
+                    );
+                    const percent = value === null ? null : Math.round((value / MAX_SCORE) * 100);
                     return (
                       <MeterRow
                         key={row.course_subject_id}
@@ -222,6 +280,18 @@ export function Calificaciones() {
                         value={value ?? 0}
                         max={MAX_SCORE}
                         display={formatNumber(value)}
+                        // The line under the subject says what the note is
+                        // made of: the work the student handed in.
+                        hint={
+                          group ? compositionLabel(group.composition) : "Sin trabajos calificados"
+                        }
+                        trailing={
+                          percent === null ? null : (
+                            <span className="ml-1.5 font-sans text-[11.4px] text-muted-foreground/80">
+                              {percent}%
+                            </span>
+                          )
+                        }
                       />
                     );
                   })}
@@ -238,80 +308,64 @@ export function Calificaciones() {
                     {formatNumber(periodAverage)}
                   </span>
                 </div>
+
+                <p className="mt-3 text-[12.2px] text-muted-foreground">
+                  La nota de cada materia es la que tu docente registró para el periodo. Abajo están
+                  los trabajos que ya tienen nota.
+                </p>
               </>
             )}
           </SectionCard>
 
           <SectionCard
-            title="Qué te calificaron en este periodo"
-            description="Tareas y evaluaciones que tus docentes ya revisaron"
+            title="Los trabajos que ya tienen nota"
+            description="Agrupados por la materia a la que pertenecen"
             bodyClassName="p-0"
           >
-            {worksOfSelected.length === 0 ? (
+            {groups.length === 0 ? (
               <div className="px-[18px] py-5">
                 <EmptyHint>
                   En {selectedPeriod || "este periodo"} todavía no hay trabajos calificados.
                 </EmptyHint>
               </div>
             ) : (
-              <TableShell>
-                <PanelTable className="w-full border-collapse">
-                  <caption className="sr-only">
-                    Los trabajos que te calificaron en {selectedPeriod || "este periodo"}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" className={tableHeadClass}>
-                        Trabajo
-                      </th>
-                      <th scope="col" className={tableHeadClass}>
-                        Materia
-                      </th>
-                      <th scope="col" className={tableHeadClass}>
-                        Tipo
-                      </th>
-                      <th scope="col" className={tableHeadClass}>
-                        Docente
-                      </th>
-                      <th scope="col" className={tableHeadClass}>
-                        Fecha
-                      </th>
-                      <th scope="col" className={`${tableHeadClass} text-right`}>
-                        Nota
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {worksOfSelected.map((work) => (
-                      <tr
-                        key={`${work.kind}-${work.id}`}
-                        className="transition-colors hover:bg-muted"
-                      >
-                        <td className={tableCellClass}>
-                          <p className="font-medium text-foreground">{work.title}</p>
-                        </td>
-                        <td className={tableCellClass}>{work.subject}</td>
-                        <td className={tableCellClass}>
-                          <Chip tone={work.kind === "Evaluación" ? "info" : "muted"}>
-                            {work.kind}
-                          </Chip>
-                        </td>
-                        <td className={tableCellClass}>
-                          {work.teacher ?? <span className="text-muted-foreground">—</span>}
-                        </td>
-                        <td className={`${tableCellClass} font-mono text-[12.6px]`}>
-                          {formatDate(work.date)}
-                        </td>
-                        <td
-                          className={`${tableCellClass} text-right font-mono text-[12.6px] font-medium text-foreground`}
+              groups.map((group) => {
+                const note = group.row.grades[selectedPeriod] ?? group.row.average;
+                return (
+                  <div key={group.row.course_subject_id}>
+                    {/* The head of the group: the note of the subject and
+                        the pieces it is made of. */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border bg-muted/60 px-[18px] py-2.5">
+                      <span className="text-[13.2px] font-semibold text-foreground">
+                        {group.row.subject_name}
+                      </span>
+                      <span className="text-[12px] text-muted-foreground">
+                        {compositionLabel(group.composition)}
+                      </span>
+                      <span className="ml-auto font-mono text-[12.6px] font-medium text-foreground">
+                        {formatNumber(note)}
+                      </span>
+                    </div>
+                    <RowList>
+                      {group.items.map((item) => (
+                        <RowLine
+                          key={`${item.kind}-${item.id}`}
+                          title={item.title}
+                          detail={item.teacher ?? undefined}
+                          className="px-[18px]"
                         >
-                          {work.score}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </PanelTable>
-              </TableShell>
+                          <Chip tone={item.kind === "Evaluación" ? "info" : "muted"}>
+                            {item.kind}
+                          </Chip>
+                          <span className="font-mono text-[12.6px] text-foreground">
+                            {item.score}
+                          </span>
+                        </RowLine>
+                      ))}
+                    </RowList>
+                  </div>
+                );
+              })
             )}
           </SectionCard>
         </div>
@@ -337,7 +391,7 @@ export function Calificaciones() {
                       <th scope="col" className={tableHeadClass}>
                         Materia
                       </th>
-                      {periodList.map((period) => (
+                      {displayPeriods.map((period) => (
                         <th key={period.id} scope="col" className={`${tableHeadClass} text-right`}>
                           {period.name}
                           {period.name === currentPeriod ? (
@@ -353,65 +407,92 @@ export function Calificaciones() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((row) => (
-                      <tr key={row.course_subject_id} className="transition-colors hover:bg-muted">
-                        <td className={tableCellClass}>
-                          <p className="font-medium text-foreground">{row.subject_name}</p>
-                          {row.subject_area ? (
-                            <p className="text-[12px] text-muted-foreground">{row.subject_area}</p>
-                          ) : null}
-                        </td>
-                        {periodList.map((period) => {
-                          const value = row.grades[period.name];
-                          return (
-                            <td
-                              key={period.id}
-                              className={`${tableCellClass} text-right font-mono text-[12.6px]`}
-                            >
-                              {formatNumber(value)}
-                            </td>
-                          );
-                        })}
-                        <td
-                          className={`${tableCellClass} text-right font-mono text-[12.6px] font-medium text-foreground`}
+                    {rows.map((row) => {
+                      const trend = trendOf(
+                        row,
+                        displayPeriods.map((period) => period.name),
+                      );
+                      return (
+                        <tr
+                          key={row.course_subject_id}
+                          className="transition-colors hover:bg-muted"
                         >
-                          {formatNumber(row.average)}
-                        </td>
-                      </tr>
-                    ))}
+                          <td className={tableCellClass}>
+                            <p className="font-medium text-foreground">{row.subject_name}</p>
+                            {row.subject_area ? (
+                              <p className="text-[12px] text-muted-foreground">
+                                {row.subject_area}
+                              </p>
+                            ) : null}
+                          </td>
+                          {displayPeriods.map((period) => {
+                            const value = row.grades[period.name];
+                            return (
+                              <td
+                                key={period.id}
+                                className={`${tableCellClass} text-right font-mono text-[12.6px]`}
+                              >
+                                {formatNumber(value)}
+                              </td>
+                            );
+                          })}
+                          <td
+                            className={`${tableCellClass} text-right font-mono text-[12.6px] font-medium text-foreground`}
+                          >
+                            {formatNumber(row.average)}
+                            {trend === "up" ? (
+                              <TrendingUp
+                                className="ml-1 inline size-3.5 align-text-bottom text-success"
+                                aria-label="Subió respecto al periodo anterior"
+                              />
+                            ) : trend === "down" ? (
+                              <TrendingDown
+                                className="ml-1 inline size-3.5 align-text-bottom text-destructive"
+                                aria-label="Bajó respecto al periodo anterior"
+                              />
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </PanelTable>
               </TableShell>
             )}
           </SectionCard>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatCard
-              label="Promedio del año"
-              value={formatNumber(year)}
-              delta={`promedio de tus ${rows.length} materias`}
-              icon={GraduationCap}
-              tone="success"
-            />
-            <StatCard
-              label="Materia más alta"
-              value={formatNumber(best?.value ?? null)}
-              delta={best ? `${best.name} · el mejor promedio del año` : "sin notas aún"}
-              icon={TrendingUp}
-              tone="teal"
-            />
-            <StatCard
-              label="Materia más baja"
-              value={formatNumber(lowest?.value ?? null)}
-              delta={lowest ? `${lowest.name} · donde más puedes mejorar` : "sin notas aún"}
-              icon={Target}
-              tone="warning"
-            />
-          </div>
+          {extremes ? (
+            <SectionCard>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
+                <span className="flex items-center gap-2">
+                  <span className="text-muted-foreground">Promedio del año</span>
+                  <span className="font-mono text-[16px] font-bold tracking-[-0.02em]">
+                    {formatNumber(year)}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <TrendingUp className="size-4 text-success" aria-hidden />
+                  <span className="text-muted-foreground">Tu mejor materia</span>
+                  <span className="font-medium">{extremes.best.name}</span>
+                  <span className="font-mono text-[12.6px]">
+                    {formatNumber(extremes.best.value)}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <TrendingDown className="size-4 text-destructive" aria-hidden />
+                  <span className="text-muted-foreground">Donde más puedes mejorar</span>
+                  <span className="font-medium">{extremes.lowest.name}</span>
+                  <span className="font-mono text-[12.6px]">
+                    {formatNumber(extremes.lowest.value)}
+                  </span>
+                </span>
+              </div>
+            </SectionCard>
+          ) : null}
         </div>
       )}
 
-      {mode === "todos" && best === null ? (
+      {mode === "todos" && extremes === null ? (
         <p className="mt-4 flex items-start gap-2 text-[12.5px] text-muted-foreground">
           <BarChart3 className="mt-0.5 size-4 shrink-0" aria-hidden />
           Cuando tus docentes cargen notas, el año completo se arma solo.

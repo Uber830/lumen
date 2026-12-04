@@ -21,7 +21,7 @@ import { useMemo, useState } from "react";
 
 import { Button, EmptyHint, Pagination, tableHeadClass } from "@/components/ui-kit";
 import { useCourseRoster } from "@/features/teacher/use-course-roster";
-import { usePaginated } from "@/features/teacher/use-paginated";
+import { usePaginated } from "@/lib/use-paginated";
 import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { StudentGrades } from "@/features/teacher/student-grades";
 import { api } from "@/lib/api/client";

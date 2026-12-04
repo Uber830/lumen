@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { ActivityTable, SegmentedTabs } from "@/features/teacher/activities/activity-table";
 import { EvaluationReview } from "@/features/teacher/activities/evaluation-review";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { usePaginated } from "@/features/teacher/use-paginated";
+import { usePaginated } from "@/lib/use-paginated";
 import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
 

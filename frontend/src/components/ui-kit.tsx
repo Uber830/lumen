@@ -3,6 +3,13 @@ import type { LucideIcon } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 /**
@@ -109,6 +116,46 @@ const buttonVariants = {
 
 export type ButtonVariant = keyof typeof buttonVariants;
 
+/** The size of a button: the smallest one is for the cards. */
+export type ButtonSize = "xs" | "sm" | "md";
+
+/**
+ * The clothes of a button: its variant, its size and what is added to
+ * it.
+ *
+ * The button and the link that wears its clothes are built from here,
+ * so the two look the same in every screen.
+ */
+function buttonClasses(
+  variant: ButtonVariant,
+  size: ButtonSize,
+  className?: string,
+  unavailable = false,
+): string {
+  return cn(
+    "inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-idx border border-transparent font-medium transition-[background,border-color,transform] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45",
+    size === "xs"
+      ? "gap-[5px] px-[9px] py-1 text-[11.6px]"
+      : size === "sm"
+        ? "px-[11px] py-1.5 text-[12.4px]"
+        : "px-[15px] py-2 text-[13.2px]",
+    buttonVariants[variant],
+    unavailable && "cursor-not-allowed opacity-45",
+    className,
+  );
+}
+
+/** The icon of a button, in the size of the button. */
+function buttonIcon(Icon: LucideIcon, size: ButtonSize) {
+  return (
+    <Icon
+      className={size === "xs" ? "size-[13.5px] shrink-0" : "size-[15.5px] shrink-0"}
+      strokeWidth={1.9}
+      aria-hidden
+    />
+  );
+}
+
 export function Button({
   children,
   variant = "primary",
@@ -124,7 +171,7 @@ export function Button({
   variant?: ButtonVariant;
   icon?: LucideIcon;
   /** The size of the button: the smallest one is for the cards. */
-  size?: "xs" | "sm" | "md";
+  size?: ButtonSize;
   /** When it is given, the control opens another view: it is a link
    * that wears the clothes of a button. */
   to?: string;
@@ -135,27 +182,11 @@ export function Button({
   const unavailable =
     rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true";
 
-  const classes = cn(
-    "inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-idx border border-transparent font-medium transition-[background,border-color,transform] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45",
-    size === "xs"
-      ? "gap-[5px] px-[9px] py-1 text-[11.6px]"
-      : size === "sm"
-        ? "px-[11px] py-1.5 text-[12.4px]"
-        : "px-[15px] py-2 text-[13.2px]",
-    buttonVariants[variant],
-    unavailable && "cursor-not-allowed opacity-45",
-    className,
-  );
+  const classes = buttonClasses(variant, size, className, unavailable);
 
   const content = (
     <>
-      {Icon && (
-        <Icon
-          className={size === "xs" ? "size-[13.5px] shrink-0" : "size-[15.5px] shrink-0"}
-          strokeWidth={1.9}
-          aria-hidden
-        />
-      )}
+      {Icon && buttonIcon(Icon, size)}
       {children}
     </>
   );
@@ -172,6 +203,42 @@ export function Button({
     <button type="button" className={classes} {...rest}>
       {content}
     </button>
+  );
+}
+
+/**
+ * The link that opens another view and wears the clothes of a button.
+ *
+ * It is `Button` for the links: the same control, but with the
+ * parameters of the address (the filter of a list, for instance), so
+ * the reader sees a button and knows it can be pressed.
+ */
+export function ButtonLink({
+  to,
+  search,
+  children,
+  variant = "outline",
+  size = "sm",
+  icon: Icon,
+  className,
+}: {
+  /** Where the link carries the reader. */
+  to: string;
+  /** The parameters of the address: the filter of the list it opens. */
+  search?: Record<string, unknown>;
+  children?: ReactNode;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: LucideIcon;
+  className?: string;
+}) {
+  const classes = buttonClasses(variant, size, className);
+
+  return (
+    <Link to={to} search={search} className={classes}>
+      {Icon && buttonIcon(Icon, size)}
+      {children}
+    </Link>
   );
 }
 
@@ -682,7 +749,11 @@ export function StatusPill({
   tone = "muted",
   className,
 }: {
-  label: string;
+  /**
+   * The text of the pill. It can carry an icon next to the word: the
+   * pill is a state, and some states are told with a mark.
+   */
+  label: ReactNode;
   tone?: StatusTone;
   className?: string;
 }) {
@@ -762,6 +833,48 @@ export function SearchField({
         className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
       />
     </label>
+  );
+}
+
+/**
+ * The filter of a toolbar: the list the reader opens to choose from.
+ *
+ * The list is drawn inside the panel, with its colours and its
+ * corners, so it looks like the rest of Lumen and not like the menu
+ * of the system. The control keeps the behaviour of a list (the
+ * keyboard writes the first letter and the arrows move through the
+ * options) and it is announced as a combobox.
+ */
+export function SelectField({
+  value,
+  onChange,
+  options,
+  label,
+  className,
+}: {
+  /** What is chosen right now. */
+  value: string;
+  /** The reader chose something else. */
+  onChange: (value: string) => void;
+  /** The choices. The first one is usually the one that filters nothing. */
+  options: { id: string; label: string }[];
+  /** What the filter is about, for the reader who cannot see it. */
+  label: string;
+  className?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label} className={cn("w-auto min-w-[9rem]", className)}>
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.id} value={option.id}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -1058,30 +1171,51 @@ export function SkeletonCards({ count = 4 }: { count?: number }) {
 /**
  * A bar with its figure: the shape the panel uses to compare states or
  * areas.
+ *
+ * The label can carry a line under it (what the figure is made of) and the
+ * figure can carry a trailing note (how much of the scale it reaches), so
+ * the row explains itself without a caption above it.
  */
 export function MeterRow({
   label,
   value,
   max,
   display,
+  hint,
+  trailing,
 }: {
   label: string;
   value: number;
   max: number;
   display?: string;
+  /** The line under the label: what the figure is made of. */
+  hint?: ReactNode;
+  /** What goes next to the figure: the share of the scale it reaches. */
+  trailing?: ReactNode;
 }) {
   const percent = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
-    <div className="grid grid-cols-[128px_1fr_48px] items-center gap-3 py-1 text-sm">
-      <span className="truncate">{label}</span>
-      <span className="h-2 overflow-hidden rounded-full bg-muted">
+    // On the phone the bar goes under the row: the label needs its width to
+    // say what the figure is, and the bar needs its width to say how much
+    // of the scale it reaches. From the tablet they share the line.
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-1 text-sm sm:grid-cols-[minmax(0,180px)_1fr_auto] sm:gap-y-0">
+      <span className="order-1 min-w-0">
+        <span className="block truncate">{label}</span>
+        {hint ? (
+          <span className="block truncate text-[11.8px] text-muted-foreground">{hint}</span>
+        ) : null}
+      </span>
+      <span className="order-3 col-span-2 h-2 overflow-hidden rounded-full bg-muted sm:order-2 sm:col-span-1">
         <span
           className="block h-full rounded-full bg-primary"
           style={{ width: `${percent}%` }}
           aria-hidden
         />
       </span>
-      <span className="text-right font-mono text-xs text-muted-foreground">{display ?? value}</span>
+      <span className="order-2 text-right font-mono text-xs text-muted-foreground sm:order-3">
+        {display ?? value}
+        {trailing}
+      </span>
     </div>
   );
 }

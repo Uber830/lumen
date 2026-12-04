@@ -12,7 +12,7 @@
 
 import { useRouteContext } from "@tanstack/react-router";
 import { Loader2, MessageSquare, Plus, Send } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   Button,
@@ -48,6 +48,53 @@ function dayLabel(value: string | null): string {
     date.getDate() === today.getDate();
   if (sameDay) return "Hoy";
   return date.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+}
+
+/**
+ * The height the panel of messages takes: the space that is left on the
+ * screen.
+ *
+ * It was a fixed amount of rem subtracted from the height of the
+ * window, and that number assumed the header of the page was always
+ * one line tall. When the header of a role wraps (the subtitle of the
+ * teacher is longer than the one of the student), the panel grew past
+ * the bottom of the screen and the field of writing fell out of
+ * view. Now the panel measures the space it has.
+ */
+function usePanelHeight(ref: React.RefObject<HTMLElement | null>): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    const measure = () => {
+      const main = element.closest("main");
+      // The margin of the foot of the page: the panel ends where the
+      // page ends, not at the edge of the window.
+      const foot = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      // The card that holds the panel draws a line under itself, and
+      // that line is part of the height of the page.
+      const card = element.closest("section");
+      const edge = card ? parseFloat(getComputedStyle(card).borderBottomWidth) || 0 : 0;
+      const available = window.innerHeight - element.getBoundingClientRect().top - foot - edge;
+      // The height is cut down, never up: a panel one pixel taller
+      // than the space it has would put a scrollbar on the page.
+      setHeight(Math.max(520, Math.floor(available)));
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    // The letters of the system arrive after the first paint: the
+    // header can change its height with them.
+    void document.fonts?.ready.then(measure);
+
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
+  }, [ref]);
+
+  return height;
 }
 
 /** Someone the reader can start a conversation with. */
@@ -116,6 +163,25 @@ export function ChatPanel({
   const [sending, setSending] = useState(false);
   // The name the reader types in the picker of a new conversation.
   const [query, setQuery] = useState("");
+
+  // The thread of the conversation, the part that scrolls.
+  const hiloRef = useRef<HTMLDivElement>(null);
+  // The panel itself: its height is the space that is left on screen.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelHeight = usePanelHeight(panelRef);
+
+  /**
+   * The thread opens on the newest message.
+   *
+   * The panel is as tall as the screen, and a chat that opens on its
+   * oldest message hides what the reader came for: the last thing that
+   * was said.
+   */
+  useEffect(() => {
+    const hilo = hiloRef.current;
+    if (!hilo) return;
+    hilo.scrollTop = hilo.scrollHeight;
+  }, [messages.data, activeConversation?.id]);
 
   /**
    * The contacts the reader can write to, and the groups they are in.
@@ -204,9 +270,24 @@ export function ChatPanel({
 
   return (
     <SectionCard className="overflow-hidden" bodyClassName="p-0">
-      <div className="grid md:grid-cols-[340px_minmax(0,1fr)]">
+      {/*
+        The panel takes the height of the screen that is left: the thread
+        is the work of the page and it deserves the space, instead of
+        floating in the middle of a short box. The height is measured,
+        so it is the same for every role and for every width of the
+        window.
+
+        The column of the phone is bound to the width of the panel: without
+        it the thread asks for the width of its longest message and the
+        panel grows past the screen.
+      */}
+      <div
+        ref={panelRef}
+        style={panelHeight ? { height: `${panelHeight}px` } : undefined}
+        className="grid min-h-[520px] grid-cols-[minmax(0,1fr)] md:grid-cols-[340px_minmax(0,1fr)]"
+      >
         {/* La lista de conversaciones */}
-        <aside className="flex flex-col border-b border-border md:border-b-0 md:border-r">
+        <aside className="flex min-h-0 flex-col border-b border-border md:border-b-0 md:border-r">
           <Toolbar className="bg-secondary">
             <span className="font-mono text-[10.8px] uppercase tracking-[0.16em] text-muted-foreground">
               Conversaciones
@@ -358,8 +439,8 @@ export function ChatPanel({
         </aside>
 
         {/* El hilo */}
-        <section className="flex min-h-[620px] flex-col">
-          <header className="flex flex-wrap items-center gap-3 border-b border-border px-[18px] py-3.5">
+        <section className="flex min-h-0 flex-col">
+          <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-[18px] py-3.5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold">
                 {activeConversation?.title ?? "Sin conversación abierta"}
@@ -379,7 +460,10 @@ export function ChatPanel({
             ) : null}
           </header>
 
-          <div className="flex flex-1 flex-col overflow-y-auto bg-secondary/40 px-[18px] py-4">
+          <div
+            ref={hiloRef}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-secondary/40 px-[18px] py-4"
+          >
             {/*
               The thread reads like a chat: the oldest message is the
               first one and the newest one is the last, right above the
@@ -438,7 +522,7 @@ export function ChatPanel({
           */}
           <form
             onSubmit={onSend}
-            className="flex items-end gap-2 border-t border-border px-[18px] py-3"
+            className="flex shrink-0 items-end gap-2 border-t border-border px-[18px] py-3"
           >
             <textarea
               value={draft}

@@ -30,7 +30,7 @@ import {
 import { NewContentDialog } from "@/features/teacher/activities/new-content-dialog";
 import { useCourseRoster } from "@/features/teacher/use-course-roster";
 import { GradeGrid } from "@/features/teacher/grade-grid";
-import { usePaginated } from "@/features/teacher/use-paginated";
+import { usePaginated } from "@/lib/use-paginated";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/docente/materia")({
