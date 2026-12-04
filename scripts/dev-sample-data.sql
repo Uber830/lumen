@@ -12,6 +12,7 @@
 --   3 materials      the content the teachers post on their courses
 --   5 tasks          3 waiting for a grade and 2 already graded
 --   3 evaluations    2 waiting for a grade and 1 already graded
+--   1 conversation   the thread the student and their teacher share
 --
 -- The student of the demo keeps one task and one evaluation pending, so the
 -- panel shows the state a student lives in and not only the work already
@@ -36,6 +37,9 @@
 --   delete from public.task_submissions where id::text like 'd2%';
 --   delete from public.tasks where id::text like 'd1%';
 --   delete from public.content_items where id::text like 'd8%';
+--   delete from public.chat_messages where id::text like 'e3%';
+--   delete from public.chat_members where id::text like 'e2%';
+--   delete from public.chat_conversations where id::text like 'e1%';
 -- =========================================================================
 
 \set ON_ERROR_STOP on
@@ -166,6 +170,9 @@ delete from public.evaluations where id::text like 'd3%';
 delete from public.task_submissions where id::text like 'd2%';
 delete from public.tasks where id::text like 'd1%';
 delete from public.content_items where id::text like 'd8%';
+delete from public.chat_messages where id::text like 'e3%';
+delete from public.chat_members where id::text like 'e2%';
+delete from public.chat_conversations where id::text like 'e1%';
 
 -- ---------------------------------------------------------------------------
 -- The material of the courses
@@ -352,10 +359,11 @@ where s.short_code = 'SAGCOR';
 
 -- The answer key of each question: the multiple choice carries the index of
 -- the right option, the true/false the value, and the open one the model
--- answer the teacher compares against.
+-- answer the teacher compares against. The explanation is the short reason
+-- the student sees in the "Ver resultado" dialog.
 insert into public.evaluation_answer_keys (
   id, school_id, evaluation_id, question_id, closed_answer, closed_boolean,
-  model_answer, points, created_at, updated_at
+  model_answer, explanation, points, created_at, updated_at
 )
 select
   ('d5000000-0000-4000-8000-00000000' || lpad(e.n::text, 2, '0') || lpad(q.n::text, 2, '0'))::uuid,
@@ -365,6 +373,12 @@ select
   case q.n when 1 then 1 else null end,
   case q.n when 2 then false else null end,
   case q.n when 3 then 'Se despeja la incógnita usando las operaciones inversas y el orden de las operaciones.' else null end,
+  case q.n
+    when 1 then 'Al restar 4 a los dos lados queda 2x = 6, y al dividir entre 2 obtenemos x = 3.'
+    when 2 then 'Falso. La suma de fracciones con el mismo denominador se simplifica dividiendo numerador y denominador entre su máximo común divisor, no entre dos.'
+    when 3 then 'Se despeja la incógnita aplicando operaciones inversas y respetando el orden de las operaciones.'
+    else null
+  end,
   case q.n when 1 then 2.0 when 2 then 1.0 else 3.0 end,
   now(),
   now()
@@ -391,7 +405,15 @@ select
   now() - (e.n || ' days')::interval,
   now() - ((e.n - 1) || ' days')::interval,
   case when e.n <= 2 then null else now() - interval '1 day' end,
-  case when e.n <= 2 then null else 4.5 + (st.n % 4) * 0.4 end,
+  -- The score of the attempt is the sum of what the student won in each
+  -- question: 2.00 of the first one when they got it right, 0.00 of the
+  -- second one (they answered true and the truth is false) and 2.40 of
+  -- the open one.
+  case
+    when e.n <= 2 then null
+    when (st.n % 4) = 1 then 4.40
+    else 2.40
+  end,
   6.00,
   now(),
   now()
@@ -417,10 +439,26 @@ select
   case q.n when 1 then (st.n % 4) else null end,
   case q.n when 2 then true else null end,
   case q.n when 3 then 'Se despeja la incógnita con las operaciones inversas.' else null end,
-  case when e.n <= 2 then null else (case q.n when 1 then 2.0 when 2 then 1.0 else 2.4 end) end,
+  -- The points follow the verdict: the closed questions are right or wrong,
+  -- and the open one is worth what the teacher gave for it.
+  case
+    when e.n <= 2 then null
+    when q.n = 1 and (st.n % 4) = 1 then 2.0
+    when q.n = 1 then 0.0
+    when q.n = 2 then 0.0
+    else 2.4
+  end,
   case when e.n <= 2 then null else u.id end,
   case when e.n <= 2 then null else now() - interval '1 day' end,
-  case when e.n <= 2 then null else 'Respuesta correcta.' end,
+  -- The comment of the teacher: it says what happened with each answer, so
+  -- the student reads a note that matches the verdict of the question.
+  case
+    when e.n <= 2 then null
+    when q.n = 1 and (st.n % 4) = 1 then 'Correcta, despejaste bien la ecuación.'
+    when q.n = 1 then 'Revisá el despeje: la solución es x = 3.'
+    when q.n = 2 then 'Fijate en el máximo común divisor antes de simplificar.'
+    else 'Explicaste el procedimiento; agregá el orden de las operaciones.'
+  end,
   now(),
   now()
 from public.schools s
@@ -431,3 +469,79 @@ cross join (values (1), (2), (3)) as q(n)
 where s.short_code = 'SAGCOR'
   and st.n <= 5
   and not (e.n = 1 and st.n = 1);
+
+-- ---------------------------------------------------------------------------
+-- The conversation of the student and their teacher
+--
+-- The panel of the messages reads empty without a thread: the student opens
+-- "Mensajes" and finds a list with nobody in it. The demo thread is the one
+-- of the teacher of the mathematics, and it says what a student really asks:
+-- a doubt about a task that was already handed in.
+-- ---------------------------------------------------------------------------
+insert into public.chat_conversations (
+  id, school_id, created_by, title, kind, created_at, updated_at
+)
+select
+  'e1000000-0000-4000-8000-000000000001'::uuid,
+  s.id,
+  st.id,
+  -- The title of a direct conversation is the name of the one on the other
+  -- side, the same way the app names it when the student starts it.
+  (
+    select p.full_name
+    from public.profiles p
+    join public.users t on t.id = p.id
+    where t.email = 'docente01@sagcor.edu.co'
+  ),
+  'direct'::public.chat_conversation_kind,
+  now() - interval '2 days',
+  now() - interval '1 hour'
+from public.schools s
+join public.users st on st.email = 'estudiante001@sagcor.edu.co'
+where s.short_code = 'SAGCOR';
+
+insert into public.chat_members (
+  id, school_id, conversation_id, user_id, joined_at, last_read_at, created_at,
+  updated_at
+)
+select
+  ('e2000000-0000-4000-8000-0000000000' || lpad(m.n::text, 2, '0'))::uuid,
+  s.id,
+  'e1000000-0000-4000-8000-000000000001'::uuid,
+  u.id,
+  now() - interval '2 days',
+  now(),
+  now(),
+  now()
+from public.schools s
+cross join (values (1), (2)) as m(n)
+join public.users u on u.email = case m.n
+  when 1 then 'estudiante001@sagcor.edu.co'
+  else 'docente01@sagcor.edu.co'
+end
+where s.short_code = 'SAGCOR';
+
+insert into public.chat_messages (
+  id, school_id, conversation_id, sender_id, body, sent_at, created_at,
+  updated_at
+)
+select
+  ('e3000000-0000-4000-8000-0000000000' || lpad(m.n::text, 2, '0'))::uuid,
+  s.id,
+  'e1000000-0000-4000-8000-000000000001'::uuid,
+  case when m.n % 2 = 1
+    then (select id from public.users where email = 'docente01@sagcor.edu.co')
+    else (select id from public.users where email = 'estudiante001@sagcor.edu.co')
+  end,
+  case m.n
+    when 1 then 'Buen día, Mateo. ¿Cómo vas con el taller de ecuaciones? Cualquier duda me la escribes por acá.'
+    when 2 then 'Buen día, profe. Ya lo entregué, pero no me aparece la retroalimentación del punto 2.'
+    when 3 then 'Te la publico esta tarde. Revisé el procedimiento y vas bien: solo ajustá el último paso.'
+    else 'Gracias, profe. ¿El taller de fracciones también lo revisa mañana?'
+  end,
+  now() - ((4 - m.n) || ' hours')::interval,
+  now() - ((4 - m.n) || ' hours')::interval,
+  now() - ((4 - m.n) || ' hours')::interval
+from public.schools s
+cross join (values (1), (2), (3), (4)) as m(n)
+where s.short_code = 'SAGCOR';

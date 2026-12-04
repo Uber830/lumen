@@ -25,6 +25,11 @@ export type QuestionDraft = {
   boolean: boolean;
   /** The expected answer, for an open question. */
   modelAnswer: string;
+  /**
+   * Why the correct answer is the correct one, in a sentence. It is
+   * optional, and the student reads it in the result of the evaluation.
+   */
+  explanation: string;
   points: string;
 };
 
@@ -54,6 +59,7 @@ export function emptyQuestion(kind: EvaluationKind = "multiple_choice"): Questio
     correctOptions: [],
     boolean: true,
     modelAnswer: "",
+    explanation: "",
     points: "1",
   };
 }

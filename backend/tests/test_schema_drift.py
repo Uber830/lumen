@@ -49,7 +49,7 @@ COLUMNS_ADDED_BY_ALTER = {
     "support_messages": {"attachment_ids"},
     "support_cases": {"chat_conversation_id"},
     "tasks": {"attachment_path", "attachment_name", "attachment_type"},
-    "evaluation_answer_keys": {"closed_options"},
+    "evaluation_answer_keys": {"closed_options", "explanation"},
     "evaluation_answers": {"closed_options"},
 }
 

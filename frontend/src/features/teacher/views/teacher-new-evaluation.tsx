@@ -157,14 +157,18 @@ export function NuevaEvaluacion() {
               ? question.options.map((option) => option.trim())
               : null,
           points: Number(question.points),
-          answer:
-            question.kind === "multiple_choice"
+          answer: {
+            ...(question.kind === "multiple_choice"
               ? { closed_answer: question.correct }
               : question.kind === "multiple"
                 ? { closed_options: [...question.correctOptions].sort((a, b) => a - b) }
                 : question.kind === "true_false"
                   ? { closed_boolean: question.boolean }
-                  : { model_answer: question.modelAnswer.trim() },
+                  : { model_answer: question.modelAnswer.trim() }),
+            // Why the correct answer is the correct one, when the teacher
+            // writes it.
+            explanation: question.explanation.trim() || null,
+          },
         })),
       });
     } catch (error) {
@@ -567,6 +571,20 @@ export function NuevaEvaluacion() {
                     className="max-w-[120px]"
                     value={current.points}
                     onChange={(event) => updateQuestion(picked, { points: event.target.value })}
+                  />
+                </Field>
+
+                <Field
+                  label="Por qué es la respuesta correcta"
+                  hint="Opcional. El estudiante lo lee en el resultado de la evaluación."
+                >
+                  <TextArea
+                    rows={2}
+                    value={current.explanation}
+                    onChange={(event) =>
+                      updateQuestion(picked, { explanation: event.target.value })
+                    }
+                    placeholder="La razón, en una frase"
                   />
                 </Field>
               </div>

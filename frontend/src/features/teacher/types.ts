@@ -79,6 +79,8 @@ export type EvaluationAnswerDraft = {
   model_answer?: string | null;
   /** The options that are right, for a question with several correct answers. */
   closed_options?: number[] | null;
+  /** Why the correct answer is the correct one, in the words of the teacher. */
+  explanation?: string | null;
 };
 
 /** One question of an evaluation that is being written. */

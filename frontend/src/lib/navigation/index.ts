@@ -33,7 +33,7 @@ export const ROLE_NOTE: Record<AppShellRole, string> = {
   admin:
     "Administras la comunidad del colegio. La biblioteca la carga el equipo de plataforma y tú ves lo que quedó habilitado.",
   docente: "Consultas el material habilitado para tus cursos.",
-  estudiante: "Accedes al material publicado para tus cursos, tareas y calificaciones.",
+  estudiante: "Accedes a las tareas, las evaluaciones y las calificaciones de tus cursos.",
 };
 
 export const ROLE_LABEL: Record<AppShellRole, string> = {

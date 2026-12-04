@@ -60,15 +60,69 @@ const tasks: TaskSummary[] = [
     attachment_type: null,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
-    course_subject_label: "Matemática",
+    course_subject_label: "Noveno A - Matemática",
+    pending_submissions: 0,
+    total_submissions: 1,
+  },
+  {
+    id: "t2",
+    school_id: "s1",
+    course_subject_id: "cs1",
+    posted_by: "u9",
+    title: "Taller de porcentajes",
+    description: "Hoja 2",
+    due_at: "2026-02-01T00:00:00Z",
+    max_score: null,
+    attachment_path: null,
+    attachment_name: null,
+    attachment_type: null,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    course_subject_label: "Noveno A - Matemática",
     pending_submissions: 0,
     total_submissions: 1,
   },
 ];
 
-const submissions: TaskSubmission[] = [];
+// The delivery of the second task is already graded: it is one of the
+// pieces the note of the period is made of.
+const submissions: TaskSubmission[] = [
+  {
+    id: "sub1",
+    school_id: "s1",
+    task_id: "t2",
+    student_id: "u1",
+    body: null,
+    file_path: null,
+    status: "graded",
+    submitted_at: "2026-02-05T00:00:00Z",
+    grade: "4.5",
+    feedback: null,
+    graded_by: "u9",
+    graded_at: "2026-02-10T00:00:00Z",
+    created_at: "2026-02-05T00:00:00Z",
+    updated_at: "2026-02-10T00:00:00Z",
+  },
+];
 
-const evaluations: StudentEvaluation[] = [];
+const evaluations: StudentEvaluation[] = [
+  {
+    id: "e1",
+    school_id: "s1",
+    course_subject_id: "cs1",
+    posted_by: "u9",
+    title: "Evaluación de ecuaciones",
+    description: "7 preguntas tipo ICFES",
+    duration_minutes: 45,
+    due_at: "2026-03-25T00:00:00Z",
+    is_published: true,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    subject_name: "Matemática",
+    course_name: "Noveno A",
+    attempt: null,
+  },
+];
 
 const gradeRows: StudentGradeRow[] = [
   {
@@ -94,6 +148,8 @@ const libraryPage: LibraryPage = {
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => () => ({}),
   useRouteContext: () => ({ session }),
+  useSearch: () => ({ materia: undefined }),
+  useNavigate: () => ({ navigate: vi.fn() }),
   redirect: () => new Error("redirect"),
   Link: ({ children }: { children?: unknown }) => children,
 }));
@@ -119,34 +175,9 @@ vi.mock("@/features/student/use-my-teachers", () => ({
   }),
 }));
 
-vi.mock("@/features/student/use-my-content", () => ({
-  useMyContent: () => ({
-    data: [
-      {
-        id: "ci1",
-        school_id: "s1",
-        course_subject_id: "cs1",
-        posted_by: "u9",
-        title: "Funciones lineales",
-        description: null,
-        kind: "document",
-        storage_path: null,
-        external_url: null,
-        body: null,
-        posted_at: "2026-02-01T00:00:00Z",
-        created_at: "2026-02-01T00:00:00Z",
-        updated_at: "2026-02-01T00:00:00Z",
-        subject_name: "Matemática",
-        course_name: "Noveno A",
-      },
-    ],
-    isLoading: false,
-    isError: false,
-  }),
-}));
-
 vi.mock("@/features/student/use-evaluations", () => ({
   useStudentEvaluations: () => ({ data: evaluations, isLoading: false, isError: false }),
+  useAttemptReview: () => ({ data: null, isLoading: false, isError: false }),
 }));
 
 vi.mock("@/lib/grades/student", () => ({
@@ -199,16 +230,22 @@ describe("the home of the student", () => {
     const text = await render(<StudentHome />);
 
     expect(text).toContain("Hola, Sofía");
-    expect(text).toContain("Tenés 1 tarea pendiente y 7 recursos en tu biblioteca.");
+    expect(text).toContain("Tenés 1 tarea por entregar, 1 evaluación por rendir");
+    expect(text).toContain("7 recursos en tu biblioteca");
     expect(text).toContain("Promedio del periodo");
     expect(text).toContain("4,20");
-    expect(text).toContain("Funciones lineales");
     expect(text).toContain("Ecuaciones de primer grado");
+    // The two kinds of work are counted apart: the card says how many of
+    // each one there are.
+    expect(text).toContain("1 tarea · 1 evaluación");
+    // The home is the place of the work that is owed. The material of the
+    // subjects waits for its moment: it is not shown here.
+    expect(text).not.toContain("Continúa donde lo dejaste");
   });
 });
 
 describe("the subjects of the student", () => {
-  it("lists every subject with its teacher and its average", async () => {
+  it("lists every subject with its teacher, its average and what is owed", async () => {
     const { EstudianteMaterias } = await import("@/features/student/screens/student-subjects");
     const text = await render(<EstudianteMaterias />);
 
@@ -216,6 +253,10 @@ describe("the subjects of the student", () => {
     expect(text).toContain("Noveno A");
     expect(text).toContain("Ana Pérez");
     expect(text).toContain("4,20");
+    // The index says what the student still owes in each subject, and
+    // the count is the way into the list where that work is done.
+    expect(text).toContain("Te falta entregar");
+    expect(text).toContain("1 tarea");
   });
 });
 
@@ -228,6 +269,30 @@ describe("the tasks of the student", () => {
     expect(text).toContain("Pendiente");
     expect(text).toContain("Entregar");
   });
+
+  it("does not mix the evaluations into the list of the tasks", async () => {
+    const { Tareas } = await import("@/features/student/screens/student-tasks");
+    const text = await render(<Tareas />);
+
+    // The evaluation lives in its own screen: it never shows up here.
+    expect(text).not.toContain("Evaluación de ecuaciones");
+    expect(text).not.toContain("Rendir");
+  });
+});
+
+describe("the evaluations of the student", () => {
+  it("lists the exams and how to take them", async () => {
+    const { Evaluaciones } = await import("@/features/student/screens/student-evaluations");
+    const text = await render(<Evaluaciones />);
+
+    expect(text).toContain("Evaluaciones");
+    expect(text).toContain("Evaluación de ecuaciones");
+    expect(text).toContain("Rendir");
+    expect(text).toContain("45 min");
+    // A task is not an exam: the task never shows up here.
+    expect(text).not.toContain("Ecuaciones de primer grado");
+    expect(text).not.toContain("Entregar");
+  });
 });
 
 describe("the grades of the student", () => {
@@ -239,6 +304,19 @@ describe("the grades of the student", () => {
     expect(text).toContain("Promedios por materia");
     expect(text).toContain("4,20");
     expect(text).toContain("Promedio del periodo");
+  });
+
+  it("says what the note of each subject is made of", async () => {
+    const { Calificaciones } = await import("@/features/student/screens/student-grades");
+    const text = await render(<Calificaciones />);
+
+    // The note of the period is the work of the student: the screen says
+    // how many tasks and how many evaluations make it up.
+    expect(text).toContain("Los trabajos que ya tienen nota");
+    expect(text).toContain("Matemática");
+    expect(text).toContain("1 tarea");
+    // The work that is behind the note is named right below it.
+    expect(text).toContain("Taller de porcentajes");
   });
 });
 

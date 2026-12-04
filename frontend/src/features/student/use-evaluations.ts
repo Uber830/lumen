@@ -5,9 +5,10 @@
 // sees the published ones, starts an attempt, answers the questions and
 // submits it.
 //
-// The answer keys never reach the browser: the backend scores the attempt
-// when it is submitted, and the student only ever reads their own score.
-// This module sends answers and reads results; it never decides a grade.
+// The answer keys reach the browser only when the teacher closed the
+// evaluation: the student reads the truth of the questions they answered
+// in the review of their own attempt. This module sends answers and reads
+// results; it never decides a grade.
 // =============================================================================
 
 import {
@@ -23,6 +24,7 @@ import type { CourseSubjectSummary } from "@/features/academics/types";
 import type {
   Evaluation,
   EvaluationAnswer,
+  EvaluationAnswerKey,
   EvaluationAttempt,
   EvaluationQuestion,
 } from "@/lib/api/types";
@@ -31,6 +33,7 @@ export const evaluationKeys = {
   list: (schoolId: string) => ["evaluations", "student", schoolId] as const,
   questions: (evaluationId: string) => ["evaluations", "questions", evaluationId] as const,
   answers: (attemptId: string) => ["evaluations", "answers", attemptId] as const,
+  review: (attemptId: string) => ["evaluations", "review", attemptId] as const,
 };
 
 /** One evaluation, with the names of its course subject and my attempt. */
@@ -102,6 +105,36 @@ export function useAttemptAnswers(
     queryKey: attemptId ? evaluationKeys.answers(attemptId) : ["evaluations", "answers", "none"],
     enabled: !!attemptId,
     queryFn: () => api.get<EvaluationAnswer[]>(`/v1/evaluations/attempts/${attemptId}/answers`),
+  });
+}
+
+/** One question of the review: the question, the answer and the truth. */
+export type AttemptReviewItem = {
+  question: EvaluationQuestion;
+  answer: EvaluationAnswer | null;
+  /** The truth of the evaluation. It comes when the attempt is graded. */
+  key: EvaluationAnswerKey | null;
+};
+
+/** The review of an attempt, read by the student who made it. */
+export type AttemptReview = {
+  attempt: EvaluationAttempt;
+  graded: boolean;
+  items: AttemptReviewItem[];
+};
+
+/**
+ * The review of an attempt: the questions, what the student answered and
+ * the truth.
+ *
+ * The truth (the answer key) only comes when the attempt is graded: an
+ * evaluation the teacher has not reviewed yet has no answer to show.
+ */
+export function useAttemptReview(attemptId: string | null): UseQueryResult<AttemptReview, Error> {
+  return useQuery({
+    queryKey: attemptId ? evaluationKeys.review(attemptId) : ["evaluations", "review", "none"],
+    enabled: !!attemptId,
+    queryFn: () => api.get<AttemptReview>(`/v1/evaluations/attempts/${attemptId}/review`),
   });
 }
 

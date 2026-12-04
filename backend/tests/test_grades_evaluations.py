@@ -8,6 +8,7 @@ to stay on the server.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 
@@ -1002,3 +1003,263 @@ async def test_evaluations_from_another_school_are_invisible(client, session_fac
         json={"title": "Secuestrada"},
     )
     assert updated.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# The review of an attempt
+#
+# The student reads the evaluation as they answered it: the question, the
+# answer they gave and the truth. The truth waits for the teacher: an
+# attempt that is not graded has no key to show.
+# ---------------------------------------------------------------------------
+
+
+async def _attempt_with_an_answer(
+    client,
+    school: SchoolFixture,
+    evaluation_id: str,
+    question_id: str,
+    *,
+    answer_index: int = 1,
+) -> str:
+    """A student answers a question and hands the attempt in."""
+    attempt = client.post(
+        f"/v1/evaluations/{evaluation_id}/attempts",
+        headers=_auth(school.student_id),
+    )
+    assert attempt.status_code == 201, attempt.text
+    attempt_id = attempt.json()["id"]
+
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/answers",
+        headers=_auth(school.student_id),
+        json={"question_id": question_id, "closed_answer": answer_index},
+    )
+    client.post(
+        f"/v1/evaluations/attempts/{attempt_id}/submit",
+        headers=_auth(school.student_id),
+    )
+    return attempt_id
+
+
+async def _seed_classmate(
+    session_factory,
+    school: SchoolFixture,
+    course_id: uuid.UUID,
+) -> uuid.UUID:
+    """A second student of the school, in the same course."""
+    from app.db.enums import SchoolRole
+    from app.db.models import Profile, SchoolMembership, StudentEnrollment, User
+
+    student_id = uuid.uuid4()
+    async with session_factory() as session:
+        session.add(
+            User(
+                id=student_id,
+                email=f"companero-{student_id.hex[:8]}@example.com",
+                password_hash="",
+                full_name="Companero",
+            )
+        )
+        session.add(Profile(id=student_id, full_name="Companero"))
+        # The user comes first: the enrolment carries a foreign key to it.
+        await session.flush()
+        session.add(
+            SchoolMembership(
+                id=uuid.uuid4(),
+                school_id=school.school_id,
+                user_id=student_id,
+                role=SchoolRole.STUDENT,
+                is_primary=True,
+                joined_at=datetime.now(UTC),
+            )
+        )
+        session.add(
+            StudentEnrollment(
+                id=uuid.uuid4(),
+                school_id=school.school_id,
+                course_id=course_id,
+                student_id=student_id,
+                status="active",
+            )
+        )
+        await session.commit()
+    return student_id
+
+
+async def test_the_student_reads_the_review_of_a_graded_attempt(client, session_factory):
+    """The review shows the question, the answer and the truth."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 2+2?",
+            "options": ["3", "4", "5", "6"],
+            "points": 2,
+        },
+    )
+    question_id = question.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={
+            "question_id": question_id,
+            "closed_answer": 1,
+            "explanation": "Porque 2+2 son cuatro.",
+            "points": 2,
+        },
+    )
+
+    attempt_id = await _attempt_with_an_answer(client, school, evaluation_id, question_id)
+    client.patch(
+        f"/v1/evaluations/attempts/{attempt_id}/grade",
+        headers=_auth(school.teacher_id),
+        json={"answers": []},
+    )
+
+    review = client.get(
+        f"/v1/evaluations/attempts/{attempt_id}/review",
+        headers=_auth(school.student_id),
+    )
+    assert review.status_code == 200, review.text
+    body = review.json()
+    assert body["graded"] is True
+    assert len(body["items"]) == 1
+
+    item = body["items"][0]
+    assert item["question"]["prompt"] == "Cuanto es 2+2?"
+    assert item["question"]["options"] == ["3", "4", "5", "6"]
+    # What the student answered.
+    assert item["answer"]["closed_answer"] == 1
+    # The truth, and why it is the truth.
+    assert item["key"]["closed_answer"] == 1
+    assert item["key"]["explanation"] == "Porque 2+2 son cuatro."
+
+
+async def test_the_review_of_an_ungraded_attempt_has_no_truth(client, session_factory):
+    """The key waits for the teacher, the same way the score does."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 2+2?",
+            "options": ["3", "4", "5", "6"],
+        },
+    )
+    question_id = question.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": question_id, "closed_answer": 1},
+    )
+
+    attempt_id = await _attempt_with_an_answer(client, school, evaluation_id, question_id)
+
+    review = client.get(
+        f"/v1/evaluations/attempts/{attempt_id}/review",
+        headers=_auth(school.student_id),
+    )
+    assert review.status_code == 200, review.text
+    body = review.json()
+    assert body["graded"] is False
+    # The question and the answer are there; the truth is not.
+    assert body["items"][0]["question"]["prompt"] == "Cuanto es 2+2?"
+    assert body["items"][0]["answer"]["closed_answer"] == 1
+    assert body["items"][0]["key"] is None
+
+
+async def test_the_teacher_reads_the_review_with_the_truth(client, session_factory):
+    """The teacher of the course subject always sees the key."""
+    school = await seed_school_with_members(session_factory)
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 2+2?",
+            "options": ["3", "4", "5", "6"],
+        },
+    )
+    question_id = question.json()["id"]
+    client.put(
+        f"/v1/evaluations/{evaluation_id}/answer-keys",
+        headers=_auth(school.teacher_id),
+        json={"question_id": question_id, "closed_answer": 1},
+    )
+
+    attempt_id = await _attempt_with_an_answer(client, school, evaluation_id, question_id)
+
+    review = client.get(
+        f"/v1/evaluations/attempts/{attempt_id}/review",
+        headers=_auth(school.teacher_id),
+    )
+    assert review.status_code == 200, review.text
+    assert review.json()["items"][0]["key"]["closed_answer"] == 1
+
+
+async def test_a_student_cannot_read_the_review_of_another_attempt(client, session_factory):
+    """The review of an attempt belongs to the student who made it."""
+    school = await seed_school_with_members(session_factory)
+    course_id, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 2+2?",
+            "options": ["3", "4", "5", "6"],
+        },
+    )
+    question_id = question.json()["id"]
+
+    attempt_id = await _attempt_with_an_answer(client, school, evaluation_id, question_id)
+
+    # Another student of the same school, even one of the same course,
+    # does not read the work of a classmate.
+    classmate = await _seed_classmate(session_factory, school, course_id)
+    refused = client.get(
+        f"/v1/evaluations/attempts/{attempt_id}/review",
+        headers=_auth(classmate),
+    )
+    assert refused.status_code == 403
+
+
+async def test_the_review_of_another_school_is_invisible(client, session_factory):
+    school = await seed_school_with_members(session_factory)
+    other = await seed_school_with_members(session_factory, prefix="OT")
+    _c, _s, course_subject_id = await _seed_with_teacher(session_factory, school)
+
+    evaluation_id = await _seed_evaluation(client, school, course_subject_id)
+    question = client.post(
+        f"/v1/evaluations/{evaluation_id}/questions",
+        headers=_auth(school.teacher_id),
+        json={
+            "kind": "multiple_choice",
+            "prompt": "Cuanto es 2+2?",
+            "options": ["3", "4", "5", "6"],
+        },
+    )
+    question_id = question.json()["id"]
+
+    attempt_id = await _attempt_with_an_answer(client, school, evaluation_id, question_id)
+
+    refused = client.get(
+        f"/v1/evaluations/attempts/{attempt_id}/review",
+        headers=_auth(other.student_id),
+    )
+    assert refused.status_code == 404
