@@ -1,14 +1,7 @@
-// =============================================================================
 // Teacher-feature view types.
-// -----------------------------------------------------------------------------
-// Derived/combined shapes used by the teacher hooks (not raw API
-// entities): the teacher's own course subjects and a course roster.
-//
-// The evaluations live here too: the raw shapes of the API are read from
-// `@/lib/api/types` (the student module already consumes them) and the
-// views of the teacher — the evaluation with its numbers, the draft of a
-// question — are defined here.
-// =============================================================================
+// Derived shapes used by the teacher hooks, not raw API entities: the teacher's own course
+// subjects and a course roster. Evaluations live here too: the raw shapes are read from
+// `@/lib/api/types` and the views of the teacher are defined here.
 
 import type { CourseSubjectSummary } from "@/features/academics/types";
 import type { Evaluation, EvaluationKind } from "@/lib/api/types";
@@ -67,13 +60,8 @@ export type TeacherEvaluationsResult = {
   error: Error | null;
 };
 
-/**
- * The correct answer of a question.
- *
- * The API takes exactly one of the four shapes, so the kind of the
- * question decides which one is sent.
- */
-export type EvaluationAnswerDraft = {
+/** The correct answer of a question: the API takes exactly one of the four shapes, by kind. */
+type EvaluationAnswerDraft = {
   closed_answer?: number | null;
   closed_boolean?: boolean | null;
   model_answer?: string | null;
@@ -84,7 +72,7 @@ export type EvaluationAnswerDraft = {
 };
 
 /** One question of an evaluation that is being written. */
-export type EvaluationQuestionDraft = {
+type EvaluationQuestionDraft = {
   kind: EvaluationKind;
   prompt: string;
   /** The options of a multiple-choice question. */

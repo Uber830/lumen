@@ -13,12 +13,7 @@ import {
 } from "@/lib/platform/types";
 
 /**
- * The drawer of an audit event.
- *
- * It opens when a row of the audit trail is clicked: it says who did
- * what and when. When the event belongs to a support case, the
- * conversation of that ticket is shown too, so the trail and the
- * history of the case are read in the same place.
+ * The drawer of an audit event: who did what and when, plus the conversation of its support case.
  */
 
 const LEVEL_LABEL = {

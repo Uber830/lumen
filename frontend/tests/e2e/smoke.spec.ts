@@ -1,17 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { siteFixture } from "../../src/test/site-fixture";
-
-/** The landing reads the content from the API. */
-async function mockSite(page: Page) {
-  await page.route("**/v1/public/site", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(siteFixture),
-    });
-  });
-}
+import { mockSite } from "./site-mock";
 
 test.describe("smoke", () => {
   test("landing page renders with Lumen branding", async ({ page }) => {

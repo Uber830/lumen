@@ -1,12 +1,6 @@
-// =============================================================================
 // The roster of a course: the students enrolled in it, with names.
-// -----------------------------------------------------------------------------
-// There is no "students of a course subject" endpoint: a course
-// subject belongs to a course, and students enrol in the course. So
-// the roster is the active enrolments of the course, resolved to names
-// through the member list. Both the subject's "Estudiantes" tab and
-// its grade grid read this.
-// =============================================================================
+// There is no "students of a course subject" endpoint: students enrol in the course, so the
+// roster is the active enrolments of the course resolved to names through the member list.
 
 import { useMemo } from "react";
 
@@ -14,14 +8,7 @@ import { useSchoolMembers, useStudentEnrollments } from "@/features/academics/ho
 import type { SchoolMember } from "@/features/academics/types";
 import type { CourseRosterResult, RosterStudent } from "@/features/teacher/types";
 
-export type { CourseRosterResult, RosterStudent };
-
-/**
- * The active students enrolled in a course, with display names.
- *
- * Pass the course id (not the course subject id). Returns a stable,
- * name-sorted list.
- */
+/** The active students of a course, name-sorted. Pass the course id, not the course subject id. */
 export function useCourseRoster(
   schoolId: string | null,
   courseId: string | null,

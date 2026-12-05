@@ -1,19 +1,10 @@
-// =============================================================================
 // The notes of one student.
-// -----------------------------------------------------------------------------
-// The grid of a course subject says how many activities each student has
-// graded and what their average is. This sheet says the other half of the
-// story: which notes those are, and where each one comes from.
-//
-// Every note of the student is a line: the activity it comes from (a task
-// or an evaluation), the date it was delivered, what the student got and
-// what the activity was worth. The note of the period is at the foot: it
-// is the one the teacher records and publishes.
-// =============================================================================
+// The other half of the grade grid: which notes the average comes from. Every note is a line
+// with its activity, the date of delivery, what the student got and what it was worth; the
+// note of the period is at the foot, the one the teacher records and publishes.
 
 import { BarChart3, ClipboardList, FileCheck2 } from "lucide-react";
 
-import { Chip } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
+import { Chip } from "@/components/ui-kit";
 import type { EvaluationAttempt } from "@/lib/api/types";
 import type { Task, TaskSubmission } from "@/lib/storage/types";
 

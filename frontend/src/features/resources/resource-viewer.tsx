@@ -1,24 +1,13 @@
-// =============================================================================
 // The viewer of a resource.
-// -----------------------------------------------------------------------------
-// The material is consulted inside the platform: the file is served by
-// the API and shown here, without downloading it.
-//
-// What can be shown depends on the format:
-//
-//   - an image, as an image;
-//   - a pdf, in the reader of the browser;
-//   - a video, with its controls.
-//
-// A format the browser cannot paint (a docx, an epub, a zip) says so
-// plainly instead of pretending.
-// =============================================================================
+// The material is consulted inside the platform: the API serves the file and it
+// is shown without downloading — an image, a pdf in the browser reader, a video
+// with its controls. A format the browser cannot paint (docx, epub, zip) says so.
 
 import { FileWarning } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /** What the viewer needs to know about the file of a resource. */
-export type ViewerFile = {
+type ViewerFile = {
   file_name: string;
   mime_type: string;
   size_bytes: number;

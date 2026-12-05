@@ -1,18 +1,7 @@
-// =============================================================================
 // The structure of the college: courses and subjects, step by step.
-// -----------------------------------------------------------------------------
-// The three things the school needs to build its academic year live in
-// one form: a course (4to A), a subject (Mathematics) and the offering
-// of that subject in that course.
-//
-// They come in that order, because each one needs the previous: a
-// subject is offered in a course, and a course is what the offering
-// hangs on.
-//
-// The form is big and central, in a modal: the list of the courses does
-// not move while the principal of the school builds the year. Each step
-// can be skipped: an empty step just moves to the next one.
-// =============================================================================
+// One form builds the year: a course, a subject and the offering of that subject in that
+// course, in that order because each one needs the previous. It is a big central modal, so
+// the list of courses does not move; an empty step is skipped.
 
 import { Check, Link2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -25,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { Button } from "@/components/ui-kit";
 import { Select } from "@/components/select-field";
+import { Button } from "@/components/ui-kit";
 import {
   useCourseSubjects,
   useCreateCourse,

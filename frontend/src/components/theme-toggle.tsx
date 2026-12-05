@@ -1,11 +1,7 @@
-// =============================================================================
 // Theme toggle: Sistema / Claro / Oscuro, per user.
-// -----------------------------------------------------------------------------
-// A small header control that cycles through the three preferences and
-// persists the choice. The actual class toggling lives in lib/theme.ts;
-// this component only owns the UI state and keeps "system" in sync with
-// the OS while it is the active choice.
-// =============================================================================
+// A header control that cycles the three preferences and persists the choice. The class
+// toggling lives in `lib/theme.ts`; this owns the UI state and keeps "system" in sync with
+// the OS.
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -33,14 +29,9 @@ const ICON = {
 } as const;
 
 export function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "menu" | "icon-only" }) {
-  // The preference lives in the browser. `useSyncExternalStore` asks
-  // the server for its snapshot while hydrating ("system"), so the
-  // markup matches what the server sent and React does not report a
-  // hydration mismatch. Right after, the client settles on the stored
-  // preference and the icon changes.
-  //
-  // There is no flash of the wrong theme: the inline head script
-  // already applied the matching class before the first paint.
+  // `useSyncExternalStore` asks the server for its snapshot while hydrating ("system"), so
+  // the markup matches and React reports no hydration mismatch; the icon changes right
+  // after. The inline head script already applied the class: no flash of the wrong theme.
   const pref = useSyncExternalStore(subscribeTheme, getStoredTheme, getServerTheme);
 
   // While "system" is active, follow OS changes live.

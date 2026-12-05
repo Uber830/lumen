@@ -1,7 +1,4 @@
-/**
- * Exportación a PDF: abre el diálogo de impresión del navegador con el
- * contenido del reporte (Guardar como PDF).
- */
+/** PDF export: opens the browser print dialog with the report (Save as PDF). */
 export function exportElementToPdf(element: HTMLElement | null, title: string) {
   if (!element || typeof window === "undefined") return;
   const win = window.open("", "_blank", "width=900,height=1200");

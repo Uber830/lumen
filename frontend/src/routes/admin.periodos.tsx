@@ -2,6 +2,15 @@ import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { CalendarRange, Lock, Plus } from "lucide-react";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import {
   Button,
   PanelTable,
@@ -13,15 +22,6 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { ConfirmDialog } from "@/components/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/dialog";
 import { useCreateAcademicPeriod } from "@/features/academics/hooks";
 import {
   useClosePeriod,
@@ -48,21 +48,10 @@ export const Route = createFileRoute("/admin/periodos")({
   component: PeriodosPage,
 });
 
-/**
- * The modality the school works with.
- *
- * The admin does not pick it: the name of the period says it ("2do
- * Trimestre 2026"). The API still asks for it, so the school goes with
- * the cycle it uses.
- */
+/** The modality the school works with: the period name says it; the API still asks. */
 const DEFAULT_MODALITY = "trimestre";
 
-/**
- * The API answers in English; the page speaks Spanish.
- *
- * The duplicate name is the one the admin hits most: the name has to be
- * unique inside the school, and the raw message does not say that.
- */
+/** The API answers in English; the page speaks Spanish. A name is unique in the school. */
 function periodErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : "";
   if (/already exists/i.test(raw)) {

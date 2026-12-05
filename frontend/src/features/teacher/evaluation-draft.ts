@@ -1,10 +1,6 @@
-// =============================================================================
 // The draft of an evaluation: the questions that are being written.
-// -----------------------------------------------------------------------------
-// The draft lives in the browser until the teacher publishes it. It is
-// a plain shape, so the module of creation can draw it, count it and
-// send it to the API without asking the API for anything.
-// =============================================================================
+// The draft lives in the browser until the teacher publishes it. It is a plain shape, so the
+// module of creation can draw it, count it and send it without asking the API for anything.
 
 import type { EvaluationKind } from "@/lib/api/types";
 
@@ -64,12 +60,7 @@ export function emptyQuestion(kind: EvaluationKind = "multiple_choice"): Questio
   };
 }
 
-/**
- * Whether the question is ready to be published.
- *
- * A question is ready when it has an enunciado, a puntaje and the
- * answer that the student will be compared with.
- */
+/** Ready to publish: an enunciado, a puntaje and the answer the student is compared with. */
 export function questionComplete(question: QuestionDraft): boolean {
   if (!question.prompt.trim()) return false;
 

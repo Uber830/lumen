@@ -1,21 +1,14 @@
-// =============================================================================
 // The form that edits a resource of the school.
-// -----------------------------------------------------------------------------
-// The pencil of the library: the values of a piece the school loaded are
-// changed here — the title, the type, the area, who it is for and the
-// description.
-//
-// The file never changes: to replace it, the school loads the resource
-// again. The piece is its own component so the form starts again from the
-// values of the piece that is open: the parent gives it a key.
-// =============================================================================
+// The pencil of the library: title, type, area, who it is for and description. The file never
+// changes: to replace it the school loads the resource again. The piece is its own component
+// so the form starts from the values of the open piece: the parent gives it a key.
 
 import { Save, X } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import {
   useSchoolMaterialDetail,
   useSchoolMaterialOptions,
@@ -35,8 +28,8 @@ export function SchoolMaterialEditor({
 
   return (
     <Dialog open={Boolean(materialId)} onOpenChange={(open) => !open && onClose()}>
-      {/* La X de la esquina la dibuja el editor: el diálogo no pone la
-          suya, o se verían dos encima. */}
+      {/* The editor draws the X in the corner: the dialog does not add
+          its own, or two would show on top of each other. */}
       <DialogContent
         showClose={false}
         className="max-h-[88vh] max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
@@ -66,12 +59,7 @@ export function SchoolMaterialEditor({
   );
 }
 
-/**
- * The form of the metadata of a piece.
- *
- * The form starts with what the piece says now, and the button only works
- * when something changed.
- */
+/** The metadata of a piece: it starts from the current values, and the button needs a change. */
 function MaterialForm({
   detail,
   onSaved,

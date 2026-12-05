@@ -1,13 +1,7 @@
-// =============================================================================
 // The student's ICFES attempts.
-// -----------------------------------------------------------------------------
-// A simulation is a set of questions published by the school. The
-// student starts an attempt, answers the questions and finalizes it.
-//
-// The answer keys stay in the backend: the attempt is scored there,
-// when it is finalized. The browser never sees which option is right,
-// so it cannot be manipulated.
-// =============================================================================
+// A simulation is a set of questions published by the school: the student starts
+// an attempt, answers and finalizes it. The answer keys stay in the backend,
+// which scores it, so the browser cannot be manipulated.
 
 import {
   useMutation,
@@ -19,16 +13,12 @@ import {
 import { api } from "@/lib/api/client";
 import type { IcfesAttemptScore, IcfesAttemptStart, IcfesSimulation } from "@/lib/api/types";
 
-export const icfesKeys = {
+const icfesKeys = {
   simulations: (schoolId: string) => ["icfes_simulations", "student", schoolId] as const,
 };
 
-/**
- * The simulations the student may take.
- *
- * The API already scopes the list to the caller's school; a draft
- * simulation is filtered out here because it is not published yet.
- */
+/** The simulations the student may take: the API scopes the list to the caller's school and the
+ *  drafts are filtered out here. */
 export function useIcfesSimulations(
   schoolId: string | null,
 ): UseQueryResult<IcfesSimulation[], Error> {
@@ -42,12 +32,8 @@ export function useIcfesSimulations(
   });
 }
 
-/**
- * Start an attempt at a simulation.
- *
- * The response carries the attempt id and the questions, without the
- * answer keys.
- */
+/** Start an attempt at a simulation: the response carries the attempt id and the questions, without
+ *  the answer keys. */
 export function useStartIcfesAttempt(): UseMutationResult<IcfesAttemptStart, Error, string> {
   return useMutation({
     mutationFn: (simulationId: string) =>
@@ -56,7 +42,7 @@ export function useStartIcfesAttempt(): UseMutationResult<IcfesAttemptStart, Err
 }
 
 /** The answer of one question: the index of the chosen option. */
-export type IcfesAnswerInput = {
+type IcfesAnswerInput = {
   question_id: string;
   chosen_index: number | null;
 };

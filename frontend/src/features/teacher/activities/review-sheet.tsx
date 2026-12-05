@@ -1,21 +1,10 @@
-// =============================================================================
 // The review sheet of an activity.
-// -----------------------------------------------------------------------------
-// The teacher opens a task or an evaluation and reads it student by
-// student: what each one answered, what the truth was and what is still
-// missing.
-//
-// The frame is the same for the two: the students of the course with
-// their state, the student that is being read, and the sheet with the
-// work itself. The two bodies are different, so they live in their own
-// files.
-// =============================================================================
+// The frame of a task and of an evaluation: the students of the course with their state, the
+// one being read, and the sheet with the work. The two bodies live in their own files.
 
 import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Chip } from "@/components/ui-kit";
-import { Button } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
+import { Chip } from "@/components/ui-kit";
+import { Button } from "@/components/ui-kit";
 import type { ReviewState } from "@/features/teacher/activities/review-state";
 import { cn } from "@/lib/utils";
 
@@ -43,12 +34,7 @@ function stateTone(state: string): "ok" | "warn" | "muted" {
   return "muted";
 }
 
-/**
- * The frame of the review.
- *
- * It carries the students of the course with their state, the one that
- * is being read, and the body of the review.
- */
+/** The frame of the review: the students with their state, the one being read, and the body. */
 export function ReviewSheet({
   open,
   onClose,
@@ -117,7 +103,7 @@ export function ReviewSheet({
           </DialogDescription>
         </DialogHeader>
 
-        {/* La barra de los estudiantes: el trabajo se califica de uno en uno. */}
+        {/* The bar of the students: the work is graded one by one. */}
         <div className="rounded-idx border border-border bg-muted/30 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-[12.2px] text-muted-foreground">
@@ -202,7 +188,7 @@ export function ReviewSheet({
           </details>
         ) : null}
 
-        {/* La hoja: el trabajo del estudiante que se está leyendo. */}
+        {/* The sheet: the work of the student that is being read. */}
         <div className="rounded-idx border border-border bg-card p-4">
           {sheetNote ? (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">

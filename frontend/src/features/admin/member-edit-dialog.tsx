@@ -1,26 +1,15 @@
-// =============================================================================
 // The member edit modal (admin).
-// -----------------------------------------------------------------------------
-// Opens from the drawer of a teacher or a student: the admin changes the
-// name and the email. The courses of a student are part of the form; the
-// courses of a teacher are not: they are changed in Asignaciones, where
-// each one is a row.
-//
-// The list of the community is the truth: what the form sends is what the
-// member ends up having.
-//
-// A self-contained overlay (the pattern used elsewhere in the app) rather
-// than the Radix dialog barrel, which the current bundler does not resolve
-// from the route graph.
-// =============================================================================
+// Opens from the drawer of a teacher or a student: name, email and, for a student, the courses;
+// a teacher's courses change in Asignaciones. What the form sends is what the member ends up
+// having. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
-import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit";
 import { useSchoolCourseOptions, useUpdateMember } from "@/lib/school/community";
 
-export type EditableMember = {
+type EditableMember = {
   membership_id: string;
   full_name: string | null;
   email: string | null;
@@ -176,13 +165,7 @@ export function MemberEditDialog({
   );
 }
 
-/**
- * The course of a student.
- *
- * A student is in **one** course: the one that says what he studies, what
- * he is graded on and what tasks he has. The list is a radio group, not a
- * set of checkboxes, so two courses can never be picked at once.
- */
+/** The one course of a student, as a radio group: two courses can never be picked at once. */
 function StudentCourses({ courseId, onPick }: { courseId: string; onPick: (id: string) => void }) {
   const courses = useSchoolCourseOptions();
   return (

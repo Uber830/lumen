@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
 import { CheckCircle2, Shuffle, Wand2 } from "lucide-react";
-import { PageHeader, SectionCard } from "@/components/ui-kit";
+import { useMemo, useState } from "react";
+
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard } from "@/components/ui-kit";
 import {
   ICFES_AREAS,
   ICFES_GRADOS,

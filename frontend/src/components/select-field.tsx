@@ -1,15 +1,7 @@
-// =============================================================================
 // The select field: a styled dropdown.
-// -----------------------------------------------------------------------------
-// The native `<select>` looks out of place in the app and cannot show a
-// second line per option (the email of a teacher, for example). This
-// component replaces it: a button that opens a floating list.
-//
-// The list is rendered in a portal on `document.body`, so it is never
-// clipped by the card it opens over (the cards are `overflow-hidden`).
-//
-// Keyboard: Up/Down move, Home/End jump, Enter picks, Escape closes.
-// =============================================================================
+// Replaces the native `<select>`, which cannot show a second line per option: a button that
+// opens a floating list in a portal on `document.body`, so the `overflow-hidden` cards never
+// clip it. Keyboard: Up/Down move, Home/End jump, Enter picks, Escape closes.
 
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -26,7 +18,7 @@ export type SelectOption = {
   disabled?: boolean;
 };
 
-export type SelectProps = {
+type SelectProps = {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];

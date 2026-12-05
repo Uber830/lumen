@@ -1,17 +1,7 @@
-// =============================================================================
 // The subjects a teacher is assigned to, without breaking the table.
-// -----------------------------------------------------------------------------
-// A teacher can be assigned to many course subjects. Written one after
-// the other, the list grows until it breaks the row it lives in.
-//
-// So only the first one is shown, and the rest are counted: the "+2"
-// opens a modal with the whole list. It is the same way the panel shows
-// the courses and subjects of a teacher in the drawer.
-//
-// The list can also be opened with the actions on it: that is what the
-// column of the actions does, where the adding, the editing and the
-// removing live together.
-// =============================================================================
+// A teacher can have many course subjects, so only the first is shown and the rest are
+// counted: the "+2" opens a modal with the whole list. The column of the actions opens it
+// too, where the adding, the editing and the removing live together.
 
 import { X } from "lucide-react";
 

@@ -1,18 +1,7 @@
-// =============================================================================
-// The accounts of the seed.
-// -----------------------------------------------------------------------------
-// The password of the seeded accounts is a fixture of the development
-// database, not a credential of the repository: it comes from the
-// environment.
-//
-//   - the CI reads it from the secret `LUMEN_SEED_PASSWORD` of the
-//     repository;
-//   - the local environment reads it from the `.env` of the frontend,
-//     which the Playwright config loads before the tests start.
-//
-// The account names can stay in the code: they are written down in the
-// README and they only work against the local database.
-// =============================================================================
+// The accounts of the seed. The password is a fixture of the development
+// database, not a credential of the repository: the CI reads it from the
+// secret `LUMEN_SEED_PASSWORD` and the local environment from the `.env`
+// that the Playwright config loads. The names can stay in the code.
 
 /** The password of the seeded accounts. */
 function seedPassword(): string {

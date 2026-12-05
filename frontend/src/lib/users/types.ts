@@ -1,9 +1,6 @@
-// =============================================================================
 // Users domain types: invitations and membership management.
-// -----------------------------------------------------------------------------
-// Inputs and results for the privileged /v1/users/* endpoints: inviting
-// users (single and bulk) and activating/deactivating memberships.
-// =============================================================================
+// Inputs and results for the privileged /v1/users/* endpoints: inviting users (single and bulk)
+// and activating or deactivating memberships.
 
 export type InviteUserInput = {
   email: string;
@@ -29,7 +26,7 @@ export type InviteUserResult = {
   activation_token: string | null;
 };
 
-export type BulkInviteFailure = {
+type BulkInviteFailure = {
   index: string;
   email: string | null;
   error: string;

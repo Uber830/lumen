@@ -1,21 +1,12 @@
-// =============================================================================
 // The module of creation of an evaluation.
-// -----------------------------------------------------------------------------
-// It is a page of its own, like the module of the task: an evaluation
-// is a piece of content that the teacher writes, and it has questions.
-//
-// The page has three columns:
-//   1. the data of the evaluation (title, course, due date, consignas,
-//      rubric),
-//   2. the index of the questions: one to pick the one to edit,
-//   3. the editor of the question that is being written.
-// =============================================================================
+// A page of its own, like the module of the task, because an evaluation has questions. Three
+// columns: the data of the evaluation (title, course, due date, consignas, rubric), the index
+// of the questions, and the editor of the question that is being written.
 
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { Check, Copy, Eye, FileText, Medal, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { Select } from "@/components/select-field";
+import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
 import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import {
   emptyQuestion,
@@ -33,8 +25,8 @@ import {
   questionComplete,
   type QuestionDraft,
 } from "@/features/teacher/evaluation-draft";
-import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { useCreateEvaluation } from "@/features/teacher/use-evaluations";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import type { EvaluationKind } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
@@ -237,7 +229,7 @@ export function NuevaEvaluacion() {
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[330px_300px_minmax(0,1fr)]">
-        {/* Columna 1: los datos de la evaluación */}
+        {/* Column 1: the data of the evaluation */}
         <div className="lg:col-start-1 lg:row-start-1 xl:col-start-1">
           <SectionCard
             title="Datos de la evaluación"
@@ -314,7 +306,7 @@ export function NuevaEvaluacion() {
           </SectionCard>
         </div>
 
-        {/* Columna 2: el índice de preguntas */}
+        {/* Column 2: the index of questions */}
         <div className="lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
           <SectionCard title="Preguntas" description="Elige una para editarla">
             {questions.length === 0 ? (
@@ -376,7 +368,7 @@ export function NuevaEvaluacion() {
           </SectionCard>
         </div>
 
-        {/* Columna 3: el editor de la pregunta */}
+        {/* Column 3: the editor of the question */}
         <div className="lg:col-start-2 lg:row-start-1 xl:col-start-3 xl:row-start-1">
           {current ? (
             <SectionCard
@@ -405,11 +397,8 @@ export function NuevaEvaluacion() {
               }
             >
               <div className="space-y-4">
-                {/*
-                  The type of a question is chosen when it is added, and
-                  it does not change afterwards: it is said here, not
-                  asked again.
-                */}
+                {/* The type of a question is chosen when it is added and does not change
+                    afterwards: it is said here, not asked again. */}
                 <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
                   <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em]">
                     Tipo

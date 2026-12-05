@@ -1,10 +1,8 @@
 import { redirect } from "@tanstack/react-router";
+
 import { getIcfesAccess } from "@/lib/icfes.functions";
 
-/**
- * Guard reutilizable: consulta el plan en el servidor y bloquea el acceso
- * completo al módulo si el colegio no está en Estándar o Premium.
- */
+/** Server guard: asks the plan, blocks the module unless the school is on Estándar or Premium. */
 export async function requireIcfesAccess() {
   const access = await getIcfesAccess();
   if (!access.allowed) {

@@ -1,18 +1,12 @@
-// =============================================================================
 // The data of the student views.
-// -----------------------------------------------------------------------------
-// The screens of the student read the same things in different ways: the
-// tasks that are still owed, the urgency of a task, the teacher of a
-// subject, the average of a period and the work that was already graded.
-//
-// These are the pure functions that turn what the API sends into those
-// figures. They live here so the screens of the student agree on them.
-// =============================================================================
+// The pure functions that turn what the API sends into the figures the student
+// screens share: the tasks still owed, the urgency of a task, the teacher of a
+// subject, the average of a period and the work already graded.
 
 import type { AcademicPeriod } from "@/features/academics/types";
+import type { GradedWork, StudentUrgency } from "@/features/student/types";
 import type { StudentEvaluation } from "@/features/student/use-evaluations";
 import type { MySubject } from "@/features/student/use-my-subjects";
-import type { GradedWork, StudentUrgency } from "@/features/student/types";
 import type { StudentTeacher } from "@/lib/api/types";
 import type { StudentGradeRow } from "@/lib/grades/types";
 import type { TaskSubmission, TaskSummary } from "@/lib/storage/types";
@@ -44,13 +38,8 @@ function dueValue(dueAt: string | null): number {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-/**
- * The evaluations the student still owes.
- *
- * An evaluation that was not started and one that was started but not
- * sent are both still owed; the ones that were sent, graded or that
- * expired are not.
- */
+/** The evaluations the student still owes: not started, or started and not sent. The ones sent,
+ *  graded or expired are not owed. */
 export function pendingEvaluations(evaluations: StudentEvaluation[]): StudentEvaluation[] {
   return evaluations.filter((evaluation) => {
     const attempt = evaluation.attempt;
@@ -72,13 +61,8 @@ export function urgencyOf(dueAt: string | null, now: Date = new Date()): Student
   return { label: "Pendiente", tone: "muted" };
 }
 
-/**
- * The teacher of a subject.
- *
- * The API brings the teachers of the student with the subjects each one
- * teaches, so the subject is the way into the teacher. When the subject
- * cannot be matched, the row says so.
- */
+/** The teacher of a subject: the API brings the teachers with the subjects each one teaches, so the
+ *  subject is the way in. A row that cannot be matched says so. */
 export function teacherOfSubject(
   teachers: StudentTeacher[],
   subjectName: string | null | undefined,
@@ -92,12 +76,8 @@ export function currentPeriodName(periods: AcademicPeriod[]): string | null {
   return periods.find((period) => period.is_current)?.name ?? null;
 }
 
-/**
- * The average of the rows in one period.
- *
- * The sheet of the student keeps the score of every period, so the
- * average of the period is the mean of the scores of that column.
- */
+/** The average of the rows in one period: the mean of the scores of that column, since the sheet
+ *  keeps the score of every period. */
 export function averageOfPeriod(rows: StudentGradeRow[], periodName: string): number | null {
   const values = rows
     .map((row) => row.grades[periodName])
@@ -115,12 +95,8 @@ export function yearAverage(rows: StudentGradeRow[]): number | null {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
-/**
- * The average of one subject in one period.
- *
- * Without a period to read, the average of the whole year is the one
- * that is shown.
- */
+/** The average of one subject in one period; without a period to read, the average of the whole
+ *  year is the one shown. */
 export function averageOfRowInPeriod(
   row: StudentGradeRow,
   periodName: string | null,
@@ -130,12 +106,8 @@ export function averageOfRowInPeriod(
   return value === undefined || value === null ? row.average : value;
 }
 
-/**
- * The period a day belongs to.
- *
- * The periods carry their own dates, so the work that was graded on a
- * day belongs to the period that was open that day.
- */
+/** The period a day belongs to: the periods carry their own dates, so the work graded on a day
+ *  belongs to the period that was open that day. */
 export function periodOfDate(
   date: string | null,
   periods: AcademicPeriod[],
@@ -157,17 +129,12 @@ export function periodOfDate(
 }
 
 /** The score of a task, written the way it is read. */
-export function formatScore(score: number, digits = 1): string {
+function formatScore(score: number, digits = 1): string {
   return score.toFixed(digits).replace(".", ",");
 }
 
-/**
- * The work that was graded in one period.
- *
- * The periods carry their own dates, so the work belongs to the period
- * that was open the day it was graded. When the period is not one of
- * the school's, there is no way to tell: everything is shown.
- */
+/** The work graded in one period: it belongs to the period open the day it was graded. A period
+ *  outside the school's cannot be told, so everything is shown. */
 export function worksOfPeriod(
   works: GradedWork[],
   periods: AcademicPeriod[],
@@ -177,13 +144,8 @@ export function worksOfPeriod(
   return works.filter((work) => periodOfDate(work.date, periods)?.name === periodName);
 }
 
-/**
- * The work the student already has a grade for.
- *
- * The graded tasks come from the submissions of the student; the graded
- * evaluations come from their own attempts. Both carry the day they were
- * graded, which is what says which period they belong to.
- */
+/** The work the student already has a grade for, from the submissions (tasks) and the attempts
+ *  (evaluations); the day they were graded sets their period. */
 export function gradedWorks(args: {
   tasks: TaskSummary[];
   submissions: TaskSubmission[];
@@ -242,13 +204,8 @@ export function gradedWorks(args: {
   return works.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
 }
 
-/**
- * The pieces a note is made of.
- *
- * A note on the sheet is not a mystery: it is the work of the student in
- * that subject and period. These are the pieces that compose it.
- */
-export type WorkComposition = {
+/** The pieces a note is made of: the work of the student in that subject and period. */
+type WorkComposition = {
   tasks: number;
   evaluations: number;
   total: number;
@@ -294,12 +251,8 @@ export function worksBySubject(works: GradedWork[]): Map<string, GradedWork[]> {
   return groups;
 }
 
-/**
- * How a note moved between the last two periods.
- *
- * The periods come oldest first, so the last two of the list are the two
- * most recent ones.
- */
+/** How a note moved between the last two periods, which are the last two of the list because the
+ *  periods come oldest first. */
 export function trendOf(
   row: StudentGradeRow,
   periodNames: string[],

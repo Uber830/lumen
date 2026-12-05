@@ -1,27 +1,14 @@
-// =============================================================================
 // The material of the subjects of the student.
-// -----------------------------------------------------------------------------
-// The screen is finished and it works: the content the teachers post on
-// their course subjects, the marks of reading and the filter of one
-// subject.
-//
-// It is not an entry of the student's menu and nothing of the panel links
-// to it: the material is a feature that waits for its moment, and until
-// then the student has no area of their own for it. When the feature
-// enters, the way in is one entry of the menu
-// (`lib/navigation/estudiante.ts`) and, if it is wanted, the link of the
-// home that used to be here.
-//
-// The route stays reachable: the screen answers, it filters by subject and
-// it keeps the marks of reading.
-// =============================================================================
+// The screen works: the content the teachers post on their course subjects, the marks of
+// reading and the filter of one subject. It is not in the student's menu and nothing links
+// to it: the feature waits for its moment, and the way in is `lib/navigation/estudiante.ts`.
 
 import { createFileRoute, Link, useRouteContext, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
 import { CheckCircle2, Circle, ExternalLink, FileText, Link2, Video, X } from "lucide-react";
+import { useState } from "react";
 
-import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
 import {
   useMarkContentCompleted,
   useMyContent,
@@ -183,8 +170,8 @@ function Materiales() {
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-2">
-                      {/* El material se consulta en la plataforma: no se
-                          descarga. Solo el enlace externo se abre. */}
+                      {/* The material is consulted on the platform: it is not
+                          downloaded. Only the external link opens. */}
                       {item.external_url ? (
                         <a
                           href={item.external_url}

@@ -1,12 +1,7 @@
-// =============================================================================
 // The pieces of a file: the zone where the file is chosen and the row
 // that shows the one that was chosen.
-// -----------------------------------------------------------------------------
-// The zone is the same in every module that accepts a file: a dashed
-// frame, the icon of the upload, the name of the file and the promise of
-// what the server accepts. The row that follows is the file itself: its
-// type in a square of its own, its name and how heavy it is.
-// =============================================================================
+// The zone is the same in every module that takes a file: dashed frame, upload icon, file
+// name and what the server accepts. The row is the chosen file: its type, name and weight.
 
 import { Upload } from "lucide-react";
 import { useRef } from "react";
@@ -15,10 +10,7 @@ import { fileSizeLabel } from "@/features/teacher/activities/file-format";
 import { cn } from "@/lib/utils";
 
 /**
- * The zone where the file is chosen.
- *
- * It is a button, not a drop target that only works with the mouse:
- * the keyboard reaches it and the file picker opens with the same key.
+ * The zone where the file is chosen: a button, not a mouse-only drop target, so the keyboard works.
  */
 export function FileDrop({
   fileName,

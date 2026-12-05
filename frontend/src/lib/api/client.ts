@@ -1,18 +1,7 @@
-// =============================================================================
 // The API client.
-// -----------------------------------------------------------------------------
-// Every call to the backend goes through here.
-//
-// The access token lives in an httpOnly cookie, so the page's
-// JavaScript never sees it: the client sends `credentials: "include"`
-// and the browser attaches the cookie. The server functions read the
-// cookie from the incoming request and forward it as an
-// `Authorization: Bearer` header.
-//
-// When the access token expires the API answers 401. The client
-// refreshes it once and retries the request, so a fifteen-minute
-// session does not interrupt the user.
-// =============================================================================
+// Every call to the backend goes through here. The access token lives in an httpOnly cookie,
+// so the client sends `credentials: "include"` and the server functions forward it as an
+// `Authorization: Bearer` header. A 401 is refreshed once and the request retried.
 
 const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8010").replace(/\/$/, "");
 
@@ -47,12 +36,8 @@ type RequestOptions = {
 /** A single-flight refresh, so concurrent 401s trigger one refresh. */
 let refreshInFlight: Promise<boolean> | null = null;
 
-/**
- * Exchange the refresh cookie for a new access token.
- *
- * The refresh token lives in an httpOnly cookie too, so the browser
- * sends it automatically. The response sets a fresh cookie.
- */
+/** Exchange the refresh cookie for a new access token. The refresh token is httpOnly too, so
+ *  the browser sends it automatically and the response sets a fresh cookie. */
 async function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
@@ -131,12 +116,8 @@ async function readError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message, code, body);
 }
 
-/**
- * Call the API.
- *
- * On a 401 the session is refreshed once and the request retried. A
- * second 401 is returned to the caller: the session is really over.
- */
+/** Call the API. On a 401 the session is refreshed once and the request retried; a second 401
+ *  is returned to the caller: the session is really over. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, query, _retried } = options;
 
@@ -194,13 +175,8 @@ export const api = {
 /** The base URL of the API, for the places that need it directly. */
 export const apiBaseUrl = API_URL;
 
-/**
- * Call the API from the server.
- *
- * The server functions run on the server, where the browser's cookie
- * is not available: the caller passes the access token it read from
- * the incoming request.
- */
+/** Call the API from the server, where the browser's cookie is not available: the caller
+ *  passes the access token it read from the incoming request. */
 export async function apiRequestAs<T>(
   path: string,
   accessToken: string,

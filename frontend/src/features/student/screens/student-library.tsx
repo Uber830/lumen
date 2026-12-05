@@ -1,9 +1,5 @@
-// =============================================================================
 // The library of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it.
 
 import { PageHeader } from "@/components/ui-kit";
 import { LibraryGrid } from "@/features/resources/library-grid";

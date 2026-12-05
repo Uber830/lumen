@@ -1,8 +1,9 @@
+import { Download } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Download } from "lucide-react";
-import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
+
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
 import { ICFES_AREAS, ICFES_GRADOS, resultadosPorCurso } from "@/lib/icfes-data";
 import { exportElementToPdf } from "@/lib/pdf-export";
 import { cn } from "@/lib/utils";

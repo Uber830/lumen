@@ -1,15 +1,7 @@
-// =============================================================================
 // The shelf of the library, for the roles that read it.
-// -----------------------------------------------------------------------------
-// The teacher and the student read the library: they do not publish, they do
-// not decide who sees what and they do not choose the school. The shelf is
-// the same one the administrator uses — the same card, the same cover, the
-// same eye — because a resource has to look the same to the team that
-// publishes it and to the one that reads it.
-//
-// The audience of the piece is the gate and it lives in the server: the
-// browser asks for a page and shows what comes back.
-// =============================================================================
+// The teacher and the student read the library without publishing or deciding
+// who sees what, and they get the same shelf the administrator uses. The
+// audience is the gate and lives in the server: the browser shows what comes back.
 
 import { Eye, Search } from "lucide-react";
 import { useState } from "react";
@@ -24,12 +16,13 @@ import {
   SelectField,
   Toolbar,
 } from "@/components/ui-kit";
-import { audienceLabel, coverOf, ResourceCard } from "@/features/resources/resource-card";
 import { LibraryPreview } from "@/features/resources/library-preview";
+import { ResourceCard } from "@/features/resources/resource-card";
+import { audienceLabel, coverOf } from "@/features/resources/resource-meta";
 import { LIBRARY_PAGE_SIZE, useLibrary, type LibraryItem } from "@/lib/library/library";
 
 /** The size of a piece, in the units a person reads. */
-export function formatLibrarySize(bytes: number | null): string {
+function formatLibrarySize(bytes: number | null): string {
   if (bytes === null) return "—";
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];
@@ -44,7 +37,7 @@ export function formatLibrarySize(bytes: number | null): string {
 }
 
 /** The line under the name of a piece: area, courses and size. */
-export function libraryMetaOf(item: LibraryItem): string {
+function libraryMetaOf(item: LibraryItem): string {
   const courses =
     item.courses.length > 0
       ? item.courses.map((course) => course.name).join(" · ")

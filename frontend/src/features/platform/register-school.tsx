@@ -13,16 +13,7 @@ import { useRegisterSchool } from "@/lib/platform/hooks";
 import type { RegisteredSchool } from "@/lib/platform/types";
 
 /**
- * The registration of a school.
- *
- * The platform team says who is in the network: the name of the
- * institution, its city and the administrator who will run it. The
- * grades, the students and the teachers are reported by the school
- * itself, from its own panel. The subscription is not chosen here:
- * the school starts with the default plan.
- *
- * The administrator's account is born without a password: the answer
- * carries the activation link that is shared with the school.
+ * The registration of a school: default plan; the answer carries the activation link of the admin.
  */
 export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () => void }) {
   const register = useRegisterSchool();

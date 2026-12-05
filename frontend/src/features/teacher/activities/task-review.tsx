@@ -1,22 +1,11 @@
-// =============================================================================
 // The review of a task.
-// -----------------------------------------------------------------------------
-// The teacher reads the delivery of each student: what they wrote, the
-// file they sent, and the grade it carries or does not carry yet.
-//
-// The consignas and the criteria of the task are at the top, folded:
-// the teacher needs them to grade, but not before. Under the sheet, the
-// material the teacher attached to the task, because that is the paper
-// the student worked from.
-//
-// The foot of the sheet is where the work becomes a grade: "Calificar
-// a {estudiante}" opens the note and the comment, and saves them.
-// =============================================================================
+// The delivery of each student: what they wrote, the file they sent and the grade it carries.
+// The consignas and the criteria are folded at the top and the material of the task is under
+// the sheet. The foot grades: it opens the note and the comment and saves them.
 
 import { AlertTriangle, Check, FileText, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Button, Callout, Chip } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -25,8 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { TextArea, TextInput } from "@/features/teacher/activities/form-fields";
+import { Button, Callout, Chip } from "@/components/ui-kit";
 import { FileAttachment } from "@/features/files/file-attachment";
+import { TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { ReviewSheet } from "@/features/teacher/activities/review-sheet";
 import { REVIEW_STATE_LABEL } from "@/features/teacher/activities/review-state";
 import { useCourseRoster } from "@/features/teacher/use-course-roster";
@@ -268,7 +258,7 @@ export function TaskReview({
               </div>
             ) : null}
 
-            {/* El material que el docente le dio al curso. */}
+            {/* The material the teacher gave to the course. */}
             {attachmentPath ? (
               <div className="rounded-idx border border-border bg-muted/30 p-3">
                 <p className="mb-2 flex items-center gap-2 text-[12.2px] font-medium text-foreground/80">
@@ -287,7 +277,7 @@ export function TaskReview({
         ) : null}
       </ReviewSheet>
 
-      {/* La nota: el número y el comentario del docente. */}
+      {/* The note: the number and the comment of the teacher. */}
       <Dialog open={grading} onOpenChange={setGrading}>
         <DialogContent>
           <DialogHeader>

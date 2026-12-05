@@ -1,9 +1,6 @@
-// =============================================================================
 // The menu of the administrator of a school.
-// -----------------------------------------------------------------------------
-// The groups say what the section is about: the operation of the day, the
-// academic structure, the configuration of the school and the support.
-// =============================================================================
+// The groups say what the section is about: the operation of the day, the academic structure,
+// the configuration of the school and the support.
 
 import {
   BookOpen,

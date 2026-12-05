@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { StatusPill } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import {
   useCatalogOptions,
   useChangeMaterialStatus,
@@ -21,15 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * The upload assistant, in three steps.
- *
- *   1. the origin: a file from this machine or a link to a resource
- *      that is already published somewhere else;
- *   2. the metadata and the schools that will have access;
- *   3. the review, where the material is published.
- *
- * The closed catalogs (types, areas, grades) come from the API: the
- * assistant never offers a value the backend would refuse.
+ * The upload assistant, in three steps. Closed catalogs (types, areas, grades) come from the API.
  */
 const STEPS = ["Origen del archivo", "Metadatos y acceso", "Revisión y publicación"];
 

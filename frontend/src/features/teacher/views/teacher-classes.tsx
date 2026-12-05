@@ -1,14 +1,7 @@
-// =============================================================================
 // The classes of the teacher.
-// -----------------------------------------------------------------------------
-// The module is being built: the list of the classes is ready, but it
-// waits for the launch to be shown, the same way the ICFES module of
-// the platform waits.
-//
-// When it opens, it says what a class is: a course subject, with the
-// students enrolled in it, the material published for it, the work
-// waiting for a note and how the group is doing in the period.
-// =============================================================================
+// The list is ready but waits for the launch to be shown, like the ICFES module of the
+// platform. When it opens, a class is a course subject with its students, its material, the
+// work waiting for a note and how the group is doing in the period.
 
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { BookOpen, ChevronRight, ClipboardList, GraduationCap, Info } from "lucide-react";
@@ -28,19 +21,15 @@ import {
   tableHeadClass,
 } from "@/components/ui-kit";
 import { useAcademicPeriods } from "@/features/academics/hooks";
-import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { useGroupGrades } from "@/features/teacher/use-group-grades";
 import { useCourseSubjectContentCounts } from "@/features/teacher/use-course-content";
-import { usePaginated } from "@/lib/use-paginated";
 import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
+import { useGroupGrades } from "@/features/teacher/use-group-grades";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { useTasks } from "@/lib/storage/hooks";
+import { usePaginated } from "@/lib/use-paginated";
 import { cn } from "@/lib/utils";
 
-/**
- * The list of the classes is ready, but the module is not published
- * yet: it waits for the launch, the same way the ICFES module of the
- * platform does.
- */
+/** The list of classes is ready but waits for the launch, like the ICFES module of the platform. */
 const CLASES_VISIBLES = false;
 
 /** The average of a course subject, as the table shows it. */
@@ -288,11 +277,7 @@ export function Clases() {
 }
 
 /**
- * The notice that replaces the list while the module is being tuned.
- *
- * It is the same one the platform shows for the ICFES simulators: the
- * module exists, it is being finished, and meanwhile the work is done
- * from the other views.
+ * The notice that replaces the list until the module is published, as the platform does for ICFES.
  */
 function ClasesProximamente() {
   return (

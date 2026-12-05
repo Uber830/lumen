@@ -13,8 +13,8 @@ import {
   UserSquare2,
   X,
 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LucideIcon } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -32,10 +32,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/lib/auth/browser";
-import { useEventStream } from "@/lib/events/event-stream";
-import { fileUrl } from "@/lib/storage/files";
 import type { SessionContext } from "@/lib/auth/functions";
 import { useEntitlement } from "@/lib/billing/hooks";
+import { useEventStream } from "@/lib/events/event-stream";
 import { NAV, ROLE_LABEL, ROLE_NOTE, isCurrentPath, type AppShellRole } from "@/lib/navigation";
 import type { NavItem } from "@/lib/navigation";
 import { usePlatformMetrics } from "@/lib/platform/hooks";
@@ -44,27 +43,16 @@ import { useSchoolOverview } from "@/lib/school/overview";
 import { useOpenSupportCaseCount } from "@/lib/school/support";
 import { applyPrimaryColor, primaryColorStyle } from "@/lib/school/theme";
 import { useCollapsedSidebar } from "@/lib/sidebar";
+import { fileUrl } from "@/lib/storage/files";
 import { getStoredTheme, setTheme, subscribeTheme, type ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-
-export type { AppShellRole } from "@/lib/navigation";
 
 type SchoolPlan = "Basico" | "Estandar" | "Premium" | "Sin plan";
 
 /** Where a counter of the rail comes from. */
 type BadgeCounts = Partial<Record<NonNullable<NavItem["badgeSource"]>, number | null>>;
 
-/*
- * The rail has three shapes, decided by the width of the screen:
- *
- *   from 1180 px   the labels are shown
- *   900 to 1180    the rail is a strip of icons
- *   below 900      the rail is a drawer, opened from the top bar
- *
- * On top of that, the person can collapse the rail from the top bar:
- * then it stays a strip of icons on any screen, and the choice is
- * remembered in the browser (see `lib/sidebar.ts`).
- */
+/** Rail: labels 1180+, icons 900-1180, drawer <900; collapsed = icons always (lib/sidebar.ts). */
 function iconOnly(collapsed: boolean): string {
   return collapsed ? "hidden" : "max-[1179px]:hidden";
 }
@@ -133,14 +121,7 @@ function Brand({
   );
 }
 
-/**
- * The rail of each role.
- *
- * The groups say what the section is about: the operation of the day,
- * the academic structure, the configuration of the school and the
- * support. "Mi perfil" is not here: it lives in the menu of the user,
- * at the top right.
- */
+/** The rail of each role, grouped by theme; "Mi perfil" is not here, it lives in the user menu. */
 function NavGroups({
   role,
   icfesEnabled,
@@ -613,18 +594,4 @@ export function AppShell({
       </div>
     </div>
   );
-}
-
-export function deriveRole(session: SessionContext): AppShellRole | null {
-  if (session.platformRole === "platform_admin") return "super";
-  const primary = session.memberships.find((m) => m.is_primary) ?? session.memberships[0];
-  if (!primary) return null;
-  switch (primary.role) {
-    case "school_admin":
-      return "admin";
-    case "teacher":
-      return "docente";
-    case "student":
-      return "estudiante";
-  }
 }

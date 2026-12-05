@@ -1,10 +1,7 @@
-// =============================================================================
 // The student's submissions.
-// -----------------------------------------------------------------------------
-// A student has one submission per task. The first save creates it and
-// the next ones update it: the API refuses a second submission for the
-// same task, so the UI has to know whether the student already sent one.
-// =============================================================================
+// A student has one submission per task: the first save creates it and the next
+// ones update it. The API refuses a second submission for the same task, so the
+// UI has to know whether the student already sent one.
 
 import {
   useMutation,
@@ -17,15 +14,12 @@ import {
 import { api } from "@/lib/api/client";
 import type { TaskSubmission } from "@/lib/storage/types";
 
-export const submissionKeys = {
+const submissionKeys = {
   mine: (schoolId: string) => ["task_submissions", "mine", schoolId] as const,
 };
 
-/**
- * The submissions of the signed-in student.
- *
- * The API already filters them: a student only ever reads their own.
- */
+/** The submissions of the signed-in student: the API already filters them, so a student only ever
+ *  reads their own. */
 export function useMySubmissions(schoolId: string | null): UseQueryResult<TaskSubmission[], Error> {
   return useQuery({
     queryKey: schoolId ? submissionKeys.mine(schoolId) : ["task_submissions", "mine", "none"],
@@ -34,12 +28,8 @@ export function useMySubmissions(schoolId: string | null): UseQueryResult<TaskSu
   });
 }
 
-/**
- * Create or update the student's submission of a task.
- *
- * `submissionId` decides which one it is: with it, the submission is
- * updated; without it, it is created.
- */
+/** Create or update the submission of a task: `submissionId` decides which one it is, updated with
+ *  it and created without it. */
 export function useSaveSubmission(schoolId: string): UseMutationResult<
   TaskSubmission,
   Error,
@@ -63,8 +53,8 @@ export function useSaveSubmission(schoolId: string): UseMutationResult<
         : api.post<TaskSubmission>("/v1/tasks/submissions", payload, { task_id: taskId });
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: submissionKeys.mine(schoolId) });
-      qc.invalidateQueries({ queryKey: ["tasks"] });
+      void qc.invalidateQueries({ queryKey: submissionKeys.mine(schoolId) });
+      void qc.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }

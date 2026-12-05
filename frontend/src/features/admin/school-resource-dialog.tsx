@@ -1,13 +1,6 @@
-// =============================================================================
 // The form that loads a resource of the school.
-// -----------------------------------------------------------------------------
-// A school has resources of its own: a manual of the school, a guide for
-// the teachers, a text for the students. The administrator picks the file,
-// writes what it is and says who it is for: that decision is the school's.
-//
-// The file goes up first and the piece is created with it, the same way
-// the platform does it.
-// =============================================================================
+// The administrator picks the file, writes what it is and says who it is for: that decision is
+// the school's. The file goes up first and the piece is created with it, as the platform does.
 
 import { Check, FileUp, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -21,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import {
   formatFileSize,
   useCreateSchoolMaterial,

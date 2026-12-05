@@ -1,16 +1,12 @@
-// =============================================================================
 // The types of the editorial catalog, as the API answers them.
-// -----------------------------------------------------------------------------
-// They mirror `backend/app/platform/catalog_schemas.py`. The closed
-// catalogs (types, areas, grades) are never hardcoded in the frontend:
-// they come from `GET /v1/platform/catalog-options`.
-// =============================================================================
+// They mirror `backend/app/platform/catalog_schemas.py`. The closed catalogs (types, areas,
+// grades) are never hardcoded here: they come from `GET /v1/platform/catalog-options`.
 
 export type MaterialStatus = "draft" | "review" | "published" | "archived";
 
-export type MaterialOrigin = "upload" | "link";
+type MaterialOrigin = "upload" | "link";
 
-export interface SchoolRef {
+interface SchoolRef {
   id: string;
   name: string;
 }
@@ -32,7 +28,7 @@ export interface MaterialSummary {
   schools_extra: number;
 }
 
-export interface MaterialFile {
+interface MaterialFile {
   id: string;
   file_name: string;
   mime_type: string;
@@ -42,14 +38,14 @@ export interface MaterialFile {
   created_at: string;
 }
 
-export interface MaterialSchool {
+interface MaterialSchool {
   id: string;
   name: string;
   short_code: string;
   students: number;
 }
 
-export interface HistoryEntry {
+interface HistoryEntry {
   id: string;
   action: string;
   detail: Record<string, unknown>;
@@ -92,7 +88,7 @@ export interface Page<T> {
   per_page: number;
 }
 
-export interface SchoolCoverage {
+interface SchoolCoverage {
   school_id: string;
   name: string;
   short_code: string;
@@ -126,7 +122,7 @@ export interface SchoolSummary {
 }
 
 /** One material of the catalog, as the sheet of a school shows it. */
-export interface SchoolCatalogItem {
+interface SchoolCatalogItem {
   id: string;
   code: string;
   title: string;
@@ -225,12 +221,8 @@ export const MATERIAL_STATUS_TONE: Record<
   archived: "danger",
 };
 
-/**
- * What each state means for the school that gets the piece.
- *
- * The state names say where the piece is; these lines say what the
- * school can expect from it.
- */
+/** What each state means for the school that gets the piece: the names say where the piece
+ *  is, these lines say what the school can expect from it. */
 export const MATERIAL_STATUS_HINT: Record<MaterialStatus, string> = {
   draft: "Se puede seguir completando",
   review: "Pendiente de visto bueno",
@@ -238,12 +230,9 @@ export const MATERIAL_STATUS_HINT: Record<MaterialStatus, string> = {
   archived: "Retirado del catálogo",
 };
 
-// =============================================================================
 // The support desk
-// -----------------------------------------------------------------------------
-// The levels, the states and the channels come from the API
-// (`GET /v1/platform/case-options`): the frontend never hardcodes them.
-// =============================================================================
+// The levels, the states and the channels come from the API (`GET /v1/platform/case-options`):
+// the frontend never hardcodes them.
 
 export type CaseLevel = "info" | "aviso" | "urgente";
 
@@ -259,7 +248,7 @@ export type CaseChannel =
 
 export type CaseCategory = "problema_tecnico" | "solicitud_material" | "duda_acceso" | "otro";
 
-export interface CaseMessage {
+interface CaseMessage {
   id: string;
   author_id: string | null;
   author_name: string;
@@ -272,7 +261,7 @@ export interface CaseMessage {
 }
 
 /** One movement of the platform, shown inside a case. */
-export interface CaseAuditEvent {
+interface CaseAuditEvent {
   id: string;
   event_type: string;
   level: string;
@@ -355,13 +344,9 @@ export const CASE_CATEGORY_LABEL: Record<CaseCategory, string> = {
   otro: "Otro",
 };
 
-/**
- * The movements of the platform, as the panel reads them.
- *
- * The backend writes the type of the event; the label is the one the
- * platform team reads.
- */
-export const AUDIT_EVENT_LABEL: Record<string, string> = {
+/** The movements of the platform, as the panel reads them. The backend writes the type of
+ *  the event; the label is the one the platform team reads. */
+const AUDIT_EVENT_LABEL: Record<string, string> = {
   "material.created": "Material creado en el catálogo",
   "material.updated": "Metadatos del material editados",
   "material.deleted": "Material eliminado del catálogo",

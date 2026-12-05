@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { requireSession } from "@/lib/auth/guards";
-import { AppShell, deriveRole } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import type { SessionContext } from "@/lib/auth/functions";
+import { requireSession } from "@/lib/auth/guards";
+import { deriveRole } from "@/lib/navigation/derive-role";
 
 export const Route = createFileRoute("/perfil")({
   beforeLoad: async () => {

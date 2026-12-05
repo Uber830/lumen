@@ -27,9 +27,9 @@ import {
   StatCard,
 } from "@/components/ui-kit";
 import { useAcademicPeriods } from "@/features/academics/hooks";
-import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { useGroupGrades } from "@/features/teacher/use-group-grades";
 import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
+import { useGroupGrades } from "@/features/teacher/use-group-grades";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { useLibrary } from "@/lib/library/library";
 import { useTasks } from "@/lib/storage/hooks";
 
@@ -102,11 +102,9 @@ export function TeacherHome() {
     session.profile?.full_name ?? null,
   );
 
-  // What is waiting for a grade: the tasks and the evaluations of the
-  // teacher, with the number of deliveries that still have no note.
-  //
-  // The block shows only the first few: it is a doorway, not the list.
-  // The whole list lives in Tareas and in Evaluaciones.
+  // What is waiting for a grade: the tasks and the evaluations of the teacher, with the
+  // number of deliveries that still have no note. Only the first few show: the whole list
+  // lives in Tareas and in Evaluaciones.
   const waiting = [
     ...tasksToGrade.map((task) => ({
       key: task.id,

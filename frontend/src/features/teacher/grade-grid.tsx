@@ -1,34 +1,22 @@
-// =============================================================================
 // The grade grid of a course subject.
-// -----------------------------------------------------------------------------
-// One row per enrolled student and three things about their work:
-//
-//   - **Actividades**: how many of the tasks and evaluations of the
-//     subject already carry a note, and how many are still waiting;
-//   - **Promedio**: the average of what has been graded, on the
-//     Colombian scale (0 to 5), so it can be compared with the note of
-//     the period;
-//   - **Nota del periodo**: the note the teacher records, the one that
-//     is finally published. It saves when the field is left.
-//
-// The grid is the summary of the work of the course: the sheets of the
-// tasks and the evaluations are where the work is read and graded.
-// =============================================================================
+// One row per enrolled student: how many activities are graded and how many wait, the average
+// of what is graded on the Colombian scale (0 to 5), and the note of the period, which saves
+// when the field is left. The sheets of the activities are where the work is read and graded.
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button, EmptyHint, Pagination, tableHeadClass } from "@/components/ui-kit";
-import { useCourseRoster } from "@/features/teacher/use-course-roster";
-import { usePaginated } from "@/lib/use-paginated";
-import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { StudentGrades } from "@/features/teacher/student-grades";
+import { useCourseRoster } from "@/features/teacher/use-course-roster";
+import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { api } from "@/lib/api/client";
 import type { EvaluationAttempt } from "@/lib/api/types";
 import { useGrades, useRecordGrade } from "@/lib/grades/hooks";
 import { useTasks } from "@/lib/storage/hooks";
 import type { TaskSubmission } from "@/lib/storage/types";
+import { usePaginated } from "@/lib/use-paginated";
 import { cn } from "@/lib/utils";
 
 /** The grade of one student on one activity. */

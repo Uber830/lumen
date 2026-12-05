@@ -1,21 +1,7 @@
-// =============================================================================
 // The row of a file that is already in the store.
-// -----------------------------------------------------------------------------
-// A file of the app lives in the server: the browser asks the API for
-// it and the API decides who may read it. This piece is the row that
-// shows the file and the three things a person does with it:
-//
-//   - **Leer**: the text of a .txt, a .md or a .csv is read inside the
-//     app, in a dialog, without leaving the page;
-//   - **Abrir**: the file opens in a new tab, where the browser draws
-//     a PDF or an image;
-//   - **Descargar**: the file comes down to the computer, with its own
-//     name.
-//
-// It is used by the teacher (the material of a task, the delivery of a
-// student) and by the student (what they delivered), so it lives
-// outside the two folders.
-// =============================================================================
+// The row of a stored file the API serves and decides who may read. Its three
+// actions: **Leer** reads a .txt, .md or .csv in a dialog, **Abrir** opens it in
+// a new tab, **Descargar** brings it down. Shared by teacher and student.
 
 import { Download, Eye, FileText, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -49,12 +35,8 @@ function nameOf(path: string, fallback: string | null | undefined): string {
   return dash > 0 ? file.slice(dash + 1) : file;
 }
 
-/**
- * The type of the file, for the square that names it.
- *
- * The extension of the name says it better than the mime type: a text
- * file is "TXT" and not "text/plain".
- */
+/** The type of the file, for the square that names it: the extension of the name says it better
+ *  than the mime type ("TXT", not "text/plain"). */
 function typeOf(path: string, fallback: string | null | undefined): string {
   const file = path.split("/").pop() ?? path;
   const extension = file.includes(".") ? (file.split(".").pop() ?? "") : "";

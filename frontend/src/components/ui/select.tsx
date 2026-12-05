@@ -1,21 +1,13 @@
-// =============================================================================
 // The list that the reader opens to choose from.
-// -----------------------------------------------------------------------------
-// It is a real list inside the panel, not the one of the system: the
-// options are drawn with the colours of El Índice (the hairline border,
-// the square corners and the ink) and the one that is chosen carries a
-// check in the colour of the school.
-//
-// The control keeps the behaviour of a native list (the keyboard writes
-// the first letter, the arrows move through the options and the escape
-// closes it) and it is announced to the reader as a combobox.
-// =============================================================================
+// A list drawn with the colours of El Índice instead of the one of the system, announced as a
+// combobox. It keeps the behaviour of a native list: typeahead, arrows to move, Escape to
+// close.
 
 "use client";
 
-import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -147,19 +139,12 @@ const SelectSeparator = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
 >(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+  <SelectPrimitive.Separator
+    ref={ref}
+    className={cn("-mx-1 my-1 h-px bg-border", className)}
+    {...props}
+  />
 ));
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
 
-export {
-  Select,
-  SelectGroup,
-  SelectValue,
-  SelectTrigger,
-  SelectContent,
-  SelectLabel,
-  SelectItem,
-  SelectSeparator,
-  SelectScrollUpButton,
-  SelectScrollDownButton,
-};
+export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem };

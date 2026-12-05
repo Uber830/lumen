@@ -2,6 +2,17 @@ import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { ClipboardList, GraduationCap, Link2, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
+import { MemberAvatar } from "@/components/member-avatar";
+import { Select } from "@/components/select-field";
 import {
   Button,
   PanelTable,
@@ -15,29 +26,19 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { ConfirmDialog, useDeleteConfirmation } from "@/components/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/dialog";
-import { MemberAvatar } from "@/components/member-avatar";
-import { Select } from "@/components/select-field";
-import {
-  AssignmentSubjectChips,
-  type AssignmentChipItem,
-} from "@/features/admin/assignment-subject-chips";
+import { useDeleteConfirmation } from "@/components/use-delete-confirmation";
 import {
   useCourseSubjects,
   useCreateTeacherAssignment,
   useDeleteTeacherAssignment,
   useSchoolMembers,
 } from "@/features/academics/hooks";
-import { useSchoolAssignments, type SchoolAssignment } from "@/lib/school/cycles";
+import {
+  AssignmentSubjectChips,
+  type AssignmentChipItem,
+} from "@/features/admin/assignment-subject-chips";
 import { useSchoolCourseOptions } from "@/lib/school/community";
+import { useSchoolAssignments, type SchoolAssignment } from "@/lib/school/cycles";
 
 export const Route = createFileRoute("/admin/asignaciones")({
   head: () => ({

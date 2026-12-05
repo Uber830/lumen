@@ -1,9 +1,6 @@
-// =============================================================================
 // The closing call to action.
-// -----------------------------------------------------------------------------
-// The last thing the reader sees: the message on the left, the spec of
-// the meeting on the right.
-// =============================================================================
+// The last thing the reader sees: the message on the left, the spec of the
+// meeting on the right.
 
 import type { SiteCta } from "../types";
 import { CONTAINER, SectionKicker, SiteButton, SpecPanel } from "./ui";

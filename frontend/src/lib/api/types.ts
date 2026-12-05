@@ -1,22 +1,7 @@
-// =============================================================================
 // Cross-cutting API types: auth and shared enums.
-// -----------------------------------------------------------------------------
-// These mirror what the backend returns and are not owned by any single
-// feature module: the auth session shapes (used across the app) and the
-// enums several modules share.
-//
-// Entity types live with their module now — import them from there:
-//   - academics  -> "@/features/academics/types"
-//   - content/tasks/chat -> "@/lib/storage/types"
-//   - grades     -> "@/lib/grades/types"
-//   - icfes      -> "@/lib/icfes/types"
-//   - billing    -> "@/lib/billing/types"
-//   - school     -> "@/lib/school/types"
-//   - users      -> "@/lib/users/types"
-//
-// When a response changes, the backend's OpenAPI document changes with
-// it. `/openapi.json` is the reference.
-// =============================================================================
+// Auth session shapes and the enums several modules share; they mirror what the backend returns.
+// Entity types live with their module (`@/lib/*/types`, `@/features/academics/types`);
+// `/openapi.json` is the reference when a response changes.
 
 // --- Shared enums ----------------------------------------------------------
 // Used by more than one module, so they live here rather than in any
@@ -26,20 +11,19 @@ import type { SchoolBranding } from "@/lib/school/types";
 
 export type SchoolRole = "school_admin" | "teacher" | "student";
 /** The rank of a school administrator: principal or secundario. */
-export type SchoolAdminRole = "principal" | "secundario";
-export type SchoolStatus = "active" | "trial" | "suspended";
+type SchoolAdminRole = "principal" | "secundario";
 export type AcademicPeriodModality = "bimestre" | "trimestre" | "semestre" | "anual";
 export type EnrollmentStatus = "active" | "withdrawn" | "completed";
 export type ContentKind = "document" | "video" | "link" | "text";
 export type TaskSubmissionStatus = "draft" | "submitted" | "graded" | "returned";
 export type EvaluationKind = "multiple_choice" | "multiple" | "true_false" | "open";
-export type EvaluationAttemptStatus = "in_progress" | "submitted" | "graded" | "expired";
+type EvaluationAttemptStatus = "in_progress" | "submitted" | "graded" | "expired";
 
 // --- Auth ------------------------------------------------------------------
 // The session/token shapes the auth flow and the SSR session loader use
 // across the whole app.
 
-export type TokenPair = {
+type TokenPair = {
   access_token: string;
   refresh_token: string;
   token_type: string;
@@ -47,7 +31,7 @@ export type TokenPair = {
   expires_in: number;
 };
 
-export type MembershipInfo = {
+type MembershipInfo = {
   id: string;
   school_id: string;
   role: SchoolRole;
@@ -57,7 +41,7 @@ export type MembershipInfo = {
   joined_at: string;
 };
 
-export type ProfileInfo = {
+type ProfileInfo = {
   id: string;
   full_name: string;
   given_name: string | null;
@@ -77,11 +61,8 @@ export type SessionInfo = {
   // the app paints itself with the school's colour and logo on the
   // first frame.
   school: SchoolBranding | null;
-  /**
-   * The permissions of the caller in its school. The frontend does not
-   * decide what the rank may do: it receives the list and shows or
-   * disables from it.
-   */
+  /** The permissions of the caller in its school. The frontend does not decide what the rank
+   *  may do: it receives the list and shows or disables from it. */
   permissions: string[];
   /** The academic period the school is in, shown in the top bar. */
   current_period: string | null;
@@ -174,32 +155,6 @@ export type EvaluationAnswer = {
   updated_at: string;
 };
 
-// --- ICFES -----------------------------------------------------------------
-
-export type IcfesQuestion = {
-  id: string;
-  school_id: string;
-  area: string;
-  grado: string;
-  difficulty: string;
-  competencia: string | null;
-  prompt: string;
-  reading: string | null;
-  options: string[];
-  points: string;
-  created_at: string;
-  updated_at: string;
-};
-
-export type IcfesAnswerKey = {
-  id: string;
-  school_id: string;
-  question_id: string;
-  correct_index: number;
-  created_at: string;
-  updated_at: string;
-};
-
 export type IcfesSimulation = {
   id: string;
   school_id: string;
@@ -216,19 +171,6 @@ export type IcfesSimulation = {
   created_at: string;
   updated_at: string;
   question_count: number;
-};
-
-export type IcfesComparison = {
-  simulation_id: string;
-  title: string;
-  course_subject_id: string;
-  available_from: string | null;
-  available_until: string | null;
-  student_count: number;
-  avg_global: number;
-  avg_max: number;
-  avg_percent: number;
-  by_area: Array<{ area: string; correct: number; total: number; percent: number }>;
 };
 
 /** A question of an ICFES attempt, as the student receives it. */
@@ -249,7 +191,7 @@ export type IcfesAttemptStart = {
 };
 
 /** The score of one area of an ICFES attempt. */
-export type IcfesAreaScore = {
+type IcfesAreaScore = {
   area: string;
   correct: number;
   total: number;
@@ -280,32 +222,6 @@ export type ChatConversation = {
   updated_at: string;
 };
 
-export type ChatMember = {
-  id: string;
-  school_id: string;
-  conversation_id: string;
-  user_id: string;
-  joined_at: string;
-  last_read_at: string;
-  created_at: string;
-  updated_at: string;
-  full_name: string | null;
-  email: string | null;
-};
-
-export type ChatMessage = {
-  id: string;
-  school_id: string;
-  conversation_id: string;
-  sender_id: string;
-  body: string;
-  sent_at: string;
-  edited_at: string | null;
-  created_at: string;
-  updated_at: string;
-  sender_name: string | null;
-};
-
 // --- Notifications ---------------------------------------------------------
 
 export type NotificationKind =
@@ -334,7 +250,7 @@ export type UnreadCount = {
   unread: number;
 };
 
-export type NotificationPreference = {
+type NotificationPreference = {
   kind: NotificationKind;
   in_app: boolean;
   email: boolean;
@@ -342,39 +258,7 @@ export type NotificationPreference = {
 
 export type NotificationPreferences = {
   preferences: NotificationPreference[];
-};
-
-// --- Billing ---------------------------------------------------------------
-
-export type Plan = {
-  id: string;
-  code: string;
-  name: string;
-  description: string | null;
-  price_cents: number;
-  currency: string;
-  interval: string;
-  max_students: number | null;
-  max_teachers: number | null;
-  max_storage_gb: number | null;
-  includes_icfes: boolean;
-};
-
-// --- Dashboard -------------------------------------------------------------
-
-export type SchoolStats = {
-  schoolId: string;
-  schoolName: string;
-  schoolShortCode: string;
-  schoolStatus: "active" | "trial" | "suspended";
-  currentPeriod: { id: string; name: string; modality: string } | null;
-  students: number;
-  teachers: number;
-  courses: number;
-  pendingTasks: number;
-};
-
-// --- Student helpers --------------------------------------------------------
+}; // --- Student helpers --------------------------------------------------------
 
 /** A teacher of one of the student's own courses. */
 export type StudentTeacher = {

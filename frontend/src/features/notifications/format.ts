@@ -1,12 +1,7 @@
-// =============================================================================
 // The presentation of a notification.
-// -----------------------------------------------------------------------------
-// The wording comes from the backend: it knows who did what, and to
-// whom. What is left here is the icon that goes with each kind and the
-// "how long ago" label.
-//
+// The wording comes from the backend, which knows who did what and to whom;
+// what is left here is the icon of each kind and the "how long ago" label.
 // These are pure functions, so they can be tested without a browser.
-// =============================================================================
 
 import {
   BookOpen,
@@ -31,14 +26,8 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
   support_case_replied: LifeBuoy,
 };
 
-/**
- * What each kind of notification is about, in the words of the person
- * who receives it.
- *
- * The wording is per recipient: a teacher receives the submissions and
- * a student receives the assignments, so each kind is described from
- * the point of view of whoever gets it.
- */
+/** What each kind of notification is about, in the words of the person who receives it: a teacher
+ *  reads of submissions, a student of assignments. */
 export const NOTIFICATION_KINDS: {
   kind: NotificationKind;
   label: string;
@@ -81,22 +70,12 @@ export const NOTIFICATION_KINDS: {
   },
 ];
 
-/**
- * The roles the notification preferences know about.
- *
- * The platform admin is not a member of a school, but still has a
- * profile with preferences.
- */
+/** The roles the notification preferences know about: the platform admin is not a member of a
+ *  school but still has a profile with preferences. */
 export type NotificationRole = "platform_admin" | "school_admin" | "teacher" | "student";
 
-/**
- * The kinds each role actually receives.
- *
- * The backend decides who gets what: a student is told about the tasks
- * they are given, a teacher about the submissions they receive. An
- * administrator does not take part in either, so showing them those
- * switches would be noise.
- */
+/** The kinds each role actually receives, as the backend decides them: an administrator takes part
+ *  in neither, so those switches would be noise. */
 const KINDS_BY_ROLE: Record<NotificationRole, NotificationKind[]> = {
   platform_admin: ["chat_message", "support_case_opened", "support_case_replied"],
   school_admin: ["chat_message", "support_case_replied"],
@@ -110,12 +89,8 @@ export function notificationKindsForRole(role: NotificationRole) {
   return NOTIFICATION_KINDS.filter((entry) => allowed.has(entry.kind));
 }
 
-/**
- * The role the notification preferences belong to.
- *
- * The platform role wins when there is one; otherwise it is the primary
- * membership of the school.
- */
+/** The role the notification preferences belong to: the platform role wins when there is one,
+ *  otherwise the primary membership of the school. */
 export function notificationRoleFor(input: {
   platformRole: "platform_admin" | null;
   memberships: { role: SchoolRole; is_primary: boolean }[];
@@ -125,12 +100,8 @@ export function notificationRoleFor(input: {
   return primary?.role ?? "student";
 }
 
-/**
- * How long ago the notification arrived, in words.
- *
- * `Intl.RelativeTimeFormat` does the work, in the language of the
- * browser.
- */
+/** How long ago the notification arrived, in words: `Intl.RelativeTimeFormat` does the work, in the
+ *  language of the browser. */
 export function timeAgo(iso: string, now: number = Date.now()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";

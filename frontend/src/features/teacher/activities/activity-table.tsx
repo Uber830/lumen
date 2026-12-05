@@ -1,10 +1,6 @@
-// =============================================================================
 // The shared pieces of the tables of the teacher.
-// -----------------------------------------------------------------------------
-// The tasks and the evaluations are the same screen with another name:
-// a segmented toggle, a filter by course and a table. These pieces are
-// that screen, so they live here and both routes use them.
-// =============================================================================
+// Tasks and evaluations are one screen under two names: a segmented toggle, a course filter
+// and a table. Both routes use these pieces instead of building it twice.
 
 import type { ReactNode } from "react";
 
@@ -17,12 +13,7 @@ import {
 } from "@/components/ui-kit";
 import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
 
-/**
- * The toggle of the tabs of a table.
- *
- * The two tabs of the table of the teacher are the work that waits and the
- * work that is done, so the count of each one is on the button.
- */
+/** The toggle of the tabs: the work that waits and the work that is done, each with its count. */
 export function SegmentedTabs({
   tabs,
   value,
@@ -42,12 +33,7 @@ export function SegmentedTabs({
   );
 }
 
-/**
- * The table of the activities of a teacher.
- *
- * The head is the band of ink of the design system and the caption
- * describes the table for the screen reader.
- */
+/** The table of the activities of a teacher: band of ink head, caption for the screen reader. */
 export function ActivityTable({
   caption,
   columns,

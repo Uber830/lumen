@@ -1,12 +1,7 @@
-// =============================================================================
 // The menu of the teacher.
-// -----------------------------------------------------------------------------
-// The groups say what the section is about: the operation of the day and the
-// communication with the community of the school.
-//
-// The teacher reads the library of the platform, works on the classes of the
+// The groups say what the section is about: the operation of the day and the communication
+// with the community of the school. The teacher reads the library, works on the classes of the
 // period and grades what the students hand in.
-// =============================================================================
 
 import {
   BarChart3,

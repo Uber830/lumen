@@ -1,11 +1,7 @@
-// =============================================================================
 // The header of the public site.
-// -----------------------------------------------------------------------------
-// Sticky, with a blurred paper background. Below 860px the links
-// collapse into a menu that can be operated with the keyboard: the
-// button carries `aria-expanded`, Escape closes it and the focus
-// returns to the button.
-// =============================================================================
+// Sticky, with a blurred paper background. Below 860px the links collapse into
+// a menu operable with the keyboard: the button carries `aria-expanded`,
+// Escape closes it and the focus returns to the button.
 
 import { useEffect, useRef, useState } from "react";
 

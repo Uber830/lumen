@@ -1,25 +1,11 @@
-// =============================================================================
 // The home of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-//
-// The figures of the day are the ones the student can act on: how they
-// are doing, what they still owe and what they have to read. A task and
-// an evaluation are counted apart and the total says how many of each
-// there are, so neither one is mistaken for the other.
-//
-// The home is the place of the work that is owed. The material of the
-// subjects is not here: the card that showed it ("Continúa donde lo
-// dejaste") promised a reading that it did not do, and the material is
-// not a debt of the student. The screen of the material exists and works
-// (`/estudiante/materiales`), but the student does not get into it from
-// here while the feature waits for its moment.
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it.
+// It shows the figures the student can act on, counting tasks and evaluations
+// apart; the material is left out on purpose (not a debt, not linked from here).
 
 import { useRouteContext } from "@tanstack/react-router";
-import { useMemo } from "react";
 import { BookOpen, Clock, GraduationCap } from "lucide-react";
+import { useMemo } from "react";
 
 import {
   ButtonLink,

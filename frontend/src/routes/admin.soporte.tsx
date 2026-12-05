@@ -2,6 +2,9 @@ import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { Info, Inbox, Paperclip, Search, Send, X } from "lucide-react";
 import { useState } from "react";
 
+import { Dialog } from "@/components/dialog";
+import { MemberAvatar } from "@/components/member-avatar";
+import { Select } from "@/components/select-field";
 import {
   Button,
   PanelTable,
@@ -15,7 +18,6 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { MemberAvatar } from "@/components/member-avatar";
 import {
   Drawer,
   DrawerClose,
@@ -24,8 +26,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Dialog } from "@/components/dialog";
-import { Select } from "@/components/select-field";
 import { type PickedAttachment } from "@/features/admin/support-attachments";
 import { CaseMessageForm } from "@/features/support/case-message-form";
 import {

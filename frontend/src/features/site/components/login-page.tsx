@@ -1,23 +1,14 @@
-// =============================================================================
 // The login of the public site.
-// -----------------------------------------------------------------------------
-// Same direction visual as the landing: paper, hairline borders,
-// monospaced labels, rectangular buttons.
-//
-// The left column shows a miniature of the index. Its rows are
-// illustrative, not real customers: a public screen cannot publish the
-// list of client schools.
-//
-// The form knows six states —rest, sending, wrong credentials, locked
-// account, rate limit and network error— and every one of them is
-// readable without relying on the colour.
-// =============================================================================
+// Same visual direction as the landing. The miniature of the index in the left
+// column is illustrative: a public screen cannot publish the client schools.
+// The form has six states and each one reads without relying on the colour.
 
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { ApiError } from "@/lib/api/client";
-import { signIn } from "@/lib/auth/browser";
 import type { SessionInfo } from "@/lib/api/types";
+import { signIn } from "@/lib/auth/browser";
+
 import { isValidEmail } from "../destination";
 import { SiteThemeToggle } from "./site-theme-toggle";
 import { CheckMark, SiteLogo, SpecPanel } from "./ui";
@@ -330,12 +321,8 @@ export function LoginPage({
   );
 }
 
-/**
- * The state a failed sign-in leaves the form in.
- *
- * The message never says whether the email exists: a login that
- * answers "no such account" is an account enumerator.
- */
+/** The state a failed sign-in leaves the form in. The message never says whether the email exists:
+ *  that answer is an account enumerator. */
 function toFormState(error: unknown): FormState {
   const apiError = error instanceof ApiError ? error : findApiError(error);
 

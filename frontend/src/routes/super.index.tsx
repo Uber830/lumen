@@ -33,11 +33,7 @@ export const Route = createFileRoute("/super/")({
 const STATUS_ORDER: MaterialStatus[] = ["published", "review", "draft", "archived"];
 
 /**
- * How many schools fit in the coverage card.
- *
- * The card has a fixed height and no scroll bar: the schools that do
- * not fit are not drawn. The list of all of them, with the filters,
- * is one click away in "Ver todos".
+ * How many schools fit in the coverage card: fixed height, no scroll bar; the rest is not drawn.
  */
 const MAX_COVERAGE = 12;
 

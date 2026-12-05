@@ -1,6 +1,10 @@
 import { useRouteContext, createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import { ClipboardList, FileText, Link2, Plus, Trash2, Video, Users } from "lucide-react";
+import { useState } from "react";
+
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Select } from "@/components/select-field";
+import { StatusBadge } from "@/components/status-badge";
 import {
   Button,
   EmptyState,
@@ -12,24 +16,20 @@ import {
   tableHeadClass,
   tableCellClass,
 } from "@/components/ui-kit";
-import { Select } from "@/components/select-field";
-import { ConfirmDialog, useDeleteConfirmation } from "@/components/confirm-dialog";
-import { StatusBadge } from "@/components/status-badge";
+import { useDeleteConfirmation } from "@/components/use-delete-confirmation";
+import { useAcademicPeriods } from "@/features/academics/hooks";
+import { NewContentDialog } from "@/features/teacher/activities/new-content-dialog";
+import { GradeGrid } from "@/features/teacher/grade-grid";
+import type { MyCourseSubject } from "@/features/teacher/types";
+import { useCourseRoster } from "@/features/teacher/use-course-roster";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import {
   useContentItems,
   useDeleteContentItem,
   useTasks,
   useDeleteTask,
-  type ContentItem,
 } from "@/lib/storage/hooks";
-import { useAcademicPeriods } from "@/features/academics/hooks";
-import {
-  useMyCourseSubjects,
-  type MyCourseSubject,
-} from "@/features/teacher/use-my-course-subjects";
-import { NewContentDialog } from "@/features/teacher/activities/new-content-dialog";
-import { useCourseRoster } from "@/features/teacher/use-course-roster";
-import { GradeGrid } from "@/features/teacher/grade-grid";
+import type { ContentItem } from "@/lib/storage/types";
 import { usePaginated } from "@/lib/use-paginated";
 import { cn } from "@/lib/utils";
 
@@ -160,9 +160,7 @@ function Materia() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Contenido
-// ---------------------------------------------------------------------------
 
 function ContenidoTab({
   schoolId,
@@ -261,9 +259,7 @@ function ContenidoTab({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Tareas
-// ---------------------------------------------------------------------------
 
 function TareasTab({
   schoolId,
@@ -395,9 +391,7 @@ function TareasTab({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Estudiantes
-// ---------------------------------------------------------------------------
 
 function EstudiantesTab({
   schoolId,
@@ -465,9 +459,7 @@ function EstudiantesTab({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Calificaciones
-// ---------------------------------------------------------------------------
 
 function CalificacionesTab({
   schoolId,

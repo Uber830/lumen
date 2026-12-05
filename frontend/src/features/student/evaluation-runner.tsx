@@ -1,16 +1,8 @@
-// =============================================================================
 // The student's evaluation runner.
-// -----------------------------------------------------------------------------
-// The screen a student sees while they take an evaluation: one question
-// at a time, a clock, and the answers saved to the backend as they go.
-//
-// The scoring is not here: when the attempt is submitted, the backend
-// compares the answers with the answer keys and returns the score. The
-// browser only shows what the API tells it.
-// =============================================================================
+// One question at a time, a clock, and the answers saved to the backend as they
+// go. The scoring is not here: the backend compares the answers with the keys
+// and returns the score, and the browser only shows what the API tells it.
 
-import { MathText } from "@/features/math/math-text";
-import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,9 +11,11 @@ import {
   Loader2,
   Send,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader, SectionCard } from "@/components/ui-kit";
+import { MathText } from "@/features/math/math-text";
 import { formatCountdown, useCountdown } from "@/features/student/use-countdown";
 import {
   answerFromRow,
@@ -34,8 +28,8 @@ import {
   type EvaluationAnswerInput,
   type StudentEvaluation,
 } from "@/features/student/use-evaluations";
-import { cn } from "@/lib/utils";
 import type { EvaluationAttempt, EvaluationQuestion } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
 
 /** The name of each kind of question, as the student reads it. */
 const KIND_LABEL: Record<string, string> = {
@@ -150,11 +144,8 @@ export function EvaluationRunner({
     choose({ kind: "multiple_choice", index: optionIndex });
   }
 
-  /**
-   * A question with several correct answers: the student marks the
-   * options they think are right, and the answer is saved with the
-   * whole set every time one of them changes.
-   */
+  /** A question with several correct answers: the student marks the options they think are right,
+   *  and the whole set is saved every time one of them changes. */
   function chooseMultiple(optionIndex: number) {
     if (!question) return;
     const current = answers[question.id];

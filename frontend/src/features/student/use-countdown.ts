@@ -1,21 +1,12 @@
-// =============================================================================
 // The countdown of a timed attempt.
-// -----------------------------------------------------------------------------
-// The clock is anchored to the moment the attempt started, not to the
-// moment the screen mounted: a student who reloads the page does not
-// get the time back, and the backend closes the attempt anyway.
-// =============================================================================
+// The clock is anchored to the moment the attempt started, not to the moment the
+// screen mounted: a reload does not give the time back, and the backend closes
+// the attempt anyway.
 
 import { useEffect, useRef, useState } from "react";
 
-/**
- * The seconds left of a timed attempt, or null when the attempt has no
- * time limit.
- *
- * `onExpire` fires when the time runs out. It is kept in a ref so the
- * interval is not restarted every time the caller passes a new
- * function.
- */
+/** The seconds left of a timed attempt, or null without a time limit. `onExpire` fires when it runs
+ *  out; it is kept in a ref so the interval is not restarted. */
 export function useCountdown({
   startedAt,
   durationSeconds,

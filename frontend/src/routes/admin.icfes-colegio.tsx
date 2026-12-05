@@ -69,11 +69,7 @@ function statusLabel(status: string): string {
 }
 
 /**
- * The simulators of the school are not shown yet.
- *
- * The module is still being tuned, so the panel says so instead of
- * showing data that is not final. The list below is the one that will
- * come back when the flag is turned on.
+ * The simulators of the school are not shown yet: still being tuned; the flag brings them back.
  */
 const SIMULADORES_VISIBLES = false;
 

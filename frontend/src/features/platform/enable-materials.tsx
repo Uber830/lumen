@@ -12,13 +12,7 @@ import {
 import { Tag } from "@/components/ui-kit";
 import { useCatalog, useGrantMaterialSchools } from "@/lib/platform/hooks";
 
-/**
- * Enable material for several schools at once.
- *
- * The schools are the ones the platform team selected in the table;
- * here the material is picked. Nobody loses access: the schools that
- * already saw the piece keep seeing it.
- */
+/** Enable material for several schools at once: it only adds access, nobody loses a piece. */
 export function EnableMaterials({
   open,
   schoolIds,

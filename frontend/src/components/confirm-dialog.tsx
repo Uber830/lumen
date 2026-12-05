@@ -1,52 +1,12 @@
-// =============================================================================
 // The confirmation modal (shared).
-// -----------------------------------------------------------------------------
-// Every destructive action in the app asks for confirmation with this
-// component: the same panel, the same wording, the same buttons. The
-// browser's `window.confirm` is not used anywhere: it cannot be styled,
-// it is impossible to translate consistently and it blocks the whole
-// page.
-//
-// A self-contained overlay (the pattern used by the member dialog), so it
-// does not depend on a portal or on a dialog library.
-// =============================================================================
+// Every destructive action in the app confirms through this component: same panel, wording
+// and buttons. `window.confirm` is not used anywhere. Self-contained overlay, no portal or
+// dialog library.
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
-/** What is about to be deleted: the row and how to name it in the modal. */
-export type DeleteTarget = {
-  id: string;
-  /** The name of the row: "el curso 4to A". */
-  title: string;
-  /** What the user is about to lose. */
-  description?: string;
-  /** A different label for the destructive button, when it fits better. */
-  confirmLabel?: string;
-};
-
-/**
- * The state a list needs to ask "are you sure?" before deleting a row.
- *
- * The list keeps the target, the modal asks about it, and the row is
- * removed when the user confirms.
- *
- * The generic is for the lists that need to know what kind of row is
- * going away (a course, a subject, an offering): the extra fields
- * travel with the target.
- */
-export function useDeleteConfirmation<T extends DeleteTarget = DeleteTarget>() {
-  const [target, setTarget] = useState<T | null>(null);
-  return {
-    target,
-    /** Ask about a row. */
-    ask: (next: T) => setTarget(next),
-    /** Close the modal (cancel, or the deletion is done). */
-    close: () => setTarget(null),
-  };
-}
-
-export type ConfirmDialogProps = {
+type ConfirmDialogProps = {
   /** Whether the modal is on screen. */
   open: boolean;
   /** The question, in the language of the app: "Eliminar el curso 4to A?". */

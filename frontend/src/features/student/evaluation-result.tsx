@@ -1,21 +1,14 @@
-// =============================================================================
 // The result of an evaluation the student answered.
-// -----------------------------------------------------------------------------
-// The sheet of the evaluation as the student answered it: the question in
-// the format it was asked, the answer they gave, the truth, and why the
-// truth is the truth when the teacher wrote it.
-//
-// The truth waits for the teacher: while the evaluation is being reviewed
-// the sheet shows the questions and the answers, and says that the review
-// is still on its way.
-// =============================================================================
+// The sheet as the student answered it: question, answer, and the truth with its
+// explanation once the teacher reviewed it. Until then it shows only the
+// questions and the answers, and says the review is still on its way.
 
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { useState } from "react";
 
 import { Button, Callout, Chip, EmptyState } from "@/components/ui-kit";
-import { MathText } from "@/features/math/math-text";
 import { readAnswer, readExplanation, readKey } from "@/features/evaluations/answer-text";
+import { MathText } from "@/features/math/math-text";
 import type { AttemptReviewItem } from "@/features/student/use-evaluations";
 import { cn } from "@/lib/utils";
 
@@ -40,14 +33,8 @@ function maxScoreLabel(maxScore: string | number | null | undefined): string {
   return String(value);
 }
 
-/**
- * Whether the answer of the student is the truth.
- *
- * An open question has no truth to compare with: the teacher reads it and
- * gives the points, so there the sheet shows the points and not a verdict.
- * The same happens while the evaluation waits for the teacher: there is
- * no truth to compare with yet.
- */
+/** Whether the answer of the student is the truth: false for an open question (the teacher gives
+ *  the points) and while the attempt waits for the review. */
 function verdictOf(
   item: AttemptReviewItem,
   graded: boolean,

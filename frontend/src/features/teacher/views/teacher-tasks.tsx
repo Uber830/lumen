@@ -2,6 +2,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { ClipboardList, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { StatusBadge } from "@/components/status-badge";
 import {
   ActionButton,
   Button,
@@ -13,14 +14,13 @@ import {
   SearchField,
   Toolbar,
 } from "@/components/ui-kit";
-import { StatusBadge } from "@/components/status-badge";
 import { ActivityTable, SegmentedTabs } from "@/features/teacher/activities/activity-table";
 import { TaskReview } from "@/features/teacher/activities/task-review";
+import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { usePaginated } from "@/lib/use-paginated";
 import { useTaskSubmissionsSummary } from "@/features/teacher/use-task-submissions";
 import { useTasks } from "@/lib/storage/hooks";
-import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
+import { usePaginated } from "@/lib/use-paginated";
 
 /** The date of a due date, as the table shows it. */
 function formatDate(value: string | null): string {
@@ -56,7 +56,7 @@ export function Tareas() {
   const [tab, setTab] = useState("pending");
   const [course, setCourse] = useState("all");
   const [query, setQuery] = useState("");
-  // La tarea que se está leyendo, si hay alguna.
+  // The task being read, if any.
   const [reviewId, setReviewId] = useState<string | null>(null);
 
   // The course subject of a task, with the names the table shows.
@@ -112,13 +112,13 @@ export function Tareas() {
   // The list is cut in pages, the same way the lists of the admin are.
   const { visible: visibleRows, page, pageCount, total, pageSize, setPage } = usePaginated(visible);
 
-  // La tarea que se está leyendo.
+  // The task being read.
   const reviewed = useMemo(
     () => myTasks.find((item) => item.id === reviewId) ?? null,
     [myTasks, reviewId],
   );
 
-  // El curso de cada materia, para el roster de la hoja.
+  // The course of each subject, for the roster of the sheet.
   const courseIdOf = (courseSubjectId: string) =>
     myCourseSubjects.items.find((item) => item.id === courseSubjectId)?.course_id ?? "";
 

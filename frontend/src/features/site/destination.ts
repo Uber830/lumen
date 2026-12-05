@@ -1,9 +1,5 @@
-// =============================================================================
 // Where a signed-in user belongs.
-// -----------------------------------------------------------------------------
-// Two things live here: the home of each role and the validation of
-// the `next` parameter of the login.
-// =============================================================================
+// The home of each role, and the validation of the `next` parameter of the login.
 
 import type { SessionInfo } from "@/lib/api/types";
 
@@ -17,13 +13,8 @@ export function destinationForSession(session: SessionInfo): string {
   return "/";
 }
 
-/**
- * The `next` parameter, if it is a route of this site.
- *
- * An absolute URL would turn the login into an open redirect: the
- * attacker sends the victim to a page that looks like Lumen and steals
- * the credentials typed there.
- */
+/** The `next` parameter, if it is a route of this site: an absolute URL would turn the login into
+ *  an open redirect that steals the typed credentials. */
 export function safeNext(next: string | null | undefined): string | null {
   if (!next) return null;
   if (!next.startsWith("/")) return null;

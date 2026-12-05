@@ -1,23 +1,12 @@
-// =============================================================================
 // The module of creation of a task.
-// -----------------------------------------------------------------------------
-// It is a page of its own, not a dialog: a task is a piece of content
-// that the teacher writes, so it deserves the room to write it.
-//
-// The page has three columns:
-//   1. the data of the task (title, course, due date, material),
-//   2. what the student will see, live,
-//   3. the editor of the consignas and the criteria.
-//
-// The middle column is the reason for the module: the teacher reads the
-// task as the student will read it, without leaving the page.
-// =============================================================================
+// A page of its own, not a dialog: a task deserves the room to write it. Three columns: the
+// data of the task (title, course, due date, material), what the student will see live, and
+// the editor of the consignas and the criteria. The middle column is the reason for the module.
 
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { Check, ClipboardList, Eye, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -26,15 +15,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { Select } from "@/components/select-field";
+import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
+import { LocalFile } from "@/features/files/local-file";
 import { fileTypeLabel } from "@/features/teacher/activities/file-format";
 import { FileChip, FileDrop } from "@/features/teacher/activities/file-pieces";
-import { LocalFile } from "@/features/files/local-file";
+import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { composeTaskDescription } from "@/features/teacher/task-content";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { useCreateTask } from "@/lib/storage/hooks";
 import { uploadClassContent } from "@/lib/storage/files";
+import { useCreateTask } from "@/lib/storage/hooks";
 
 /** Tomorrow, as the first day a task can be due. */
 function tomorrowISO(): string {
@@ -204,7 +194,7 @@ export function NuevaTarea() {
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[330px_300px_minmax(0,1fr)]">
-        {/* Columna 1: los datos de la tarea */}
+        {/* Column 1: the data of the task */}
         <div className="lg:col-start-1 lg:row-start-1 xl:col-start-1">
           <SectionCard
             title="Datos de la tarea"
@@ -279,7 +269,7 @@ export function NuevaTarea() {
           </SectionCard>
         </div>
 
-        {/* Columna 2: lo que ve el estudiante */}
+        {/* Column 2: what the student sees */}
         <div className="lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
           <SectionCard title="Qué ve el estudiante" description="Así le llega la tarea">
             <div className="space-y-3">
@@ -306,7 +296,7 @@ export function NuevaTarea() {
           </SectionCard>
         </div>
 
-        {/* Columna 3: el editor */}
+        {/* Column 3: the editor */}
         <div className="lg:col-start-2 lg:row-start-1 xl:col-start-3 xl:row-start-1">
           <SectionCard
             title="Consignas y criterios"

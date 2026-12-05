@@ -1,18 +1,7 @@
-// =============================================================================
 // The event stream: what the browser is told without asking.
-// -----------------------------------------------------------------------------
-// One connection per tab carries the events of the user: a new
-// notification, a new message in a conversation.
-//
-// An event says **what happened**, not what it is: the client asks the
-// API for what changed and refetches. That way a lost event costs a
-// refetch and never leaves the panel showing something that is not
-// there.
-//
-// The connection is opened once and shared by everything that listens.
-// The browser reconnects on its own when the connection drops; when the
-// session has expired the stream is reopened with a fresh token.
-// =============================================================================
+// One shared connection per tab carries the events of the user. An event says what happened,
+// not what it is: the client refetches, so a lost event costs a refetch and never leaves the
+// panel showing something that is not there. Reopened with a fresh token when the session ends.
 
 import { useEffect, useRef } from "react";
 
@@ -87,12 +76,8 @@ function close() {
   source = null;
 }
 
-/**
- * Keep the event stream open while the app needs it.
- *
- * The connection is shared: the first part of the app that asks for it
- * opens it and the last one that lets go closes it.
- */
+/** Keep the event stream open while the app needs it. The connection is shared: the first
+ *  part that asks for it opens it and the last one that lets go closes it. */
 export function useEventStream(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -110,12 +95,8 @@ export function useEventStream(enabled: boolean): void {
   }, [enabled]);
 }
 
-/**
- * Listen to one kind of event.
- *
- * The handler is read on every event, so a closure that changes does
- * not have to open the stream again.
- */
+/** Listen to one kind of event. The handler is read on every event, so a closure that
+ *  changes does not have to open the stream again. */
 export function useEvent(type: string, handler: Handler): void {
   const latest = useRef(handler);
 

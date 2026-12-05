@@ -1,22 +1,11 @@
-// =============================================================================
 // The grades of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-//
-// A note on the sheet is not a mystery. It is the work of the student in
-// one subject and one period, so the screen says so twice: the average of
-// each subject carries the pieces it is made of ("2 tareas · 1
-// evaluación"), and the detail below is grouped by subject, with the note
-// of the period at the head of its own group.
-//
-// The screen is kept short on purpose: the figures of the day live in
-// "Mi inicio", so here there are only the notes and the work behind them.
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it.
+// A note is the work of one subject and period: its average carries the pieces
+// and the detail groups them by subject; the figures of the day live in "Mi inicio".
 
 import { useRouteContext } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import {
   Chip,
@@ -44,10 +33,10 @@ import {
   worksOfPeriod,
   yearAverage,
 } from "@/features/student/student-data";
-import { useMySubmissions } from "@/features/student/use-my-submissions";
-import { useMySubjects } from "@/features/student/use-my-subjects";
-import { useMyTeachers } from "@/features/student/use-my-teachers";
 import { useStudentEvaluations } from "@/features/student/use-evaluations";
+import { useMySubjects } from "@/features/student/use-my-subjects";
+import { useMySubmissions } from "@/features/student/use-my-submissions";
+import { useMyTeachers } from "@/features/student/use-my-teachers";
 import { formatNumber } from "@/lib/format";
 import { useStudentGrades } from "@/lib/grades/student";
 import { useTasks } from "@/lib/storage/hooks";
@@ -58,13 +47,8 @@ const MAX_SCORE = 5;
 
 type ViewMode = "periodo" | "todos";
 
-/**
- * A day, written the way it is read.
- *
- * A date without a time ("2026-03-31") is a day of the school, not an
- * instant: it is read as it is written, and the timezone does not move it
- * to the day before.
- */
+/** A day, written the way it is read: a date without a time is a day of the school, not an instant,
+ *  so the timezone does not move it to the day before. */
 function formatDay(value: string): string | null {
   const options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" };
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -100,7 +84,9 @@ export function Calificaciones() {
   const subjects = useMySubjects(schoolId, studentId);
   const teachers = useMyTeachers(schoolId);
 
-  const periodList = grades.data?.periods ?? [];
+  // The fallbacks are memoized: a fresh `[]` on every render would
+  // invalidate every `useMemo` that reads them.
+  const periodList = useMemo(() => grades.data?.periods ?? [], [grades.data]);
   const currentPeriod = useMemo(
     () => currentPeriodName(periods.data ?? []) ?? periodList.at(-1)?.name ?? null,
     [periods.data, periodList],
@@ -114,7 +100,7 @@ export function Calificaciones() {
   // period the student is living in is the first column.
   const displayPeriods = useMemo(() => [...periodList].reverse(), [periodList]);
 
-  const rows = grades.data?.rows ?? [];
+  const rows = useMemo(() => grades.data?.rows ?? [], [grades.data]);
 
   const periodAverage = useMemo(
     () => (selectedPeriod ? averageOfPeriod(rows, selectedPeriod) : null),

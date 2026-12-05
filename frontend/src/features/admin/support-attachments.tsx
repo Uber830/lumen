@@ -1,23 +1,15 @@
-// =============================================================================
 // The attachments of a support request.
-// -----------------------------------------------------------------------------
-// The admin writes to the support team and can attach a file: a screenshot
-// of the problem, a document, a photo of the material. The file goes to
-// the store of the school and the thread keeps the path of it.
-//
-// The support team answers with files too: the field is the same one and
-// the door of the upload is the one of the role that writes.
-//
+// The admin attaches a file that goes to the store of the school while the thread keeps its
+// path; the support team answers with files too, through the uploader of the role that writes.
 // The limit is 10 MB per file, the same one the API enforces.
-// =============================================================================
 
-import { useRef, useState } from "react";
 import { FileText, Paperclip, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { useUploadSupportAttachment } from "@/lib/school/support";
 
 /** The biggest file the admin can attach. */
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 /** One file the admin picked, with the path it got in the store. */
 export type PickedAttachment = {
@@ -25,16 +17,12 @@ export type PickedAttachment = {
   id: string;
   name: string;
   size: number;
-  /**
-   * The file that is not in the store yet: it waits for the moment the
-   * answer is sent. The platform uses it when one answer goes to
-   * several schools, because each one needs its own copy.
-   */
+  /** Not in the store yet: it waits for the answer; each school needs its own copy. */
   file?: File;
 };
 
 /** The door of the upload: the school and the platform have their own. */
-export type AttachmentUploader = (file: File) => Promise<PickedAttachment>;
+type AttachmentUploader = (file: File) => Promise<PickedAttachment>;
 
 export function SupportAttachmentField({
   attachments,

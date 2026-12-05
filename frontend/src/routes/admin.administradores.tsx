@@ -2,6 +2,16 @@ import { createFileRoute, useRouteContext, useRouter } from "@tanstack/react-rou
 import { AlertTriangle, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
+import { MemberAvatar } from "@/components/member-avatar";
 import {
   Button,
   PanelTable,
@@ -13,18 +23,10 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { ConfirmDialog, useDeleteConfirmation } from "@/components/confirm-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/dialog";
-import { MemberAvatar } from "@/components/member-avatar";
+import { useDeleteConfirmation } from "@/components/use-delete-confirmation";
 import { ActivationLinksCard, type ActivationLink } from "@/features/admin/activation-links";
 import { BulkBar, SelectBox } from "@/features/admin/bulk-bar";
+import { formatShortDate } from "@/lib/school/material";
 import {
   useInviteAdmin,
   useRemoveAdmin,
@@ -33,7 +35,6 @@ import {
   useUpdateAdminRank,
   type SchoolAdmin,
 } from "@/lib/school/team";
-import { formatShortDate } from "@/lib/school/material";
 import { activationLink } from "@/lib/users/invitations";
 
 export const Route = createFileRoute("/admin/administradores")({

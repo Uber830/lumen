@@ -1,14 +1,6 @@
-// =============================================================================
 // The panel of messages.
-// -----------------------------------------------------------------------------
-// The thread of a conversation, read the way the rest of the platform is
-// read: the list of conversations on the left, the thread on the right,
-// and every piece of chrome taken from the same kit.
-//
-// The corners are the square ones of the design system, the labels are
-// in the mono of the system, and the conversation that is being read
-// says who is on the other side.
-// =============================================================================
+// A conversation thread with its list of conversations, built from the same kit as the rest
+// of the platform.
 
 import { useRouteContext } from "@tanstack/react-router";
 import { Loader2, MessageSquare, Plus, Send } from "lucide-react";
@@ -23,10 +15,10 @@ import {
   SegmentedControl,
   Toolbar,
 } from "@/components/ui-kit";
-import { useChatConversations, useChatMessages, useSendChatMessage } from "@/lib/storage/hooks";
 import { useCreateChatConversation } from "@/features/chat/use-conversations";
-import { cn } from "@/lib/utils";
 import type { SessionContext } from "@/lib/auth/functions";
+import { useChatConversations, useChatMessages, useSendChatMessage } from "@/lib/storage/hooks";
+import { cn } from "@/lib/utils";
 
 /** The hour of a message, as the thread shows it. */
 function timeLabel(value: string | null): string {
@@ -50,17 +42,8 @@ function dayLabel(value: string | null): string {
   return date.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
 }
 
-/**
- * The height the panel of messages takes: the space that is left on the
- * screen.
- *
- * It was a fixed amount of rem subtracted from the height of the
- * window, and that number assumed the header of the page was always
- * one line tall. When the header of a role wraps (the subtitle of the
- * teacher is longer than the one of the student), the panel grew past
- * the bottom of the screen and the field of writing fell out of
- * view. Now the panel measures the space it has.
- */
+/** The height the panel takes: the space left on the screen. It measures the space instead
+ *  of subtracting a fixed rem, which broke when the header of a role wrapped. */
 function usePanelHeight(ref: React.RefObject<HTMLElement | null>): number | null {
   const [height, setHeight] = useState<number | null>(null);
 
@@ -124,11 +107,8 @@ export function ChatPanel({
   session: sessionProp,
   contacts,
 }: {
-  /**
-   * The signed-in user. The routes pass it; when it is missing the
-   * panel falls back to the closest route context, which is where the
-   * role layouts put it.
-   */
+  /** The signed-in user. The routes pass it; when it is missing the panel falls back to
+   *  the closest route context, which is where the role layouts put it. */
   session?: SessionContext;
   /**
    * When present, the panel offers to start a direct conversation with
@@ -137,7 +117,8 @@ export function ChatPanel({
   contacts?: ChatContact[];
 }) {
   const routeContext = useRouteContext({ strict: false }) as unknown as
-    { session?: SessionContext } | undefined;
+    | { session?: SessionContext }
+    | undefined;
   const session = sessionProp ?? routeContext?.session;
   const schoolId = session?.primarySchoolId ?? null;
   const userId = session?.user.id ?? null;
@@ -170,25 +151,16 @@ export function ChatPanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const panelHeight = usePanelHeight(panelRef);
 
-  /**
-   * The thread opens on the newest message.
-   *
-   * The panel is as tall as the screen, and a chat that opens on its
-   * oldest message hides what the reader came for: the last thing that
-   * was said.
-   */
+  /** The thread opens on the newest message: the panel is as tall as the screen, and a chat
+   *  that opens on its oldest message hides what the reader came for. */
   useEffect(() => {
     const hilo = hiloRef.current;
     if (!hilo) return;
     hilo.scrollTop = hilo.scrollHeight;
   }, [messages.data, activeConversation?.id]);
 
-  /**
-   * The contacts the reader can write to, and the groups they are in.
-   *
-   * The picker only offers the groups that have someone: an empty
-   * group is not a choice.
-   */
+  /** The contacts the reader can write to, and the groups they are in. The picker only
+   *  offers the groups that have someone: an empty group is not a choice. */
   const { groups, visibleContacts, chosen } = useMemo(() => {
     const all = contacts ?? [];
     const counts = new Map<ChatContactGroup, number>();
@@ -286,7 +258,7 @@ export function ChatPanel({
         style={panelHeight ? { height: `${panelHeight}px` } : undefined}
         className="grid min-h-[520px] grid-cols-[minmax(0,1fr)] md:grid-cols-[340px_minmax(0,1fr)]"
       >
-        {/* La lista de conversaciones */}
+        {/* The list of conversations */}
         <aside className="flex min-h-0 flex-col border-b border-border md:border-b-0 md:border-r">
           <Toolbar className="bg-secondary">
             <span className="font-mono text-[10.8px] uppercase tracking-[0.16em] text-muted-foreground">

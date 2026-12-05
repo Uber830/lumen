@@ -2,13 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 
-/*
- * Self-hosted typefaces. The public site (El Índice) is set in Space
- * Grotesk and IBM Plex Mono; the application panel is set in Outfit
- * and JetBrains Mono. They are bundled instead of pulled from a CDN
- * so the first paint does not wait on a third party. Only the latin
- * subset is bundled: everything is written in Spanish.
- */
+/* Self-hosted typefaces: bundled, not a CDN, so the first paint waits on nobody; latin only. */
 @import "@fontsource/space-grotesk/latin-400.css";
 @import "@fontsource/space-grotesk/latin-500.css";
 @import "@fontsource/space-grotesk/latin-700.css";
@@ -42,11 +36,7 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  /*
-   * El Índice — the public site's palette. The values are declared in
-   * the `.idx-site` scope (src/features/site/site.css), so the panel
-   * keeps its own colors and only the public site uses these.
-   */
+  /* El Índice — the public site's palette: declared in `.idx-site`; the panel keeps its own. */
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-paper: var(--paper);
@@ -59,11 +49,7 @@
   --color-brand: var(--brand, var(--accent));
   --color-brand-soft: var(--accent-soft);
   --color-brand-line: var(--accent-line);
-  /*
-   * El verde de la marca: el del logo (assets/brand/logo-lumen.svg).
-   * No es el acento de la interfaz — ese lo dan el colegio y el rol —
-   * sino el color con el que se pinta la marca.
-   */
+  /* The brand green of the logo, not the UI accent: the school and the role give that. */
   --color-brand-green: #3fc412;
   --color-brand-green-deep: #04642a;
   --radius-idx: 4px;
@@ -214,15 +200,7 @@
   }
 }
 
-/*
- * The card of the panel and of the site.
- *
- * The tokens are the raw ones (`--card`, `--border`), not the ones of
- * the theme (`--color-card`): the theme resolves them once, at the
- * root, and the scope of the panel would never be seen. With the raw
- * ones the card takes the colour of the scope it lives in: the dark
- * card of the panel and the white card of the public site.
- */
+/* The card of the panel and of the site: raw tokens (`--card`), not the ones of the theme. */
 @utility surface-card {
   background-color: var(--card);
   border: 1px solid var(--border);
@@ -230,23 +208,14 @@
   box-shadow: var(--shadow-card);
 }
 
-/*
- * The header of a table: a band of its own, with the text inverted.
- * The values come from the scope it lives in: the panel declares them
- * in panel.css and the public site in site.css.
- */
+/* The header of a table: a band of its own, text inverted, from the scope it lives in. */
 @utility table-head-band {
   background-color: var(--head-bg);
   color: var(--head-fg);
 }
 
 /*
- * The text that carries formulas.
- *
- * KaTeX draws the mathematics with its own fonts: that is the point of
- * it. The size is a little bigger than the text around it, because a
- * fraction needs room, and the formula on its own line keeps the
- * margin of a paragraph.
+ * The text that carries formulas: KaTeX with its own fonts, bigger; a fraction needs room.
  */
 @utility math-text {
   .katex {

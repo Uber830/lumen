@@ -3,8 +3,8 @@ import { useMemo } from "react";
 
 import { ChatPanel, type ChatContact } from "@/components/chat-panel";
 import { PageHeader } from "@/components/ui-kit";
-import { useMyTeachers } from "@/features/student/use-my-teachers";
 import { useMyClassmates } from "@/features/student/use-my-classmates";
+import { useMyTeachers } from "@/features/student/use-my-teachers";
 
 export const Route = createFileRoute("/estudiante/chat")({
   head: () => ({

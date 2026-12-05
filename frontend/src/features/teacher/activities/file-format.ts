@@ -1,10 +1,6 @@
-// =============================================================================
 // How a file describes itself: its size and its type.
-// -----------------------------------------------------------------------------
-// They are the two labels of the row that shows the file, and they live
-// apart from the pieces of the interface so that those files only export
-// components.
-// =============================================================================
+// The two labels of the row that shows a file. They live apart from the interface pieces so
+// that those files only export components.
 
 /** The size of a file, the way a person reads it. */
 export function fileSizeLabel(bytes: number): string {

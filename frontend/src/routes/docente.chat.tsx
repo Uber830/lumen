@@ -69,12 +69,9 @@ function DocenteChat() {
         group: "admin" as const,
       }));
 
-    /*
-      The other teachers of the school: the colleagues of the teacher.
-      The group already says who they are, so the second line says what
-      they teach: the teacher writes to a colleague about a subject. A
-      colleague without a subject has no second line at all.
-    */
+    // The other teachers of the school: the group already says who they
+    // are, so the second line says what they teach, and a colleague
+    // without a subject has no second line at all.
     const colleagues = rows
       .filter((member) => member.role === "teacher" && member.user_id !== teacherId)
       .map((member) => ({

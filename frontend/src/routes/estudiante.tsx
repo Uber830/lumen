@@ -1,7 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
+import { AppShell } from "@/components/app-shell";
 import { homeFor, requireSession } from "@/lib/auth/guards";
-import { AppShell, deriveRole } from "@/components/app-shell";
+import { deriveRole } from "@/lib/navigation/derive-role";
 
 export const Route = createFileRoute("/estudiante")({
   beforeLoad: async () => {

@@ -1,18 +1,9 @@
-// =============================================================================
 // Academics domain types.
-// -----------------------------------------------------------------------------
-// Entities (periods, courses, subjects, assignments, enrolments, members)
-// and the input shapes for the academics hooks. Everything the academics
-// module exposes is typed here; hooks and components import from this
-// file rather than redefining shapes inline.
-//
-// Shared enums (SchoolRole, etc.) live in `@/lib/api/types`; this module
-// re-exports the ones it uses so consumers have a single import.
-// =============================================================================
+// The entities (periods, courses, subjects, assignments, enrolments, members) and the input
+// shapes of the academics hooks; everything the module exposes is typed here. Shared enums
+// live in `@/lib/api/types` and are re-exported, so consumers have a single import.
 
 import type { AcademicPeriodModality, EnrollmentStatus, SchoolRole } from "@/lib/api/types";
-
-export type { AcademicPeriodModality, EnrollmentStatus, SchoolRole };
 
 // --- Entities --------------------------------------------------------------
 

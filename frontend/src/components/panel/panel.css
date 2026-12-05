@@ -1,23 +1,4 @@
-/* =============================================================================
- * The panel of the application.
- * -----------------------------------------------------------------------------
- * The scope class of the whole application panel: the school admin, the
- * teacher and the student.
- *
- * The panel is El Índice: the same palette, the same texture, the same
- * type and the same square corners as the public site. The page carries
- * the `idx-site` class as well, so the tokens of the site
- * (features/site/site.css) are the ones this scope works with — there is
- * no second palette to keep in sync.
- *
- * The card separates from the background with a border, not with a
- * shadow: the shadow is only for the floating things (the drawer, the
- * dropdown, the toast).
- *
- * The school's own primary colour replaces `--primary` in the instance of
- * that school (see lib/school/theme.ts). The default blue is the one of
- * the public site.
- * ============================================================================= */
+/* The panel of the application: site tokens (`idx-site`); cards have a border, no shadow. */
 
 .lumen-panel {
   /* The surfaces, from the deepest to the closest to the reader. */
@@ -118,15 +99,9 @@
   );
 }
 
-/*
- * The corners are square.
- *
- * The public site draws its controls with a 4 px radius and that is
- * part of its identity, so the panel normalizes the radius scale of
- * the utilities it uses. The circles (the avatars, the dots) keep
- * their own shape: they are not corners.
- */
-.lumen-panel :where(
+/* The corners are square: the panel resets the radius; circles (avatars, dots) keep their own. */
+.lumen-panel
+  :where(
     .rounded-md,
     .rounded-lg,
     .rounded-xl,
@@ -185,13 +160,7 @@
   }
 }
 
-/*
- * On a phone the table becomes a stack of cards.
- *
- * Each row is a card and each cell carries the label of its column, so
- * a value is never a mystery: the label comes from the header of the
- * table (see the PanelTable component).
- */
+/* On a phone the table becomes a stack of cards: each cell carries its column label. */
 @media (max-width: 767px) {
   .lumen-panel table,
   .lumen-panel tbody,

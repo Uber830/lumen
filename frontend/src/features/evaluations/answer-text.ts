@@ -1,20 +1,12 @@
-// =============================================================================
 // The answers of an evaluation, in words.
-// -----------------------------------------------------------------------------
-// An evaluation has three kinds of question and each one is answered in its
-// own way: a multiple choice is a letter, a true/false is a word and an open
-// question is what the student wrote. The truth of the evaluation is
-// written the same way.
-//
-// The two sides of a question (what the student answered and what the truth
-// is) are read here, so the teacher who grades and the student who reads
-// their result see the same thing said the same way.
-// =============================================================================
+// A multiple choice is a letter, a true/false is a word and an open question is what the
+// student wrote; the truth of the evaluation is written the same way. Both sides of a
+// question are read here, so the teacher and the student see the same thing said the same way.
 
 import type { EvaluationAnswerKey, EvaluationQuestion } from "@/lib/api/types";
 
 /** The letters of the options, in order. */
-export const LETTERS = ["A", "B", "C", "D", "E", "F"];
+const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 /** What the student answered, in words. */
 export function readAnswer(
@@ -93,11 +85,7 @@ export function readKey(
   return key.model_answer?.trim() ? key.model_answer.trim() : null;
 }
 
-/**
- * Why the truth is the truth, in the words of the teacher.
- *
- * It is optional: a question can be right without saying why.
- */
+/** Why the truth is the truth, in the words of the teacher; a question can be right without it. */
 export function readExplanation(key: EvaluationAnswerKey | undefined): string | null {
   const explanation = key?.explanation?.trim();
   return explanation ? explanation : null;

@@ -13,13 +13,7 @@ export async function requireSession(): Promise<SessionContext> {
   return session;
 }
 
-/**
- * Where the signed-in user belongs, by role.
- *
- * A user who lands on a route of another role is sent to their own
- * home instead of being shown an error page: the route is not for
- * them, it is not an error on their side.
- */
+/** The user's home by role; another role's route redirects there instead of showing an error. */
 export function homeFor(
   session: SessionContext,
 ): "/" | "/super" | "/admin" | "/docente" | "/estudiante" {

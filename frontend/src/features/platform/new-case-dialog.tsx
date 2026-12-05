@@ -1,13 +1,7 @@
-// =============================================================================
 // The form that opens a conversation with a school.
-// -----------------------------------------------------------------------------
-// The platform team does not only answer: it can also start the
-// conversation. The case belongs to the school and appears in its own
-// support desk, with the message of the team at the head of the thread.
-//
-// The form is the shared one: the school and the platform write in the
-// same thread, so the two look the same.
-// =============================================================================
+// The platform team does not only answer: it can also start the conversation.
+// The case belongs to the school and appears in its support desk, with the
+// message of the team at the head of the thread, written in the shared form.
 
 import { useState } from "react";
 

@@ -1,19 +1,20 @@
-// =============================================================================
 // The evaluations of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-//
-// An evaluation is not a task: it is answered inside the app, with a timer
-// and a single opportunity. So it has its own screen and its own words:
-// "Rendir" and no "Entregar", "En revisión" and no "Entregada". The two
-// lists never share a row, so a task never reads as an exam.
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it.
+// An evaluation is answered in the app with a timer and a single opportunity, so
+// it has its own screen and words ("Rendir", "En revisión"), never a task's.
 
 import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
 import { AlertTriangle, ClipboardCheck, Clock, Loader2, Play, X } from "lucide-react";
+import { useMemo, useState } from "react";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import {
   Button,
   Chip,
@@ -29,14 +30,6 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/dialog";
 import { EvaluationResult } from "@/features/student/evaluation-result";
 import { EvaluationRunner } from "@/features/student/evaluation-runner";
 import {
@@ -53,12 +46,8 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? "Sin fecha" : date.toLocaleDateString("es-CO");
 }
 
-/**
- * The state of an evaluation for the student.
- *
- * The words are the ones of an exam, not the ones of a delivery: the
- * student answers, renders and waits for the review.
- */
+/** The state of an evaluation for the student, in the words of an exam and not of a delivery: the
+ *  student answers, renders and waits for the review. */
 type EvaluationState = "pendiente" | "en_curso" | "en_revision" | "calificada" | "vencida";
 
 function stateOf(evaluation: StudentEvaluation): EvaluationState {

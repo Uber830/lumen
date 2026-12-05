@@ -17,7 +17,8 @@ import { MaterialEditor } from "@/features/platform/material-editor";
 import { MaterialPanel } from "@/features/platform/material-panel";
 import { MaterialPreview } from "@/features/platform/material-preview";
 import { UploadWizard } from "@/features/platform/upload-wizard";
-import { audienceLabel, ResourceCard } from "@/features/resources/resource-card";
+import { ResourceCard } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { useCatalog, useCatalogOptions, usePlatformMetrics } from "@/lib/platform/hooks";
 import {
   MATERIAL_STATUS_LABEL,
@@ -235,11 +236,11 @@ function Catalogo() {
                       </>
                     }
                     actions={
-                      /* Los tres controles son solo el icono: la tarjeta
-                         no pierde el espacio con los nombres. */
+                      /* The three controls are only the icon: the card does
+                         not lose the space with the names. */
                       <div className="flex items-center gap-1.5">
-                        {/* El ojo: la pieza se ve antes de decidir nada
-                            sobre ella. */}
+                        {/* The eye: the piece is seen before deciding
+                            anything about it. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -249,7 +250,7 @@ function Catalogo() {
                           aria-label={`Ver ${item.title}`}
                           title="Ver el recurso"
                         />
-                        {/* El lápiz: los valores del recurso. */}
+                        {/* The pencil: the values of the resource. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -259,7 +260,7 @@ function Catalogo() {
                           aria-label={`Editar ${item.title}`}
                           title="Editar el recurso"
                         />
-                        {/* Gestionar: el resumen de la pieza. */}
+                        {/* Manage: the summary of the piece. */}
                         <Button
                           variant="outline"
                           size="xs"

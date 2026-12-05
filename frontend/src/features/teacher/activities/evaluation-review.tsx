@@ -1,22 +1,11 @@
-// =============================================================================
 // The review of an evaluation.
-// -----------------------------------------------------------------------------
-// The teacher reads the evaluation as the student answered it: the
-// question, what the student chose or wrote, and what the truth was.
-//
-// The sheet is paged two questions at a time, the way a page of paper
-// is read: one question, its answer and the truth, before the next.
-//
-// The foot of the sheet is where the work becomes a grade: the closed
-// questions are scored by the server against the keys, and the open
-// ones are the teacher's, so the dialog asks for the points of each
-// open answer and closes the attempt.
-// =============================================================================
+// The teacher reads it as the student answered it, two questions per page: question, answer,
+// truth. The foot grades: the server scores the closed questions, the teacher the open ones,
+// and the attempt is closed.
 
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Button, Callout, Chip } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -25,9 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { TextArea, TextInput } from "@/features/teacher/activities/form-fields";
-import { MathText } from "@/features/math/math-text";
+import { Button, Callout, Chip } from "@/components/ui-kit";
 import { readAnswer, readKey } from "@/features/evaluations/answer-text";
+import { MathText } from "@/features/math/math-text";
+import { TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { ReviewSheet, type ReviewStudent } from "@/features/teacher/activities/review-sheet";
 import { REVIEW_STATE_LABEL } from "@/features/teacher/activities/review-state";
 import { useCourseRoster } from "@/features/teacher/use-course-roster";
@@ -40,12 +30,7 @@ import {
 import type { EvaluationAnswerKey, EvaluationQuestion } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
-/**
- * The note, as the app writes the numbers.
- *
- * The server sends the score as it is stored ("7.00"), and nobody
- * reads a note with the zeros of the database at its side.
- */
+/** The note as the app writes it: the server sends "7.00", without the zeros of the database. */
 function gradeLabel(score: number | string | null | undefined): string {
   if (score === null || score === undefined) return "—";
   const value = Number(score);
@@ -120,8 +105,8 @@ export function EvaluationReview({
 
   const answers = useAttemptAnswers(open && attempt ? attempt.id : null);
 
-  // Cada estudiante recuerda la página en la que quedó: al cambiar de
-  // estudiante, la hoja vuelve a donde ese último la dejó.
+  // Each student keeps the page they left: switching student brings the
+  // sheet back to where that one left it.
   const page = (studentId ? pages[studentId] : 0) ?? 0;
   const goToPage = (value: number) => {
     if (!studentId) return;
@@ -340,7 +325,7 @@ export function EvaluationReview({
         )}
       </ReviewSheet>
 
-      {/* La nota: los puntos de cada respuesta abierta. */}
+      {/* The note: the points of every open answer. */}
       <Dialog open={grading} onOpenChange={setGrading}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>

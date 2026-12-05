@@ -1,18 +1,11 @@
-// =============================================================================
 // The tasks of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-//
-// A task is a job the student hands in: a file, a photo, a written answer.
-// It is not an exam. The evaluations live in their own screen
-// ("/estudiante/evaluaciones") with their own words, so nothing here reads
-// like a test: "Entregar", never "Rendir".
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it.
+// A task is a job the student hands in (a file, a photo, a written answer), not
+// an exam: it reads "Entregar" and never "Rendir", which belongs to evaluations.
 
 import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
 import { ClipboardList, Paperclip, X } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import {
   Button,
@@ -29,14 +22,14 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { SubmissionDialog } from "@/features/student/submission-dialog";
 import { urgencyOf } from "@/features/student/student-data";
+import { SubmissionDialog } from "@/features/student/submission-dialog";
 import type { StudentTaskRow } from "@/features/student/types";
-import { useMySubmissions } from "@/features/student/use-my-submissions";
 import { useMySubjects } from "@/features/student/use-my-subjects";
-import { usePaginated } from "@/lib/use-paginated";
+import { useMySubmissions } from "@/features/student/use-my-submissions";
 import { useTasks } from "@/lib/storage/hooks";
 import type { TaskSubmission } from "@/lib/storage/types";
+import { usePaginated } from "@/lib/use-paginated";
 
 function formatDate(value: string | null): string {
   if (!value) return "Sin fecha";

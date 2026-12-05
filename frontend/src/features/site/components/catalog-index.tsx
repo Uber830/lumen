@@ -1,16 +1,7 @@
-// =============================================================================
 // The index of the catalog.
-// -----------------------------------------------------------------------------
-// A real table: the reference, the material, the area, the schools with
-// access and the state. The header is ink with white text; the rows
-// are separated by hairlines and light up with the accent colour on
-// hover.
-//
-// Below 1024px the area and the state leave the table and the state
-// travels under the title. Below 768px the table becomes a stack of
-// cards: a table that has to be scrolled sideways is a table nobody
-// reads on a phone.
-// =============================================================================
+// A real table: reference, material, area, schools with access and state, with
+// hairlines between the rows. Below 1024px the area and the state leave it;
+// below 768px it becomes a stack of cards, since a sideways scroll goes unread.
 
 import type { CatalogEntry, SiteCatalog } from "../types";
 import { CONTAINER, Chip, SectionKicker, SectionTitle, StateChip } from "./ui";

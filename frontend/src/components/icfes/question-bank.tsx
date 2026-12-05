@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
 import { ImageIcon, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { PageHeader, SectionCard, EmptyHint } from "@/components/ui-kit";
+import { useMemo, useState } from "react";
+
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard, EmptyHint } from "@/components/ui-kit";
 import {
   ICFES_AREAS,
   ICFES_COMPETENCIAS,

@@ -1,5 +1,6 @@
-import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+
+import { defineConfig, devices } from "@playwright/test";
 
 // The local environment keeps the password of the seeded accounts in the
 // .env of the frontend: the file is not in the repository, and the CI

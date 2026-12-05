@@ -1,15 +1,7 @@
-// =============================================================================
 // The academic cycle of the school: its assignments and its periods.
-// -----------------------------------------------------------------------------
-// An assignment ties a teacher to a course subject: it is what enables
-// the access to the content. A period is the cycle: it has one current
-// period at a time, and closing it takes the material of the cycle out
-// of the active material.
-//
-// Closing a period and marking one as current are the principal's: the
-// API refuses them to the secondary, and the interface disables the
-// button with the reason.
-// =============================================================================
+// An assignment ties a teacher to a course subject and is what enables access to the content; a
+// period is the cycle, with one current at a time, and closing it takes the cycle's material
+// out of the active material. Only the principal may close or mark one current.
 
 import {
   useMutation,
@@ -40,7 +32,7 @@ export type SchoolAssignment = {
 };
 
 /** The assignments of one teacher: the row is the person. */
-export type TeacherAssignments = {
+type TeacherAssignments = {
   teacher_id: string;
   teacher_name: string | null;
   teacher_email: string | null;
@@ -50,7 +42,7 @@ export type TeacherAssignments = {
 };
 
 /** One page of the teachers that have assignments. */
-export type AssignmentPage = {
+type AssignmentPage = {
   items: TeacherAssignments[];
   total: number;
   page: number;
@@ -73,7 +65,7 @@ export type SchoolPeriod = {
 };
 
 /** The answer of a close. */
-export type PeriodClosed = {
+type PeriodClosed = {
   id: string;
   name: string;
   closed_at: string;
@@ -86,12 +78,8 @@ export const cycleKeys = {
   periods: () => ["school", "periods"] as const,
 };
 
-/**
- * The assignments of the school, with the material each one sees.
- *
- * The rows are the teachers, and the page is cut in the server: the
- * browser asks for the page it is going to show.
- */
+/** The assignments of the school, with the material each one sees. The rows are the teachers
+ *  and the page is cut in the server: the browser asks for the page it is going to show. */
 export function useSchoolAssignments(
   teacherId?: string,
   courseId?: string,
@@ -124,10 +112,10 @@ export function useClosePeriod(): UseMutationResult<PeriodClosed, Error, string>
     mutationFn: (periodId: string) =>
       api.post<PeriodClosed>(`/v1/school/periods/${periodId}/close`, {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: cycleKeys.periods() });
+      void qc.invalidateQueries({ queryKey: cycleKeys.periods() });
       // The material of the school changes when a cycle is closed.
-      qc.invalidateQueries({ queryKey: ["school", "material"] });
-      qc.invalidateQueries({ queryKey: ["school", "assignments"] });
+      void qc.invalidateQueries({ queryKey: ["school", "material"] });
+      void qc.invalidateQueries({ queryKey: ["school", "assignments"] });
     },
   });
 }
@@ -146,9 +134,9 @@ export function useSetCurrentPeriod(): UseMutationResult<
         {},
       ),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: cycleKeys.periods() });
-      qc.invalidateQueries({ queryKey: ["school", "material"] });
-      qc.invalidateQueries({ queryKey: ["school", "assignments"] });
+      void qc.invalidateQueries({ queryKey: cycleKeys.periods() });
+      void qc.invalidateQueries({ queryKey: ["school", "material"] });
+      void qc.invalidateQueries({ queryKey: ["school", "assignments"] });
     },
   });
 }

@@ -1,5 +1,5 @@
-import { Bell, Check, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { Bell, Check, X } from "lucide-react";
 import { useState } from "react";
 
 import { NOTIFICATION_ICONS, timeAgo } from "@/features/notifications/format";
@@ -13,13 +13,7 @@ import {
 import type { Notification } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
-/**
- * The bell of the app shell: the badge with the unread count, and the
- * panel with the notifications themselves.
- *
- * The panel is hand-rolled, like the mobile menu of the shell: the
- * shadcn primitives under `components/ui` are not wired into the app.
- */
+/** The shell's bell: unread badge and panel, hand-rolled since components/ui is not wired in. */
 export function NotificationBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();

@@ -1,24 +1,14 @@
-// =============================================================================
 // The form that edits a resource.
-// -----------------------------------------------------------------------------
-// The pencil of the library: the values of a piece are changed here —
-// the title, the type, the area, the grades, who it is for, the
-// description and the schools that can see it.
-//
-// The piece is its own component so the form starts again from the
-// values of the piece that is open: the parent gives it a key.
-//
-// The modal is centered, like the one that shows the summary: the
-// piece is managed in the middle of the screen, where the form can be
-// read at once.
-// =============================================================================
+// The values of a piece are changed here: title, type, area, grades, audience,
+// description and the schools that can see it. The piece is its own component,
+// keyed by the parent, so the form starts again from the values of the piece.
 
 import { Save, X } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { ApiError } from "@/lib/api/client";
 import {
   useCatalogOptions,
@@ -42,8 +32,8 @@ export function MaterialEditor({
 
   return (
     <Dialog open={Boolean(materialId)} onOpenChange={(open) => !open && onClose()}>
-      {/* La X de la esquina la dibuja el editor: el diálogo no pone la
-          suya, o se verían dos encima. */}
+      {/* The editor draws the X in the corner: the dialog does not add
+          its own, or two would show on top of each other. */}
       <DialogContent
         showClose={false}
         className="max-h-[88vh] max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
@@ -73,13 +63,8 @@ export function MaterialEditor({
   );
 }
 
-/**
- * The form of the metadata of a piece.
- *
- * The form starts with what the piece says now, and the button only
- * works when something changed: the history of the material says what
- * was changed.
- */
+/** The form of the metadata of a piece: it starts with what the piece says now and the button only
+ *  works when something changed. */
 function MaterialMetaForm({
   detail,
   onSaved,

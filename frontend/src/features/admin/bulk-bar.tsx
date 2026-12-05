@@ -1,12 +1,6 @@
-// =============================================================================
 // The bulk bar (admin).
-// -----------------------------------------------------------------------------
-// When the administrator picks several rows of a list, the bar appears
-// above the table with what can be done with the selection.
-//
-// The bar is the one of the reference prototype: how many are selected,
-// the actions, and a way to leave the selection behind.
-// =============================================================================
+// The bar that appears above a table when the administrator picks several rows: how many are
+// selected, the actions that apply to them and a way to leave the selection behind.
 
 import type { ReactNode } from "react";
 

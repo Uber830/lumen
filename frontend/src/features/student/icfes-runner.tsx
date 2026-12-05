@@ -1,23 +1,17 @@
-// =============================================================================
 // The student's ICFES runner.
-// -----------------------------------------------------------------------------
-// A simulation is a set of published questions. The student answers them
-// and finalizes the attempt; the backend scores it against the answer
-// keys, which never reach the browser.
-//
-// The old runner scored in the browser with the keys bundled in the
-// page. This one only sends the chosen options.
-// =============================================================================
+// A simulation is a set of published questions: the student answers them and
+// finalizes the attempt. The backend scores it against the answer keys, which
+// never reach the browser; this one only sends the chosen options.
 
-import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, Send, Target } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
-import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { formatCountdown, useCountdown } from "@/features/student/use-countdown";
 import { useFinalizeIcfesAttempt, useStartIcfesAttempt } from "@/features/student/use-icfes";
-import { cn } from "@/lib/utils";
 import type { IcfesAttemptQuestion, IcfesAttemptScore, IcfesSimulation } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
 
 export function IcfesRunner({
   simulation,

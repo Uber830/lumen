@@ -1,11 +1,6 @@
-// =============================================================================
 // The fields of the forms of the teacher.
-// -----------------------------------------------------------------------------
-// The task and the evaluation are written in a dialog, and the dialogs
-// share the shape of their fields: a label in monospaced capitals, the
-// control below it and the hint that explains it. These are those
-// fields, so both forms use them.
-// =============================================================================
+// Task and evaluation are written in a dialog, and both share the shape of their fields: a
+// label in monospaced capitals, the control below it and the hint that explains it.
 
 import type {
   InputHTMLAttributes,
@@ -54,9 +49,4 @@ export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInput
 /** A textarea of a form. */
 export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea {...props} className={cn(controlClass, "resize-y", className)} />;
-}
-
-/** A select of a form. */
-export function SelectInput({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cn(controlClass, className)} />;
 }

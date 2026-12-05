@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouteContext } from "@tanstack/react-r
 import { BookOpen, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Button,
   PanelTable,
@@ -14,12 +15,7 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { ConfirmDialog, useDeleteConfirmation } from "@/components/confirm-dialog";
-import { AcademicStructureWizard } from "@/features/admin/academic-wizard";
-import {
-  CourseSubjectsDialog,
-  type CourseSubjectItem,
-} from "@/features/admin/course-subjects-dialog";
+import { useDeleteConfirmation } from "@/components/use-delete-confirmation";
 import {
   useCourseSubjects,
   useDeleteCourse,
@@ -27,6 +23,11 @@ import {
   useDeleteSubject,
 } from "@/features/academics/hooks";
 import type { CourseSubjectSummary } from "@/features/academics/types";
+import { AcademicStructureWizard } from "@/features/admin/academic-wizard";
+import {
+  CourseSubjectsDialog,
+  type CourseSubjectItem,
+} from "@/features/admin/course-subjects-dialog";
 import { useSchoolCoursesPage, useSchoolSubjects } from "@/lib/school/community";
 import { cn } from "@/lib/utils";
 
@@ -52,11 +53,7 @@ export const Route = createFileRoute("/admin/cursos")({
 const PAGE_SIZE = 10;
 
 /**
- * What is being removed.
- *
- * A course goes with its offerings and with the assignments of its
- * teachers; a subject goes with the courses that offer it; an offering
- * is just the pair (course, subject).
+ * What is being removed: a course with its offerings and assignments; a subject with its courses.
  */
 type Removal =
   | { kind: "curso"; id: string; title: string; name: string; courses: number }
@@ -84,7 +81,7 @@ function CursosPage() {
   // The subjects that are in no course: the server knows which ones
   // are offered and which ones are not.
   const subjects = useSchoolSubjects({ offered: false, page: orphanPageNumber });
-  // The offerings: the pairs (curso, materia) the school has.
+  // The offerings: the pairs (course, subject) the school has.
   const courseSubjects = useCourseSubjects(schoolId);
 
   const deleteCourse = useDeleteCourse(schoolId ?? "");

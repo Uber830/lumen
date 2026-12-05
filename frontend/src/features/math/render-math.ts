@@ -1,23 +1,12 @@
-// =============================================================================
 // The drawing of the formulas.
-// -----------------------------------------------------------------------------
-// KaTeX draws the mathematics: the fraction is a fraction, the root is
-// a root and the letters are the letters of mathematics, not a soup of
-// slashes and underscores.
-//
-// The text that is not a formula keeps being text: it is escaped and
-// shown as it was written.
-// =============================================================================
+// KaTeX draws the mathematics: the fraction is a fraction and the root is a
+// root, not a soup of slashes and underscores. The text that is not a formula
+// is escaped and shown as it was written.
 
 import katex from "katex";
 
-/**
- * The formulas of a text.
- *
- * `$$...$$` is a formula on its own line; `$...$` is a formula inside
- * the sentence. A dollar that does not open a formula is left alone:
- * a price is not mathematics.
- */
+/** The formulas of a text: `$$...$$` on its own line, `$...$` inside the sentence. A dollar that
+ *  opens no formula is left alone: a price is not mathematics. */
 const MATH = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
 
 /** The text that is not a formula, safe to put in the page. */
@@ -29,12 +18,8 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/**
- * Draw a text with its formulas.
- *
- * KaTeX never throws here: a formula that is wrong is shown as it was
- * written, in red, instead of breaking the page.
- */
+/** Draw a text with its formulas. KaTeX never throws here: a wrong formula is shown as it was
+ *  written, in red, instead of breaking the page. */
 export function renderMath(source: string): string {
   let html = "";
   let last = 0;

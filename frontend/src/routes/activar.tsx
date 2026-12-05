@@ -2,8 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, GraduationCap, KeyRound } from "lucide-react";
 import { useState } from "react";
 
-import { activateAccount } from "@/lib/auth/browser";
 import { PasswordInput } from "@/components/password-input";
+import { activateAccount } from "@/lib/auth/browser";
 
 type ActivarSearch = { token: string };
 

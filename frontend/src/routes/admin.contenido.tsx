@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Button,
   Chip,
@@ -22,12 +23,12 @@ import {
   SectionCard,
   Toolbar,
 } from "@/components/ui-kit";
-import { SchoolResourceDialog } from "@/features/admin/school-resource-dialog";
 import { SchoolMaterialCard } from "@/features/admin/school-material-card";
 import { SchoolMaterialEditor } from "@/features/admin/school-material-editor";
 import { SchoolMaterialPreview } from "@/features/admin/school-material-preview";
-import { ConfirmDialog } from "@/components/confirm-dialog";
-import { audienceLabel, coverOf, ResourceCard } from "@/features/resources/resource-card";
+import { SchoolResourceDialog } from "@/features/admin/school-resource-dialog";
+import { ResourceCard } from "@/features/resources/resource-card";
+import { audienceLabel, coverOf } from "@/features/resources/resource-meta";
 import {
   formatFileSize,
   MATERIAL_PAGE_SIZE,
@@ -229,11 +230,11 @@ function Contenido() {
                       </>
                     }
                     actions={
-                      /* Los controles son solo el icono: la tarjeta no
-                         pierde el espacio con los nombres. */
+                      /* The controls are only the icon: the card does not
+                         lose the space with the names. */
                       <div className="flex items-center gap-1.5">
-                        {/* El ojo: la pieza se ve antes de decidir
-                            nada sobre ella. */}
+                        {/* The eye: the piece is seen before deciding
+                            anything about it. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -243,12 +244,11 @@ function Contenido() {
                           aria-label={`Ver ${item.title}`}
                           title="Ver el recurso"
                         />
-                        {/* Los recursos del colegio son suyos: se editan
-                            y se miran. Los del equipo de Lumen se
-                            consultan, nada más. */}
+                        {/* The resources of the school are its own: they are edited and
+                            seen. The ones of the Lumen team are only consulted. */}
                         {item.origin === "colegio" ? (
                           <>
-                            {/* El lápiz: los valores del recurso. */}
+                            {/* The pencil: the values of the resource. */}
                             <Button
                               variant="outline"
                               size="xs"
@@ -258,8 +258,8 @@ function Contenido() {
                               aria-label={`Editar ${item.title}`}
                               title="Editar el recurso"
                             />
-                            {/* Las características: la ficha de la
-                                pieza y de su archivo. */}
+                            {/* The characteristics: the card of the piece
+                                and of its file. */}
                             <Button
                               variant="outline"
                               size="xs"
@@ -269,8 +269,8 @@ function Contenido() {
                               aria-label={`Características de ${item.title}`}
                               title="Ver las características del recurso"
                             />
-                            {/* Solo los recursos del colegio son suyos
-                                para quitar: los del equipo de Lumen no. */}
+                            {/* Only the resources of the school are its own
+                                to remove: the ones of the Lumen team are not. */}
                             <Button
                               variant="ghost"
                               size="xs"
@@ -318,22 +318,22 @@ function Contenido() {
         </p>
       </SectionCard>
 
-      {/* El recurso, como es: el ojo. Se abre sobre la estantería, sin
-          salir de la vista. */}
+      {/* The resource, as it is: the eye. It opens over the shelf, without
+          leaving the view. */}
       <SchoolMaterialPreview
         key={previewId ?? "vista-previa-cerrada"}
         materialId={previewId}
         onClose={() => setPreviewId(null)}
       />
 
-      {/* El lápiz: los valores del recurso del colegio. */}
+      {/* The pencil: the values of the resource of the school. */}
       <SchoolMaterialEditor
         key={editorId ?? "editor-cerrado"}
         materialId={editorId}
         onClose={() => setEditorId(null)}
       />
 
-      {/* Las características: la ficha de la pieza y de su archivo. */}
+      {/* The characteristics: the card of the piece and of its file. */}
       <SchoolMaterialCard
         key={cardId ?? "ficha-cerrada"}
         materialId={cardId}

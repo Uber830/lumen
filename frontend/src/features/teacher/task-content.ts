@@ -1,15 +1,11 @@
-// =============================================================================
 // The content of a task: the consignas and the criteria of evaluation.
-// -----------------------------------------------------------------------------
-// The task keeps one text for both: the description. The module of
-// creation writes the two parts apart and the student reads them apart,
-// and `description-parts.ts` is the one that knows where the seam is.
-// =============================================================================
+// The task keeps one text for both, the description: creation writes the two parts apart and
+// the student reads them apart, and `description-parts.ts` knows where the seam is.
 
 import { composeDescription, splitDescription } from "@/features/teacher/description-parts";
 
 /** The heading that separates the consignas from the criteria. */
-export const TASK_CRITERIA_HEADING = "Criterios de evaluación";
+const TASK_CRITERIA_HEADING = "Criterios de evaluación";
 
 /** The description of a task, with the consignas and the criteria. */
 export function composeTaskDescription(consignas: string, criterios: string): string | null {

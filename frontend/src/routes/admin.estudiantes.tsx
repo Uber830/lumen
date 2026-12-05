@@ -3,6 +3,15 @@ import { GraduationCap, KeyRound, Lock, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
+import { Select } from "@/components/select-field";
+import {
   Button,
   PanelTable,
   Chip,
@@ -15,27 +24,18 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { Select } from "@/components/select-field";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/dialog";
+import type { SchoolMember } from "@/features/academics/types";
 import { ActivationLinksCard, type ActivationLink } from "@/features/admin/activation-links";
 import { BulkBar, SelectBox } from "@/features/admin/bulk-bar";
 import { MemberEditDialog } from "@/features/admin/member-edit-dialog";
 import { MemberManageDialog } from "@/features/admin/member-manage-dialog";
-import type { SchoolMember } from "@/features/academics/types";
-import { activationLink, useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
 import {
   useSchoolCourseOptions,
   useSchoolStudents,
   type SchoolMemberRow,
 } from "@/lib/school/community";
 import { formatShortDate } from "@/lib/school/material";
+import { activationLink, useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
 
 export const Route = createFileRoute("/admin/estudiantes")({
   head: () => ({

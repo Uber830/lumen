@@ -1,10 +1,6 @@
-// =============================================================================
 // The process, the roles and the coverage.
-// -----------------------------------------------------------------------------
-// Three blocks that share the same grammar: a kicker, a title and a
-// grid of cells separated by hairlines. No cards, no shadows: the
-// lines are what holds the page together.
-// =============================================================================
+// Three blocks with the same grammar: a kicker, a title and a grid of cells
+// separated by hairlines. No cards, no shadows: the lines hold the page together.
 
 import type { SiteCoverage, SiteProcess, SiteRoles } from "../types";
 import { CONTAINER, CheckMark, Chip, DashMark, SectionKicker, SectionTitle, SpecPanel } from "./ui";

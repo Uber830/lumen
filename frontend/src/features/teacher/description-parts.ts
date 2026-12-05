@@ -1,21 +1,9 @@
-// =============================================================================
 // A description that carries two parts.
-// -----------------------------------------------------------------------------
-// Some content is written in two blocks: the consignas and the criteria
-// of a task, the consignas and the rubric of an evaluation. The API
-// keeps one text, so the two blocks are joined by a heading.
-//
-// The reader splits the text with this same function, so both sides
-// agree on where one ends and the other begins.
-// =============================================================================
+// The consignas and the criteria of a task, or the consignas and the rubric of an evaluation:
+// the API keeps one text, so the two blocks are joined by a heading. The reader splits it
+// with the same function, so both sides agree on where one part ends.
 
-/**
- * The description with its two parts.
- *
- * It returns null when there is nothing to write: a piece of content
- * without text is a piece of content without description, not one with
- * an empty description.
- */
+/** The description with its two parts; null when there is nothing to write, not an empty text. */
 export function composeDescription(first: string, second: string, heading: string): string | null {
   const instructions = first.trim();
   const criteria = second.trim();

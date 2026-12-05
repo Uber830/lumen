@@ -1,12 +1,7 @@
-// =============================================================================
 // The types of the student views.
-// -----------------------------------------------------------------------------
-// The shapes the screens of the student share: the urgency of a task, the
-// graded work of a period and the row of the list of subjects.
-//
-// The hooks keep their own entity types where they live; this file holds
-// the ones that are the business of the views.
-// =============================================================================
+// The shapes the screens of the student share: the urgency of a task, the graded
+// work of a period and the row of the list of subjects. The hooks keep their
+// own entity types where they live.
 
 /** How urgent a task is, in the words the reader knows. */
 export type StudentUrgency = {
@@ -15,7 +10,7 @@ export type StudentUrgency = {
 };
 
 /** The kind of the piece of work the student owes. */
-export type StudentWorkKind = "Tarea" | "Evaluación";
+type StudentWorkKind = "Tarea" | "Evaluación";
 
 /** A piece of work that already has a grade. */
 export type GradedWork = {

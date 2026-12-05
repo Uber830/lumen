@@ -144,7 +144,7 @@ function Personalizacion() {
             disabled={updateIdentity.isPending || identity.isLoading}
             onClick={() => {
               if (!canEdit) return;
-              onSave();
+              void onSave();
             }}
             aria-disabled={!canEdit}
             aria-describedby={canEdit ? undefined : "identity-write-reason"}
@@ -401,7 +401,7 @@ function Personalizacion() {
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
     reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
     reader.readAsDataURL(file);
   });

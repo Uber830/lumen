@@ -1,26 +1,16 @@
-// =============================================================================
 // The member management drawer (admin).
-// -----------------------------------------------------------------------------
-// Opens when an admin clicks a teacher or a student in the list. Shows the
-// data of the person (Correo, curso, ingreso, acceso, estado) and lets the
-// admin edit them or turn the access off.
-//
-// Deactivating soft-revokes the membership: the backend refuses to revoke
-// the admin themselves or the last admin.
-//
-// A self-contained overlay (the pattern used elsewhere in the app, e.g.
-// the ICFES question modal) rather than the Radix dialog barrel, which
-// the current bundler does not resolve from the route graph.
-// =============================================================================
+// Opens when an admin clicks a teacher or a student: their data (Correo, curso, ingreso, acceso,
+// estado) to edit and their access to soft-revoke, which the backend refuses for the admin or
+// the last admin. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
-import { useEffect, useState } from "react";
 import { Info, KeyRound, Link2, Power, PowerOff, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
+import type { SchoolMember } from "@/features/academics/types";
 import { CopyableActivationLink } from "@/features/admin/activation-links";
 import { useCreateActivationLink, useUpdateMembership } from "@/lib/users/invitations";
 import { activationLink } from "@/lib/users/invitations";
-import type { SchoolMember } from "@/features/academics/types";
 
 export function MemberManageDialog({
   member,

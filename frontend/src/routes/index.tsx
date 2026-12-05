@@ -1,10 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-import { LandingPage } from "@/features/site/components/landing-page";
-
 // The typeface of the title, preloaded: it is the first thing the
 // reader waits for.
 import spaceGroteskWoff2 from "@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url";
+import { createFileRoute } from "@tanstack/react-router";
+
+import { LandingPage } from "@/features/site/components/landing-page";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL ?? "https://lumen.co").replace(/\/$/, "");
 

@@ -1,22 +1,11 @@
-// =============================================================================
 // The subjects of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-//
-// This is the index of the academic life of the student: what he studies,
-// who teaches it, how he is doing and what he still owes in each one.
-//
-// The numbers of the last column are the way into the lists where that
-// work is done: the count of the tasks opens the tasks of the subject and
-// the count of the evaluations opens the evaluations of the subject. The
-// index is not a summary that leaves the reader stuck: every figure is a
-// door.
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it.
+// What the student studies, who teaches it, how he is doing and what he owes.
+// The counts of the last column open the tasks or the evaluations of the subject.
 
 import { useRouteContext } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import {
   ButtonLink,
@@ -40,11 +29,11 @@ import {
   pendingEvaluations,
   teacherOfSubject,
 } from "@/features/student/student-data";
-import { useMySubmissions } from "@/features/student/use-my-submissions";
-import { useMySubjects } from "@/features/student/use-my-subjects";
-import { useMyTeachers } from "@/features/student/use-my-teachers";
-import { useStudentEvaluations } from "@/features/student/use-evaluations";
 import type { SubjectOverview } from "@/features/student/types";
+import { useStudentEvaluations } from "@/features/student/use-evaluations";
+import { useMySubjects } from "@/features/student/use-my-subjects";
+import { useMySubmissions } from "@/features/student/use-my-submissions";
+import { useMyTeachers } from "@/features/student/use-my-teachers";
 import { formatNumber } from "@/lib/format";
 import { useStudentGrades } from "@/lib/grades/student";
 import { useTasks } from "@/lib/storage/hooks";

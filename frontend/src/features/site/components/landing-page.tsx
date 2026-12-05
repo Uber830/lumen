@@ -1,14 +1,9 @@
-// =============================================================================
 // The landing of the public site.
-// -----------------------------------------------------------------------------
-// The page is an index, not a collection of cards: a fixed set of
-// blocks, all of them filled with the content the API serves. The
-// blocks that are not published are simply not in the copy.
-//
-// The first element of the page is the skip link: it is the first
-// thing a keyboard reaches.
-// =============================================================================
+// A fixed set of blocks filled with the content the API serves; the ones that
+// are not published are simply not in the copy. The skip link is the first
+// element of the page, so it is the first thing a keyboard reaches.
 
+import { useSiteContent } from "../use-site-content";
 import { CatalogIndex } from "./catalog-index";
 import { CtaSection } from "./cta-section";
 import { FaqSection } from "./faq-section";
@@ -17,7 +12,6 @@ import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { SiteHeroSection } from "./site-hero";
 import { CONTAINER } from "./ui";
-import { useSiteContent } from "../use-site-content";
 
 export function LandingPage() {
   const site = useSiteContent();

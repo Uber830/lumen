@@ -9,15 +9,7 @@ import { useSchool, useSetSchoolMaterialAccess } from "@/lib/platform/hooks";
 import { MATERIAL_STATUS_LABEL, MATERIAL_STATUS_TONE } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 
-/**
- * The sheet of a school.
- *
- * It shows the figures of the institution and its coverage of the
- * catalog: every piece has a switch, and the change is saved right
- * away. When the server asks for a confirmation (a published piece
- * that loses a school), the sheet says which schools are affected
- * before sending the same request confirmed.
- */
+/** The sheet of a school: figures and catalog coverage; a 409 lists the schools to confirm. */
 export function SchoolPanel({
   schoolId,
   onClose,

@@ -1,15 +1,7 @@
-// =============================================================================
 // The file that is still in the computer of the teacher.
-// -----------------------------------------------------------------------------
-// Before a task is published, the file the teacher attached is only a
-// file in the browser: it is not in the server yet. This piece shows it
-// anyway, so the teacher can see what the student is going to receive:
-//
-//   - a text file is read here, in the app;
-//   - a PDF or an image is drawn here, in an <iframe>;
-//   - anything else is named, and it is opened and downloaded from the
-//     app once it is published.
-// =============================================================================
+// Before a task is published the attached file only exists in the browser. This
+// piece shows it anyway, so the teacher sees what the student will receive: a
+// text file read in the app, a PDF or an image in an <iframe>, anything else named.
 
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -91,11 +83,8 @@ export function LocalFile({
               title={file.name}
               className="h-[45vh] w-full rounded-idx border border-border bg-card"
             />
-            {/*
-              Not every browser draws a PDF inside the page: the
-              document opens in its own tab, where it is drawn by the
-              browser itself.
-            */}
+            {/* Not every browser draws a PDF inside the page: the document opens in
+                its own tab, where the browser itself draws it. */}
             <a
               href={url}
               target="_blank"

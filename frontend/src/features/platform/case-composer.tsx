@@ -10,22 +10,7 @@ import { CaseMessageForm } from "@/features/support/case-message-form";
 import { useAnswerCase, useUploadCaseAttachment } from "@/lib/platform/hooks";
 import type { CaseSummary } from "@/lib/platform/types";
 
-/**
- * The answer of the platform team.
- *
- * It answers one case or several at once: the body is the same for
- * all of them and each conversation keeps its own turn. What is
- * written here stays in the history of the case.
- *
- * The answer may carry files, the same way the school's request does:
- * a guide, a capture of the fix, the document the school asked for.
- *
- * The file goes to the store of the school of the case, so when one
- * answer reaches several schools each one gets its own copy of it.
- *
- * The form is the shared one: the panel of the school and this desk
- * write in the same thread and look the same.
- */
+/** The answer of the platform team: one or several cases at once, the same body, one turn each. */
 export function CaseComposer({
   open,
   cases,

@@ -1,15 +1,7 @@
-// =============================================================================
 // The student's evaluations.
-// -----------------------------------------------------------------------------
-// An evaluation is authored by a teacher on a course subject. The student
-// sees the published ones, starts an attempt, answers the questions and
-// submits it.
-//
-// The answer keys reach the browser only when the teacher closed the
-// evaluation: the student reads the truth of the questions they answered
-// in the review of their own attempt. This module sends answers and reads
-// results; it never decides a grade.
-// =============================================================================
+// An evaluation is authored by a teacher on a course subject; the student takes
+// the published ones. The answer keys reach the browser only when the teacher
+// closed it: this sends answers and reads results, and never decides a grade.
 
 import {
   useMutation,
@@ -19,8 +11,8 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 
-import { api } from "@/lib/api/client";
 import type { CourseSubjectSummary } from "@/features/academics/types";
+import { api } from "@/lib/api/client";
 import type {
   Evaluation,
   EvaluationAnswer,
@@ -29,7 +21,7 @@ import type {
   EvaluationQuestion,
 } from "@/lib/api/types";
 
-export const evaluationKeys = {
+const evaluationKeys = {
   list: (schoolId: string) => ["evaluations", "student", schoolId] as const,
   questions: (evaluationId: string) => ["evaluations", "questions", evaluationId] as const,
   answers: (attemptId: string) => ["evaluations", "answers", attemptId] as const,
@@ -43,13 +35,8 @@ export type StudentEvaluation = Evaluation & {
   attempt: EvaluationAttempt | null;
 };
 
-/**
- * The evaluations the student may take, with their own attempt.
- *
- * The API already hides the draft evaluations and the attempts of the
- * other students; the join with the course subjects only adds the
- * names the list renders.
- */
+/** The evaluations the student may take, with their own attempt: the API hides the drafts and the
+ *  attempts of others; the join only adds the names. */
 export function useStudentEvaluations(
   schoolId: string | null,
   studentId: string | null,
@@ -117,19 +104,14 @@ export type AttemptReviewItem = {
 };
 
 /** The review of an attempt, read by the student who made it. */
-export type AttemptReview = {
+type AttemptReview = {
   attempt: EvaluationAttempt;
   graded: boolean;
   items: AttemptReviewItem[];
 };
 
-/**
- * The review of an attempt: the questions, what the student answered and
- * the truth.
- *
- * The truth (the answer key) only comes when the attempt is graded: an
- * evaluation the teacher has not reviewed yet has no answer to show.
- */
+/** The review of an attempt: the questions, what the student answered and the truth, which only
+ *  comes once the attempt is graded. */
 export function useAttemptReview(attemptId: string | null): UseQueryResult<AttemptReview, Error> {
   return useQuery({
     queryKey: attemptId ? evaluationKeys.review(attemptId) : ["evaluations", "review", "none"],
@@ -138,19 +120,15 @@ export function useAttemptReview(attemptId: string | null): UseQueryResult<Attem
   });
 }
 
-/**
- * Start an attempt.
- *
- * Idempotent on the server: a student who reloads the page keeps the
- * attempt they already had.
- */
+/** Start an attempt. Idempotent on the server: a reload keeps the attempt the
+ *  student already had. */
 export function useStartEvaluationAttempt(): UseMutationResult<EvaluationAttempt, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (evaluationId: string) =>
       api.post<EvaluationAttempt>(`/v1/evaluations/${evaluationId}/attempts`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["evaluations"] });
+      void qc.invalidateQueries({ queryKey: ["evaluations"] });
     },
   });
 }
@@ -162,12 +140,8 @@ export type EvaluationAnswerInput =
   | { kind: "true_false"; value: boolean }
   | { kind: "open"; text: string };
 
-/**
- * The body the API expects for an answer.
- *
- * The API takes exactly one of the four shapes, so the answer kind
- * decides which one is sent.
- */
+/** The body the API expects for an answer: it takes exactly one of the four shapes, so the answer
+ *  kind decides which one is sent. */
 export function answerPayload(questionId: string, answer: EvaluationAnswerInput) {
   switch (answer.kind) {
     case "multiple_choice":
@@ -195,7 +169,7 @@ export function useSaveEvaluationAnswer(): UseMutationResult<
         answerPayload(questionId, answer),
       ),
     onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
+      void qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
     },
   });
 }
@@ -211,7 +185,7 @@ export function useClearEvaluationAnswer(): UseMutationResult<
     mutationFn: ({ attemptId, questionId }) =>
       api.delete<void>(`/v1/evaluations/attempts/${attemptId}/answers/${questionId}`),
     onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
+      void qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
     },
   });
 }
@@ -223,7 +197,7 @@ export function useSubmitEvaluationAttempt(): UseMutationResult<EvaluationAttemp
     mutationFn: (attemptId: string) =>
       api.post<EvaluationAttempt>(`/v1/evaluations/attempts/${attemptId}/submit`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["evaluations"] });
+      void qc.invalidateQueries({ queryKey: ["evaluations"] });
     },
   });
 }

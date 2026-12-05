@@ -1,14 +1,7 @@
-// =============================================================================
 // The notifications hooks: the list, the unread count and the read markers.
-// -----------------------------------------------------------------------------
-// The bell in the app shell reads two things: how many notifications are
-// unread (the badge) and the list itself (the panel). The list is only
-// fetched when the panel is open, so the badge stays cheap.
-//
-// The badge is not polled: the server pushes an event when there is
-// something new, and the count is asked for again. The event says what
-// happened, not what it is, so what is shown always comes from the API.
-// =============================================================================
+// The bell reads the unread count and the list, which is only fetched while the
+// panel is open, so the badge stays cheap. The badge is not polled: the server
+// pushes an event and the count is asked for again, so it always comes from the API.
 
 import {
   useMutation,
@@ -19,32 +12,26 @@ import {
 } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
-import { useEvent } from "@/lib/events/event-stream";
 import type {
   Notification,
   NotificationKind,
   NotificationPreferences,
   UnreadCount,
 } from "@/lib/api/types";
-
-export type { Notification, NotificationKind, NotificationPreferences, UnreadCount };
+import { useEvent } from "@/lib/events/event-stream";
 
 /** How many notifications the panel asks for. */
-export const NOTIFICATION_PAGE_SIZE = 20;
+const NOTIFICATION_PAGE_SIZE = 20;
 
-export const queryKeys = {
+const queryKeys = {
   list: (userId: string, unreadOnly: boolean) =>
     ["notifications", "list", userId, unreadOnly] as const,
   unreadCount: (userId: string) => ["notifications", "unread_count", userId] as const,
   preferences: (userId: string) => ["notifications", "preferences", userId] as const,
 };
 
-/**
- * The notifications of the signed-in user, newest first.
- *
- * The panel mounts this when it opens, so the query is disabled while it
- * is closed.
- */
+/** The notifications of the signed-in user, newest first. The panel mounts this when it opens, so
+ *  the query is disabled while it is closed. */
 export function useNotifications(
   userId: string | null,
   options: { unreadOnly?: boolean; enabled?: boolean } = {},
@@ -61,20 +48,15 @@ export function useNotifications(
   });
 }
 
-/**
- * How many notifications the user has not read.
- *
- * This is what the badge shows, so it has to be right the moment it
- * changes: the server pushes the event and the count is asked for
- * again. There is no polling.
- */
+/** How many notifications the user has not read: the badge, so it has to be right the moment it
+ *  changes. The server pushes the event; there is no polling. */
 export function useUnreadCount(userId: string | null): UseQueryResult<UnreadCount, Error> {
   const qc = useQueryClient();
 
   useEvent("notification", () => {
     if (!userId) return;
-    qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
-    qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
+    void qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
+    void qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
   });
 
   return useQuery({
@@ -94,8 +76,8 @@ export function useMarkNotificationRead(
       api.post<Notification>(`/v1/notifications/${notificationId}/read`),
     onSuccess: () => {
       if (userId) {
-        qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
-        qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
+        void qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
+        void qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
       }
     },
   });
@@ -110,8 +92,8 @@ export function useMarkAllNotificationsRead(
     mutationFn: () => api.post<{ updated: number }>("/v1/notifications/read-all"),
     onSuccess: () => {
       if (userId) {
-        qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
-        qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
+        void qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
+        void qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
       }
     },
   });
@@ -126,19 +108,15 @@ export function useDismissNotification(
     mutationFn: (notificationId: string) => api.delete<void>(`/v1/notifications/${notificationId}`),
     onSuccess: () => {
       if (userId) {
-        qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
-        qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
+        void qc.invalidateQueries({ queryKey: queryKeys.unreadCount(userId) });
+        void qc.invalidateQueries({ queryKey: ["notifications", "list", userId] });
       }
     },
   });
 }
 
-/**
- * What the user wants to be told about, and how.
- *
- * The answer has one entry per kind, with the defaults already
- * filled in by the API.
- */
+/** What the user wants to be told about, and how: one entry per kind, with the defaults already
+ *  filled in by the API. */
 export function useNotificationPreferences(
   userId: string | null,
 ): UseQueryResult<NotificationPreferences, Error> {
@@ -149,12 +127,8 @@ export function useNotificationPreferences(
   });
 }
 
-/**
- * Change what the user wants to be told about.
- *
- * The change is applied to the cache right away, so the toggle moves
- * with the finger, and the cache is rolled back if the API refuses it.
- */
+/** Change what the user wants to be told about: applied to the cache right away so the toggle moves
+ *  with the finger, and rolled back if the API refuses it. */
 export function useUpdateNotificationPreferences(
   userId: string | null,
 ): UseMutationResult<
@@ -195,7 +169,7 @@ export function useUpdateNotificationPreferences(
     },
     onSettled: () => {
       if (userId) {
-        qc.invalidateQueries({ queryKey: queryKeys.preferences(userId) });
+        void qc.invalidateQueries({ queryKey: queryKeys.preferences(userId) });
       }
     },
   });

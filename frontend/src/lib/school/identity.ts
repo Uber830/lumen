@@ -1,14 +1,7 @@
-// =============================================================================
 // The visible identity of the school.
-// -----------------------------------------------------------------------------
-// The name, the shield and the primary colour. The school changes its own
-// identity; the platform does not write here.
-//
-// The colour is validated in the backend: it returns the WCAG ratio of
-// the colour against the background and the surface of the panel, and
-// refuses to save a colour below 4.5:1. The interface shows the ratio
-// and the reason of the refusal.
-// =============================================================================
+// The name, the shield and the primary colour; the school changes its own identity and the
+// platform does not write here. The backend returns the WCAG ratio of the colour against the
+// panel and refuses to save one below 4.5:1; the interface shows the ratio and the reason.
 
 import {
   useMutation,
@@ -21,7 +14,7 @@ import {
 import { api } from "@/lib/api/client";
 
 /** The contrast of the primary colour, calculated by the backend. */
-export type ColorContrast = {
+type ColorContrast = {
   background_ratio: number;
   surface_ratio: number;
   min_ratio: number;
@@ -29,7 +22,7 @@ export type ColorContrast = {
 };
 
 /** The visible identity of the school. */
-export type SchoolIdentity = {
+type SchoolIdentity = {
   display_name: string;
   name: string;
   logo_url: string | null;
@@ -37,15 +30,9 @@ export type SchoolIdentity = {
   contrast: ColorContrast | null;
 };
 
-/**
- * The samples of the mockup. Every one of them passes the contrast
- * check against the panel: the backend calculates it, and this list is
- * the one the panel offers.
- *
- * The panel is light, so the samples are the darker shade of each hue:
- * the accent is the background of the buttons, and the text on them is
- * white.
- */
+/** The samples of the mockup, every one of them passing the contrast check the backend
+ *  calculates. The panel is light, so they are the darker shade of each hue: the accent is
+ *  the background of the buttons and the text on them is white. */
 export const COLOR_SAMPLES = [
   { name: "Azul", value: "#1A4CF0" },
   { name: "Verde", value: "#0E7A3D" },
@@ -59,7 +46,7 @@ const PANEL_BACKGROUND = "#fcfcfd";
 const PANEL_SURFACE = "#ffffff";
 
 /** The minimum ratio a colour needs to keep the text readable (WCAG AA). */
-export const MINIMUM_CONTRAST = 4.5;
+const MINIMUM_CONTRAST = 4.5;
 
 /** The relative luminance of a colour, as WCAG 2.1 defines it. */
 function luminance(color: string): number | null {
@@ -73,14 +60,9 @@ function luminance(color: string): number | null {
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
-/**
- * The contrast of a colour against the panel.
- *
- * It is the same calculation the backend does, so the notice of the
- * view can talk about the colour that is being picked, not only about
- * the one that was saved. The backend still has the last word when the
- * colour is saved.
- */
+/** The contrast of a colour against the panel, the same calculation the backend does, so the
+ *  notice can talk about the colour being picked. The backend still has the last word when
+ *  the colour is saved. */
 export function colorContrast(color: string): {
   min_ratio: number;
   minimum: number;
@@ -105,7 +87,7 @@ export function colorContrast(color: string): {
   };
 }
 
-export const identityKeys = {
+const identityKeys = {
   settings: () => ["school", "settings"] as const,
 };
 
@@ -117,12 +99,8 @@ export function useSchoolIdentity(): UseQueryResult<SchoolIdentity, Error> {
   });
 }
 
-/**
- * Save the name and the colour.
- *
- * The backend refuses a colour with a low contrast and answers with
- * the fields that failed, so the message reaches the right control.
- */
+/** Save the name and the colour. The backend refuses a colour with a low contrast and answers
+ *  with the fields that failed, so the message reaches the right control. */
 export function useUpdateSchoolIdentity(): UseMutationResult<
   SchoolIdentity,
   Error,
@@ -132,17 +110,13 @@ export function useUpdateSchoolIdentity(): UseMutationResult<
   return useMutation({
     mutationFn: (patch) => api.patch<SchoolIdentity>("/v1/school/settings", patch),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: identityKeys.settings() });
+      void qc.invalidateQueries({ queryKey: identityKeys.settings() });
     },
   });
 }
 
-/**
- * Upload the shield of the school.
- *
- * The file is sent as it is: the backend reads the type from the
- * content and refuses what is not a PNG, an SVG or a JPEG.
- */
+/** Upload the shield of the school. The file is sent as it is: the backend reads the type
+ *  from the content and refuses what is not a PNG, an SVG or a JPEG. */
 export function useUploadSchoolLogo(): UseMutationResult<SchoolIdentity, Error, File> {
   const qc = useQueryClient();
   return useMutation({
@@ -167,7 +141,7 @@ export function useUploadSchoolLogo(): UseMutationResult<SchoolIdentity, Error, 
       return (await response.json()) as SchoolIdentity;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: identityKeys.settings() });
+      void qc.invalidateQueries({ queryKey: identityKeys.settings() });
     },
   });
 }

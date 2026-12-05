@@ -1,16 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { getCurrentSession } from "@/lib/auth/functions";
-import { readAccessToken } from "@/lib/auth/cookies.server";
 import { apiAs } from "@/lib/api/client";
+import { readAccessToken } from "@/lib/auth/cookies.server";
+import { getCurrentSession } from "@/lib/auth/functions";
 
-/**
- * ICFES access check.
- *
- * Reads the entitlements row for the caller's school and says whether
- * ICFES is currently enabled. The entitlements table is the single
- * source of truth.
- */
+/** ICFES access check: reads the caller's school entitlements row, the single source of truth. */
 export const getIcfesAccess = createServerFn({ method: "GET" }).handler(async () => {
   const session = await getCurrentSession();
   if (!session) {

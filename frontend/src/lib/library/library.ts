@@ -1,26 +1,14 @@
-// =============================================================================
 // The library that the roles read.
-// -----------------------------------------------------------------------------
-// The administrator manages the library of the school: it sees every piece
-// and decides who gets it. The teacher and the student read it: they get
-// the pieces that the editorial team published for them and that the
-// platform enabled for the school.
-//
-// The audience of the piece is the gate, and it is the server that applies
-// it: the browser never filters the catalog, it only asks for the page it
-// wants to see.
-//
-// The pieces are the ones of the platform catalog, so the card of the shelf
-// is the same one the administrator uses: a resource looks the same to the
-// team that publishes it and to the one that reads it.
-// =============================================================================
+// The teacher and the student read the pieces the editorial team published for them and the
+// platform enabled for the school; the administrator sees every piece and decides who gets it.
+// The audience is the gate and the server applies it: the browser only asks for the page.
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import { api, apiBaseUrl } from "@/lib/api/client";
 
 /** One course of the school a piece applies to. */
-export type LibraryCourse = {
+type LibraryCourse = {
   id: string;
   name: string;
 };
@@ -48,14 +36,14 @@ export type LibraryItem = {
 };
 
 /** The access of the school to a piece, confirmed. */
-export type LibraryAccess = {
+type LibraryAccess = {
   confirmed: boolean;
   enabled_at: string;
   note: string;
 };
 
 /** The file of a piece: the viewer shows it inside the platform. */
-export type LibraryFile = {
+type LibraryFile = {
   file_name: string;
   mime_type: string;
   size_bytes: number;
@@ -63,7 +51,7 @@ export type LibraryFile = {
 };
 
 /** One piece, with the file it carries. */
-export type LibraryDetail = LibraryItem & {
+type LibraryDetail = LibraryItem & {
   access: LibraryAccess;
   file: LibraryFile | null;
 };
@@ -85,13 +73,13 @@ export type LibraryPage = {
 };
 
 /** The filters of the list, as the URL sends them. */
-export type LibraryFilters = {
+type LibraryFilters = {
   q?: string;
   area?: string;
   page?: number;
 };
 
-export const libraryKeys = {
+const libraryKeys = {
   list: (filters: LibraryFilters) => ["school", "library", filters] as const,
   detail: (id: string) => ["school", "library", "detail", id] as const,
 };
@@ -99,12 +87,8 @@ export const libraryKeys = {
 /** How many pieces the shelf shows at once. */
 export const LIBRARY_PAGE_SIZE = 12;
 
-/**
- * The library, filtered and paginated in the server.
- *
- * The filters run in the database: the catalog of the platform is never
- * pulled into the browser to be filtered there.
- */
+/** The library, filtered and paginated in the server: the catalog of the platform is never
+ *  pulled into the browser to be filtered there. */
 export function useLibrary(filters: LibraryFilters): UseQueryResult<LibraryPage, Error> {
   return useQuery({
     queryKey: libraryKeys.list(filters),
@@ -128,13 +112,8 @@ export function useLibraryDetail(id: string | null): UseQueryResult<LibraryDetai
   });
 }
 
-/**
- * The content of the file of a piece.
- *
- * The file is served by the API and shown inside the platform: the piece is
- * consulted, not downloaded. The blob is fetched with the session cookie, so
- * the browser can show it without a public address.
- */
+/** The content of the file of a piece, fetched with the session cookie so the browser can
+ *  show it without a public address: the piece is consulted, not downloaded. */
 export async function fetchLibraryFile(id: string): Promise<Blob> {
   const response = await fetch(`${apiBaseUrl}/v1/school/library/${id}/file`, {
     credentials: "include",

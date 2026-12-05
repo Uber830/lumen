@@ -1,7 +1,7 @@
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 
-import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { NotificationPreferences } from "@/components/notifications/notification-preferences";
+import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { notificationRoleFor } from "@/features/notifications/format";
 import { ProfileNav } from "@/features/profile/profile-nav";
 
@@ -24,11 +24,7 @@ export const Route = createFileRoute("/perfil/notificaciones")({
 });
 
 /**
- * The notifications of the account, on their own screen.
- *
- * They live apart from the profile data on purpose: the menu of the
- * user has one entry for each of them, and each entry opens what it
- * says.
+ * The notifications of the account, on their own screen: the user menu has one entry for each.
  */
 function PerfilNotificaciones() {
   // The session comes from the parent /perfil route, which already

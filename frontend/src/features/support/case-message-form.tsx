@@ -1,14 +1,7 @@
-// =============================================================================
 // The form of a message in the support thread.
-// -----------------------------------------------------------------------------
-// The school opens a case and answers in its thread; the platform team
-// answers in the same thread. The two write in the same place, so the
-// two see the same form: the design lives here, once, and both sides
-// use it.
-//
-// The style is the one of the panel: square corners, the same fields,
-// the same buttons and the same way of attaching files.
-// =============================================================================
+// The school and the platform team write in the same thread, so both use this one form: the
+// design lives here once. Square corners, the fields and the buttons of the panel, and the
+// same way of attaching files.
 
 import { Send } from "lucide-react";
 import type { ReactNode } from "react";

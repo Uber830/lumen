@@ -1,19 +1,7 @@
-// =============================================================================
 // The text that carries formulas.
-// -----------------------------------------------------------------------------
-// A teacher writes a question and, when the question is about algebra
-// or geometry, writes LaTeX inside it:
-//
-//     ¿Cuánto vale $\frac{1}{2} + \frac{1}{4}$?
-//     Resolvé $3x - 7 = 14$ y mostrá el procedimiento.
-//
-// The formulas are drawn with KaTeX: the fraction is a fraction, the
-// root is a root and the letters are the letters of mathematics, not
-// a soup of slashes and underscores.
-//
-// The text that is not a formula keeps being text: it is escaped and
-// shown as it was written.
-// =============================================================================
+// A teacher writes LaTeX inside a question ("Resolvé $3x - 7 = 14$"). KaTeX
+// draws the formulas, and the text that is not a formula is escaped and shown
+// as it was written.
 
 import { useMemo } from "react";
 

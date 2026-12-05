@@ -45,10 +45,10 @@ Viven en `frontend/.env` (está en `.gitignore`; se crea a partir de
 `frontend/.env.example`). Todas son públicas: acaban en el bundle, así que
 aquí no va nada secreto.
 
-| Variable | Para qué |
-| --- | --- |
-| `VITE_API_URL` | la URL base del backend. Por defecto `http://localhost:8010` |
-| `VITE_SITE_URL` | la URL canónica del sitio público (Open Graph, canonical) |
+| Variable        | Para qué                                                     |
+| --------------- | ------------------------------------------------------------ |
+| `VITE_API_URL`  | la URL base del backend. Por defecto `http://localhost:8010` |
+| `VITE_SITE_URL` | la URL canónica del sitio público (Open Graph, canonical)    |
 
 Si `VITE_API_URL` no está, el cliente usa `http://localhost:8010` como
 respaldo. Si apunta a otro puerto, el frontend no carga datos y la consola
@@ -62,31 +62,40 @@ muestra errores de red.
 public/                 recursos estáticos (favicon, manifiesto, imagen OG)
 scripts/                los generadores de iconos e imagen de compartir
 src/
-  components/           UI reutilizable (app-shell, brand-logo, icfes/*, ui/*, chat-panel, …)
-  features/             lógica por módulo
+  components/           UI reutilizable (app-shell, brand-logo, ui-kit, chat-panel, …)
+    icfes/              banco de preguntas, simulacros y resultados
+    notifications/      la campana y las preferencias
+    panel/              los tokens del panel y su ámbito
+    ui/                 las tres primitivas de shadcn que usa la app
+  features/             lógica por módulo (admin, student, teacher, platform, site, …)
     site/               el sitio público: landing y acceso
       components/       una pieza por sección
       site.css          los tokens y la retícula del diseño «El Índice»
       types.ts          el contrato del contenido que llega de la API
       use-site-content.ts  la única llamada al endpoint del sitio
-  hooks/                use-mobile, use-plan
   lib/
     api/                el cliente de la API y los tipos de respuesta
     auth/               la sesión: auth del navegador, funciones de servidor, guardas
     billing/            useEntitlement, catálogo de planes
+    events/             el flujo de eventos (SSE) que comparte la app
     grades/             useStudentGrades
-    icfes/             useStartIcfesAttempt, useFinalizeIcfesAttempt
-    schemas/            esquemas zod (validación de formularios)
+    library/            la biblioteca de material
+    navigation/         el menú de cada rol
+    platform/           los hooks y los tipos de la plataforma
+    profile/            la foto del usuario
+    school/             lo del colegio: comunidad, cursos, material y soporte
     storage/            subida de archivos, fileUrl y los hooks de contenido/tareas/chat
-    users/              useInviteUser, useBulkInviteUsers, parseCsvInvitations
+    users/              useInviteUser y los tipos de las invitaciones
   routes/               rutas por archivo (cada .tsx es una ruta)
   routeTree.gen.ts      lo genera el plugin de TanStack Router
   router.tsx            la fábrica del router
   server.ts             el envoltorio de errores del SSR
   start.ts              el middleware de TanStack Start
   styles.css            la entrada de Tailwind
-  types/                los tipos del dominio
-tests/                  pruebas unitarias (Vitest) y e2e (Playwright)
+tests/
+  unit/                 pruebas unitarias (Vitest), en espejo de src/
+  e2e/                  pruebas de extremo a extremo (Playwright)
+  support/              lo que comparten: montaje de React, fixtures y dobles
 ```
 
 `routeTree.gen.ts` se genera solo y no se edita a mano: lo regeneran
@@ -199,12 +208,17 @@ La guía de estilo está en [`../docs/site-style-guide.md`](../docs/site-style-g
 ## Pruebas
 
 ```sh
-npm run test        # Vitest (unitarias)
+npm run test        # Vitest 5 (unitarias)
 npm run test:e2e    # Playwright (levanta el dev server solo)
 npm run typecheck   # tsc --noEmit
-npm run lint        # ESLint
+npm run lint        # Oxlint (vía Vite+)
+npm run format:check # Oxfmt (vía Vite+)
 npm run build       # bundle de producción en .output/
 ```
+
+Las unitarias viven en `tests/unit/` (en espejo de `src/`), las e2e en
+`tests/e2e/` y lo que comparten —el montaje de React, los fixtures y los
+dobles— en `tests/support/`.
 
 Las e2e arrancan su propio servidor de desarrollo en el puerto 5174 (o el
 `PORT` que se le pase). En una máquina sin las librerías de Chromium puede

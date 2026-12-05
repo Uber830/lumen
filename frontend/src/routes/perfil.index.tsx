@@ -2,11 +2,11 @@ import { createFileRoute, useRouteContext, useRouter } from "@tanstack/react-rou
 import { Check, Copy, Loader2, Sparkles, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { PasswordInput } from "@/components/password-input";
-import { generatePassword } from "@/lib/auth/password";
-import { getCurrentSession, updateProfile, type SessionContext } from "@/lib/auth/functions";
+import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { ProfileNav } from "@/features/profile/profile-nav";
+import { getCurrentSession, updateProfile, type SessionContext } from "@/lib/auth/functions";
+import { generatePassword } from "@/lib/auth/password";
 import { AvatarUploadError, uploadAvatar } from "@/lib/profile/upload";
 import { fileUrl } from "@/lib/storage/files";
 
@@ -268,12 +268,9 @@ function Perfil() {
   const { session } = useRouteContext({ from: "/perfil" });
   const router = useRouter();
 
-  // Form state — controlled inputs. Initialised exactly once from
-  // the route context snapshot, never from refreshSession() so the
-  // user's in-flight edits are not clobbered when an upload or save
-  // triggers a re-fetch. After onSave, refreshSession() updates the
-  // *snapshot* used for the avatar and the page title; the typed
-  // values are written by the form itself.
+  // Form state — controlled inputs, initialised once from the route context snapshot, never
+  // from refreshSession(): an upload or save must not clobber edits in flight. After onSave
+  // the snapshot feeds the avatar and the title; the form writes the typed values itself.
   const [fullName, setFullName] = useState<string>(() => session?.profile?.full_name ?? "");
   const [familyName, setFamilyName] = useState<string>(() => session?.profile?.family_name ?? "");
   const [email, setEmail] = useState<string>(() => session?.user.email ?? "");

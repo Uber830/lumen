@@ -1,17 +1,9 @@
-// =============================================================================
 // The dialog of a new piece of content of a course subject.
-// -----------------------------------------------------------------------------
-// The material of a course subject is published by the teacher: a link,
-// a note or a file. The three live in the same dialog, because they are
-// the same act: putting something in front of the students.
-//
-// A file is uploaded to the material of the course subject, so the
-// student opens it inside the app, the same as the rest of the material.
-// =============================================================================
+// A link, a note or a file: the three live in one dialog because they are the same act.
+// A file is uploaded to the material of the course subject, so the student opens it in the app.
 
 import { useState } from "react";
 
-import { Button, SegmentedControl } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -20,10 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
+import { Button, SegmentedControl } from "@/components/ui-kit";
 import { FileDrop } from "@/features/teacher/activities/file-pieces";
-import { useCreateContentItem } from "@/lib/storage/hooks";
+import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { uploadClassContent } from "@/lib/storage/files";
+import { useCreateContentItem } from "@/lib/storage/hooks";
 
 /** The three kinds of content the teacher can publish. */
 type ContentKind = "link" | "text" | "document";

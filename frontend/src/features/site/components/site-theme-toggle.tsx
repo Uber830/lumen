@@ -1,15 +1,7 @@
-// =============================================================================
 // The theme control of the public site.
-// -----------------------------------------------------------------------------
-// The theme is a preference of the person, not of the school: it lives
-// in the browser and never touches the backend. The same three choices
-// the panel offers —system, light, dark— with the same storage key, so
-// the choice made in one place is the choice in the other.
-//
-// The button is drawn like the rest of El Índice: a rectangle, a
-// hairline border and a monospaced label that says what the current
-// theme is. The state is in the label too, not only in the icon.
-// =============================================================================
+// The theme is a preference of the person, not of the school: it lives in the
+// browser and never touches the backend. It offers the same three choices as
+// the panel with the same storage key, so both places agree.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -89,12 +81,8 @@ function ThemeIcon({ preference }: { preference: ThemePreference }) {
 }
 
 export function SiteThemeToggle({ compact = false }: { compact?: boolean }) {
-  /*
-   * The preference lives in the browser. While hydrating, the server
-   * answers "system", so the markup matches what the server sent and
-   * React does not report a mismatch; right after, the stored
-   * preference settles in.
-   */
+  /* The preference lives in the browser. While hydrating the server answers "system", so the markup
+   *  matches and React reports no mismatch; the stored preference settles in right after. */
   const preference = useSyncExternalStore(subscribeTheme, getStoredTheme, getServerTheme);
 
   // While "system" is active, the OS changes are followed live.
