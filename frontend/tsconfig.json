@@ -3,10 +3,10 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "tests/**/*.ts",
+    "tests/**/*.tsx",
     "vite.config.ts",
     "vitest.config.ts",
-    "playwright.config.ts",
-    "eslint.config.js"
+    "playwright.config.ts"
   ],
   "exclude": ["src/components/ui/**"],
   "compilerOptions": {

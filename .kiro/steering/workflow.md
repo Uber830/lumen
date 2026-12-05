@@ -38,8 +38,8 @@ Aplican sin importar qué modelo LLM se esté usando.
 
 ## Antes de dar una tarea por terminada
 
-- Frontend: `npx tsc --noEmit`, `npx eslint src --quiet`, `npx vitest run`
-  y `npm run build`, todo en verde.
+- Frontend: `npm run typecheck`, `npm run lint`, `npm run format:check`,
+  `npm run test` y `npm run build`, todo en verde.
 - Backend: `uv run ruff check` y `uv run pytest` (con `TEST_DATABASE_URL`
   apuntando a la base de test local), en verde.
 - No marcar como terminado si algo de lo anterior falla.
