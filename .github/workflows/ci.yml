@@ -142,8 +142,13 @@ jobs:
       # the cookie of the session would not travel with the request.
       VITE_API_URL: http://localhost:8011
       # The password of the seeded accounts: it is a secret of the
-      # repository, and the tests read it from the environment.
-      LUMEN_SEED_PASSWORD: ${{ secrets.LUMEN_SEED_PASSWORD }}
+      # repository, and the tests read it from the environment. GitHub
+      # does not pass secrets to the pull requests Dependabot opens, so
+      # without it the job falls back to the development password the
+      # seed itself carries (`db/seed.sql` and `backend/seeds/*.sql`
+      # hold its Argon2id hash): the same value, and the database of the
+      # job is thrown away when it ends.
+      LUMEN_SEED_PASSWORD: ${{ secrets.LUMEN_SEED_PASSWORD || 'lumen-dev' }}
 
     steps:
       - uses: actions/checkout@v4
