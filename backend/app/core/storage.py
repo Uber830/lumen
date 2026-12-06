@@ -29,7 +29,9 @@ BUCKETS = (
 )
 
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
-MAX_LOGO_BYTES = 5 * 1024 * 1024
+# The shield of a school: the one limit the routers, the validator and the
+# frontend agree on (the panel refuses anything above 2 MB).
+MAX_LOGO_BYTES = 2 * 1024 * 1024
 # The file a school attaches to a support request.
 MAX_SUPPORT_ATTACHMENT_BYTES = 10 * 1024 * 1024
 
@@ -189,9 +191,9 @@ async def upload_school_logo(
     content_type: str,
     settings: Settings | None = None,
 ) -> str:
-    """Store the logo of a school in ``school-logos/{school_id}/logo.{ext}``.
+    """Store the logo of a school in ``school-logos/{school_id}/logo-{uuid}.{ext}``.
 
-    Accepts PNG, JPEG and SVG up to 5 MB.
+    Accepts PNG, JPEG and SVG up to 2 MB.
     """
     ext = _LOGO_MIME_EXT.get(content_type)
     if ext is None:
@@ -200,7 +202,7 @@ async def upload_school_logo(
             code="invalid_image_type",
         )
     if len(content) > MAX_LOGO_BYTES:
-        raise ValidationError("The image exceeds the 5 MB limit.", code="image_too_large")
+        raise ValidationError("The image exceeds the 2 MB limit.", code="image_too_large")
 
     relative = f"school-logos/{school_id}/logo-{uuid.uuid4().hex}.{ext}"
     try:

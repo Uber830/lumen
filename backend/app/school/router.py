@@ -799,7 +799,7 @@ async def upload_school_logo(
     content = await read_upload(
         file,
         max_bytes=storage.MAX_LOGO_BYTES,
-        detail="The image exceeds the 5 MB limit.",
+        detail="El escudo pesa más de 2 MB. Elige uno más liviano.",
     )
     content_type = identity.validate_logo(content, file.content_type or "")
 

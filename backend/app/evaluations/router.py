@@ -307,7 +307,7 @@ async def update_question(
 ) -> QuestionOut:
     """Update a question."""
     school_id = context.require_any_membership().school_id
-    question = await operations._get_question(session, question_id=question_id, school_id=school_id)
+    question = await operations.get_question(session, question_id=question_id, school_id=school_id)
     evaluation = await operations.get_evaluation(
         session, evaluation_id=question.evaluation_id, school_id=school_id
     )
@@ -339,7 +339,7 @@ async def delete_question(
 ) -> Response:
     """Delete a question."""
     school_id = context.require_any_membership().school_id
-    question = await operations._get_question(session, question_id=question_id, school_id=school_id)
+    question = await operations.get_question(session, question_id=question_id, school_id=school_id)
     evaluation = await operations.get_evaluation(
         session, evaluation_id=question.evaluation_id, school_id=school_id
     )

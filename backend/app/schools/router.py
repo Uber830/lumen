@@ -29,20 +29,6 @@ from app.schools.schemas import SchoolOut, SchoolUpdateRequest
 router = APIRouter(prefix="/v1/schools", tags=["schools"])
 
 
-def _require_school_admin(context: RequestContext) -> uuid.UUID:
-    """Resolve the school the caller administers, or 403.
-
-    The school comes from the caller's own membership, never the body.
-    """
-    membership = context.require_any_membership()
-    if membership.role != SchoolRole.SCHOOL_ADMIN:
-        raise ForbiddenError(
-            "Only school administrators can change the school settings.",
-            code="insufficient_role",
-        )
-    return membership.school_id
-
-
 def _require_customization(context: RequestContext) -> uuid.UUID:
     """Resolve the school whose identity the caller may change.
 
@@ -112,7 +98,7 @@ async def upload_my_school_logo(
     content = await read_upload(
         file,
         max_bytes=storage.MAX_LOGO_BYTES,
-        detail="The image exceeds the 5 MB limit.",
+        detail="El escudo pesa más de 2 MB. Elige uno más liviano.",
     )
     if not content:
         raise HTTPException(

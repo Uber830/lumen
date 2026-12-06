@@ -226,7 +226,7 @@ async def update_question(
     changes: dict[str, object],
 ) -> EvaluationQuestion:
     """Apply a partial update to a question."""
-    question = await _get_question(session, question_id=question_id, school_id=school_id)
+    question = await get_question(session, question_id=question_id, school_id=school_id)
     for field, value in changes.items():
         if value is not None:
             setattr(question, field, value)
@@ -241,12 +241,12 @@ async def delete_question(
     school_id: uuid.UUID,
 ) -> None:
     """Delete a question."""
-    question = await _get_question(session, question_id=question_id, school_id=school_id)
+    question = await get_question(session, question_id=question_id, school_id=school_id)
     await session.delete(question)
     await session.flush()
 
 
-async def _get_question(
+async def get_question(
     session: AsyncSession,
     *,
     question_id: uuid.UUID,
@@ -817,6 +817,7 @@ __all__ = [
     "delete_question",
     "get_attempt",
     "get_evaluation",
+    "get_question",
     "grade_answer",
     "grade_attempt",
     "list_answer_keys",
