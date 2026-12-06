@@ -101,3 +101,5 @@ export function useGradeAttempt(evaluationId: string) {
     },
   });
 }
+
+export type GradeAttemptResult = ReturnType<typeof useGradeAttempt>;

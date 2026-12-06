@@ -11,7 +11,7 @@ import {
 } from "@/components/dialog";
 import { Select, type SelectOption } from "@/components/select-field";
 import { Button } from "@/components/ui-kit";
-import type { useCreateTeacherAssignment } from "@/features/academics/hooks";
+import type { CreateTeacherAssignmentResult } from "@/features/academics/hooks";
 
 type AssignmentFormDialogProps = {
   formOpen: boolean;
@@ -26,7 +26,7 @@ type AssignmentFormDialogProps = {
   setCourseSubjectId: Dispatch<SetStateAction<string>>;
   courseSubjectOptions: SelectOption[];
   noCourseSubjects: boolean;
-  createAssignment: ReturnType<typeof useCreateTeacherAssignment>;
+  createAssignment: CreateTeacherAssignmentResult;
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   pending: boolean;
 };

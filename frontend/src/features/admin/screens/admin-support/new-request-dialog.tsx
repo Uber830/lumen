@@ -4,7 +4,8 @@ import { Dialog } from "@/components/dialog";
 import { Select } from "@/components/select-field";
 import { type PickedAttachment } from "@/features/admin/support-attachments";
 import { CaseMessageForm } from "@/features/support/case-message-form";
-import { SUPPORT_CATEGORIES, useOpenSupportCase } from "@/lib/school/support";
+import { SUPPORT_CATEGORIES } from "@/lib/school/support";
+import type { OpenSupportCaseResult } from "@/lib/school/support";
 
 type NewRequestDialogProps = {
   formOpen: boolean;
@@ -19,7 +20,7 @@ type NewRequestDialogProps = {
   attachments: PickedAttachment[];
   setAttachments: Dispatch<SetStateAction<PickedAttachment[]>>;
   formError: string | null;
-  openCase: ReturnType<typeof useOpenSupportCase>;
+  openCase: OpenSupportCaseResult;
   onOpenCase: () => Promise<void>;
 };
 

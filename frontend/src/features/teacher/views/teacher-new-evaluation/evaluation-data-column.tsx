@@ -3,7 +3,7 @@ import { type Dispatch, type SetStateAction } from "react";
 import { Select } from "@/components/select-field";
 import { SectionCard } from "@/components/ui-kit";
 import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
-import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
+import type { MyCourseSubjectsResult } from "@/features/teacher/use-my-course-subjects";
 
 import { tomorrowISO } from "./dates";
 
@@ -24,7 +24,7 @@ export function EvaluationDataColumn({
   setTitle: Dispatch<SetStateAction<string>>;
   effectiveCourseSubjectId: string;
   setCourseSubjectId: Dispatch<SetStateAction<string>>;
-  courses: ReturnType<typeof useMyCourseSubjects>["items"];
+  courses: MyCourseSubjectsResult["items"];
   dueAt: string;
   setDueAt: Dispatch<SetStateAction<string>>;
   duration: string;

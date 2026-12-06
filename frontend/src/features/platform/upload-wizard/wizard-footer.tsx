@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction } from "react";
 
 import { DialogFooter } from "@/components/dialog";
-import { useCreateMaterial } from "@/lib/platform/hooks";
+import type { CreateMaterialResult } from "@/lib/platform/hooks";
 
 export function WizardFooter({
   onClose,
@@ -17,7 +17,7 @@ export function WizardFooter({
   setStep: Dispatch<SetStateAction<number>>;
   canContinue: string | boolean;
   canPublish: boolean;
-  create: ReturnType<typeof useCreateMaterial>;
+  create: CreateMaterialResult;
   publish: () => Promise<void>;
 }) {
   return (

@@ -18,3 +18,5 @@ export function useDeleteConfirmation<T extends DeleteTarget = DeleteTarget>() {
     close: () => setTarget(null),
   };
 }
+
+export type DeleteConfirmationResult = ReturnType<typeof useDeleteConfirmation>;

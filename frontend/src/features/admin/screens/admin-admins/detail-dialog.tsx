@@ -10,13 +10,14 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import type { SchoolAdmin, useTransferPrincipal } from "@/lib/school/team";
+import type { SchoolAdmin } from "@/lib/school/team";
+import type { TransferPrincipalResult } from "@/lib/school/team";
 
 type AdminDetailDialogProps = {
   detail: SchoolAdmin | null;
   setDetail: Dispatch<SetStateAction<SchoolAdmin | null>>;
   canManage: boolean;
-  transfer: ReturnType<typeof useTransferPrincipal>;
+  transfer: TransferPrincipalResult;
   setToTransfer: Dispatch<SetStateAction<SchoolAdmin | null>>;
 };
 

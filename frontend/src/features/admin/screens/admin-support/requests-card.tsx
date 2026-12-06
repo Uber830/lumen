@@ -14,10 +14,11 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { useSchoolSupportCases, type SupportCaseSummary } from "@/lib/school/support";
+import { type SupportCaseSummary } from "@/lib/school/support";
+import type { SchoolSupportCasesResult } from "@/lib/school/support";
 
 type RequestsCardProps = {
-  cases: ReturnType<typeof useSchoolSupportCases>;
+  cases: SchoolSupportCasesResult;
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   setPage: Dispatch<SetStateAction<number>>;

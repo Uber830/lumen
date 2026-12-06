@@ -3,12 +3,12 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { Button } from "@/components/ui-kit";
 import { BulkBar } from "@/features/admin/bulk-bar";
-import type { useUpdateAdminRank } from "@/lib/school/team";
+import type { UpdateAdminRankResult } from "@/lib/school/team";
 
 type AdminsBulkActionsProps = {
   picked: string[];
   setPicked: Dispatch<SetStateAction<string[]>>;
-  updateRank: ReturnType<typeof useUpdateAdminRank>;
+  updateRank: UpdateAdminRankResult;
   pickedIncludesPrincipal: boolean;
   bulkReason: string;
   onBulkRank: () => Promise<void>;

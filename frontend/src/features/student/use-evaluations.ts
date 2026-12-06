@@ -209,3 +209,6 @@ export function answerFromRow(row: EvaluationAnswer): EvaluationAnswerInput | nu
   }
   return null;
 }
+
+export type SaveEvaluationAnswerResult = ReturnType<typeof useSaveEvaluationAnswer>;
+export type SubmitEvaluationAttemptResult = ReturnType<typeof useSubmitEvaluationAttempt>;

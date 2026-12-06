@@ -3,7 +3,8 @@ import { type Dispatch, type SetStateAction } from "react";
 import { Dialog } from "@/components/dialog";
 import { type PickedAttachment } from "@/features/admin/support-attachments";
 import { CaseMessageForm } from "@/features/support/case-message-form";
-import { useAddSupportMessage, type SupportCaseSummary } from "@/lib/school/support";
+import { type SupportCaseSummary } from "@/lib/school/support";
+import type { AddSupportMessageResult } from "@/lib/school/support";
 
 type ReplyDialogProps = {
   replyOpen: boolean;
@@ -13,7 +14,7 @@ type ReplyDialogProps = {
   setReply: Dispatch<SetStateAction<string>>;
   replyAttachments: PickedAttachment[];
   setReplyAttachments: Dispatch<SetStateAction<PickedAttachment[]>>;
-  addMessage: ReturnType<typeof useAddSupportMessage>;
+  addMessage: AddSupportMessageResult;
   onReply: () => Promise<void>;
 };
 

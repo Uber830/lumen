@@ -3,10 +3,10 @@ import { type Dispatch, type SetStateAction } from "react";
 
 import { SectionCard } from "@/components/ui-kit";
 import { MathText } from "@/features/math/math-text";
-import {
-  useSaveEvaluationAnswer,
-  useSubmitEvaluationAttempt,
-  type EvaluationAnswerInput,
+import { type EvaluationAnswerInput } from "@/features/student/use-evaluations";
+import type {
+  SaveEvaluationAnswerResult,
+  SubmitEvaluationAttemptResult,
 } from "@/features/student/use-evaluations";
 import type { EvaluationQuestion } from "@/lib/api/types";
 
@@ -48,8 +48,8 @@ export function QuestionCard({
   removeAnswer: () => void;
   handleSubmit: () => void;
   setIndex: Dispatch<SetStateAction<number>>;
-  save: ReturnType<typeof useSaveEvaluationAnswer>;
-  submit: ReturnType<typeof useSubmitEvaluationAttempt>;
+  save: SaveEvaluationAnswerResult;
+  submit: SubmitEvaluationAttemptResult;
 }) {
   return (
     <SectionCard

@@ -125,3 +125,7 @@ export function useActivateSimulator(): UseMutationResult<
     },
   });
 }
+
+export type SchoolSimulatorsResult = ReturnType<typeof useSchoolSimulators>;
+export type SimulatorResultsResult = ReturnType<typeof useSimulatorResults>;
+export type ActivateSimulatorResult = ReturnType<typeof useActivateSimulator>;

@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 
 import { Chip, Toolbar } from "@/components/ui-kit";
-import type { useSchoolCourseOptions, useSchoolTeachers } from "@/lib/school/community";
+import type { SchoolCourseOptionsResult, SchoolTeachersResult } from "@/lib/school/community";
 
 type TeachersToolbarProps = {
   query: string;
@@ -10,8 +10,8 @@ type TeachersToolbarProps = {
   applyStatus: (value: string) => void;
   courseId: string;
   applyCourse: (value: string) => void;
-  courses: ReturnType<typeof useSchoolCourseOptions>;
-  teachers: ReturnType<typeof useSchoolTeachers>;
+  courses: SchoolCourseOptionsResult;
+  teachers: SchoolTeachersResult;
   total: number;
 };
 

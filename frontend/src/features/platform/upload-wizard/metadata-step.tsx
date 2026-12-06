@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction } from "react";
 
 import { audienceLabel } from "@/features/resources/resource-meta";
-import { useCatalogOptions, usePlatformSchools } from "@/lib/platform/hooks";
+import type { CatalogOptionsResult, PlatformSchoolsResult } from "@/lib/platform/hooks";
 import { cn } from "@/lib/utils";
 
 export function MetadataStep({
@@ -24,7 +24,7 @@ export function MetadataStep({
   description,
   setDescription,
 }: {
-  options: ReturnType<typeof useCatalogOptions>;
+  options: CatalogOptionsResult;
   title: string;
   setTitle: Dispatch<SetStateAction<string>>;
   type: string;
@@ -37,7 +37,7 @@ export function MetadataStep({
   setVisibleTo: Dispatch<SetStateAction<string>>;
   schoolScope: "all" | "some";
   setSchoolScope: Dispatch<SetStateAction<"all" | "some">>;
-  schools: ReturnType<typeof usePlatformSchools>;
+  schools: PlatformSchoolsResult;
   selectedSchools: string[];
   toggleSchool: (schoolId: string) => void;
   description: string;

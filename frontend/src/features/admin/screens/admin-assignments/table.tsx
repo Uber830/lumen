@@ -11,7 +11,8 @@ import {
   tableHeadClass,
 } from "@/components/ui-kit";
 import { AssignmentSubjectChips } from "@/features/admin/assignment-subject-chips";
-import type { SchoolAssignment, useSchoolAssignments } from "@/lib/school/cycles";
+import type { SchoolAssignment } from "@/lib/school/cycles";
+import type { SchoolAssignmentsResult } from "@/lib/school/cycles";
 
 type AssignmentGroup = {
   teacherId: string;
@@ -25,7 +26,7 @@ type AssignmentGroup = {
 type SubjectsDialog = { teacherId: string; withActions: boolean };
 
 type AssignmentsTableProps = {
-  assignments: ReturnType<typeof useSchoolAssignments>;
+  assignments: SchoolAssignmentsResult;
   visibleGroups: AssignmentGroup[];
   subjectsDialog: SubjectsDialog | null;
   setSubjectsDialog: Dispatch<SetStateAction<SubjectsDialog | null>>;

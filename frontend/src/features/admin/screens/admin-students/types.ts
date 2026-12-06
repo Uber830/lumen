@@ -1,9 +1,9 @@
-import { useSchoolCourseOptions, useSchoolStudents } from "@/lib/school/community";
-import { useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
+import type { SchoolStudentsResult, SchoolCourseOptionsResult } from "@/lib/school/community";
+import type { InviteUserMutation, UpdateMembershipResult } from "@/lib/users/invitations";
 
-type StudentsQuery = ReturnType<typeof useSchoolStudents>;
-type CoursesQuery = ReturnType<typeof useSchoolCourseOptions>;
-type InviteMutation = ReturnType<typeof useInviteUser>;
-type UpdateMembershipMutation = ReturnType<typeof useUpdateMembership>;
+type StudentsQuery = SchoolStudentsResult;
+type CoursesQuery = SchoolCourseOptionsResult;
+type InviteMutation = InviteUserMutation;
+type UpdateMembershipMutation = UpdateMembershipResult;
 
 export type { CoursesQuery, InviteMutation, StudentsQuery, UpdateMembershipMutation };

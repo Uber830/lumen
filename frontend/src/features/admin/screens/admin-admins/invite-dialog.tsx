@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import type { useInviteAdmin } from "@/lib/school/team";
+import type { InviteAdminResult } from "@/lib/school/team";
 
 type AdminInviteDialogProps = {
   open: boolean;
@@ -20,7 +20,7 @@ type AdminInviteDialogProps = {
   setFullName: Dispatch<SetStateAction<string>>;
   email: string;
   setEmail: Dispatch<SetStateAction<string>>;
-  invite: ReturnType<typeof useInviteAdmin>;
+  invite: InviteAdminResult;
 };
 
 export function AdminInviteDialog({

@@ -187,3 +187,8 @@ export function useUploadSupportAttachment(): UseMutationResult<SupportAttachmen
     },
   });
 }
+
+export type SchoolSupportCaseResult = ReturnType<typeof useSchoolSupportCase>;
+export type OpenSupportCaseResult = ReturnType<typeof useOpenSupportCase>;
+export type AddSupportMessageResult = ReturnType<typeof useAddSupportMessage>;
+export type SchoolSupportCasesResult = ReturnType<typeof useSchoolSupportCases>;

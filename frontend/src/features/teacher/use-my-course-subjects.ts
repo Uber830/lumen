@@ -59,3 +59,5 @@ export function useMyCourseSubjects(
       (courses.error as Error | null),
   };
 }
+
+export type { MyCourseSubjectsResult };

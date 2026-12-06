@@ -10,13 +10,14 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { useSchoolSupportCase, type SupportCaseSummary } from "@/lib/school/support";
+import { type SupportCaseSummary } from "@/lib/school/support";
+import type { SchoolSupportCaseResult } from "@/lib/school/support";
 import { fileNameFromPath, fileUrl } from "@/lib/storage/files";
 
 type CaseDrawerProps = {
   selected: SupportCaseSummary | null;
   setSelected: Dispatch<SetStateAction<SupportCaseSummary | null>>;
-  detail: ReturnType<typeof useSchoolSupportCase>;
+  detail: SchoolSupportCaseResult;
   canWrite: boolean;
   setReplyOpen: Dispatch<SetStateAction<boolean>>;
   CATEGORY_LABELS: Record<string, string>;

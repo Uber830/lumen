@@ -2,8 +2,8 @@ import type { Dispatch, SetStateAction } from "react";
 
 import type { SelectOption } from "@/components/select-field";
 import { Chip, Toolbar } from "@/components/ui-kit";
-import type { useSchoolCourseOptions } from "@/lib/school/community";
-import type { useSchoolAssignments } from "@/lib/school/cycles";
+import type { SchoolCourseOptionsResult } from "@/lib/school/community";
+import type { SchoolAssignmentsResult } from "@/lib/school/cycles";
 
 type AssignmentsToolbarProps = {
   teacherFilter: string;
@@ -11,8 +11,8 @@ type AssignmentsToolbarProps = {
   teacherOptions: SelectOption[];
   courseFilter: string;
   setCourseFilter: Dispatch<SetStateAction<string>>;
-  courses: ReturnType<typeof useSchoolCourseOptions>;
-  assignments: ReturnType<typeof useSchoolAssignments>;
+  courses: SchoolCourseOptionsResult;
+  assignments: SchoolAssignmentsResult;
   totalAssignments: number;
 };
 

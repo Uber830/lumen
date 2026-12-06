@@ -13,7 +13,7 @@ import { Button } from "@/components/ui-kit";
 import { MathText } from "@/features/math/math-text";
 import { TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import type { ReviewStudent } from "@/features/teacher/activities/review-sheet";
-import { useGradeAttempt } from "@/features/teacher/use-review";
+import type { GradeAttemptResult } from "@/features/teacher/use-review";
 import type { EvaluationQuestion } from "@/lib/api/types";
 
 export function GradeDialog({
@@ -42,7 +42,7 @@ export function GradeDialog({
   setFeedback: Dispatch<SetStateAction<Record<string, string>>>;
   gradeError: string | null;
   setGradeError: Dispatch<SetStateAction<string | null>>;
-  gradeAttempt: ReturnType<typeof useGradeAttempt>;
+  gradeAttempt: GradeAttemptResult;
   saveGrade: () => Promise<void>;
 }) {
   return (

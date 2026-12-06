@@ -106,3 +106,8 @@ export function useRemoveAdmin(): UseMutationResult<void, Error, string> {
     },
   });
 }
+
+export type UpdateAdminRankResult = ReturnType<typeof useUpdateAdminRank>;
+export type TransferPrincipalResult = ReturnType<typeof useTransferPrincipal>;
+export type InviteAdminResult = ReturnType<typeof useInviteAdmin>;
+export type SchoolAdminsResult = ReturnType<typeof useSchoolAdmins>;

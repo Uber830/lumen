@@ -133,3 +133,5 @@ export function useSetCurrentPeriod(): UseMutationResult<
     },
   });
 }
+
+export type SchoolAssignmentsResult = ReturnType<typeof useSchoolAssignments>;

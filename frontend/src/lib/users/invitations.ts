@@ -69,3 +69,6 @@ export function useCreateActivationLink(): UseMutationResult<ActivationLinkResul
     },
   });
 }
+
+export type InviteUserMutation = ReturnType<typeof useInviteUser>;
+export type UpdateMembershipResult = ReturnType<typeof useUpdateMembership>;

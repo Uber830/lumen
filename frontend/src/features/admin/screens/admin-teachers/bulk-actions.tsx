@@ -3,12 +3,12 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { Button } from "@/components/ui-kit";
 import { BulkBar } from "@/features/admin/bulk-bar";
-import type { useUpdateMembership } from "@/lib/users/invitations";
+import type { UpdateMembershipResult } from "@/lib/users/invitations";
 
 type TeachersBulkActionsProps = {
   picked: string[];
   setPicked: Dispatch<SetStateAction<string[]>>;
-  updateMembership: ReturnType<typeof useUpdateMembership>;
+  updateMembership: UpdateMembershipResult;
   onBulkAccess: (revoked: boolean) => Promise<void>;
 };
 

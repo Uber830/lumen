@@ -453,3 +453,7 @@ export function useResolveCase(): UseMutationResult<CaseDetail, Error, string> {
     },
   });
 }
+
+export type CatalogOptionsResult = ReturnType<typeof useCatalogOptions>;
+export type PlatformSchoolsResult = ReturnType<typeof usePlatformSchools>;
+export type CreateMaterialResult = ReturnType<typeof useCreateMaterial>;

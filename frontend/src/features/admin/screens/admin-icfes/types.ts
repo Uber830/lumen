@@ -1,10 +1,14 @@
-import { useSchoolCourseOptions } from "@/lib/school/community";
-import { useActivateSimulator, useSchoolSimulators, useSimulatorResults } from "@/lib/school/icfes";
+import type { SchoolCourseOptionsResult } from "@/lib/school/community";
+import type {
+  SchoolSimulatorsResult,
+  SimulatorResultsResult,
+  ActivateSimulatorResult,
+} from "@/lib/school/icfes";
 
-type SimulatorsQuery = ReturnType<typeof useSchoolSimulators>;
-type ResultsQuery = ReturnType<typeof useSimulatorResults>;
-type CoursesQuery = ReturnType<typeof useSchoolCourseOptions>;
-type ActivateMutation = ReturnType<typeof useActivateSimulator>;
+type SimulatorsQuery = SchoolSimulatorsResult;
+type ResultsQuery = SimulatorResultsResult;
+type CoursesQuery = SchoolCourseOptionsResult;
+type ActivateMutation = ActivateSimulatorResult;
 type SimulatorKpis = NonNullable<SimulatorsQuery["data"]>["kpis"];
 
 export type { ActivateMutation, CoursesQuery, ResultsQuery, SimulatorKpis, SimulatorsQuery };

@@ -10,8 +10,8 @@ import {
 } from "@/components/dialog";
 import { Select } from "@/components/select-field";
 import { Button } from "@/components/ui-kit";
-import type { useCourseSubjects } from "@/features/academics/hooks";
-import type { useInviteUser } from "@/lib/users/invitations";
+import type { CourseSubjectsResult } from "@/features/academics/hooks";
+import type { InviteUserMutation } from "@/lib/users/invitations";
 
 type TeacherCreateDialogProps = {
   open: boolean;
@@ -23,8 +23,8 @@ type TeacherCreateDialogProps = {
   setEmail: Dispatch<SetStateAction<string>>;
   newCourseSubjectId: string;
   setNewCourseSubjectId: Dispatch<SetStateAction<string>>;
-  courseSubjects: ReturnType<typeof useCourseSubjects>;
-  invite: ReturnType<typeof useInviteUser>;
+  courseSubjects: CourseSubjectsResult;
+  invite: InviteUserMutation;
 };
 
 export function TeacherCreateDialog({

@@ -13,11 +13,12 @@ import {
 } from "@/components/ui-kit";
 import { SelectBox } from "@/features/admin/bulk-bar";
 import { CourseSubjectChips, type CourseSubjectItem } from "@/features/admin/course-subject-chips";
-import type { SchoolMemberRow, useSchoolTeachers } from "@/lib/school/community";
+import type { SchoolMemberRow } from "@/lib/school/community";
+import type { SchoolTeachersResult } from "@/lib/school/community";
 import { formatShortDate } from "@/lib/school/material";
 
 type TeachersTableProps = {
-  teachers: ReturnType<typeof useSchoolTeachers>;
+  teachers: SchoolTeachersResult;
   picked: string[];
   setPicked: Dispatch<SetStateAction<string[]>>;
   setOpen: Dispatch<SetStateAction<boolean>>;

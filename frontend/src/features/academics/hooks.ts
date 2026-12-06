@@ -230,3 +230,6 @@ export function useSchoolMembers(
       }),
   });
 }
+
+export type CreateTeacherAssignmentResult = ReturnType<typeof useCreateTeacherAssignment>;
+export type CourseSubjectsResult = ReturnType<typeof useCourseSubjects>;

@@ -11,15 +11,16 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import type { useDeleteConfirmation } from "@/components/use-delete-confirmation";
+import type { DeleteConfirmationResult } from "@/components/use-delete-confirmation";
 import { formatShortDate } from "@/lib/school/material";
-import type { SchoolAdmin, useSchoolAdmins } from "@/lib/school/team";
+import type { SchoolAdmin } from "@/lib/school/team";
+import type { SchoolAdminsResult } from "@/lib/school/team";
 
 type AdminsTableProps = {
-  admins: ReturnType<typeof useSchoolAdmins>;
+  admins: SchoolAdminsResult;
   canManage: boolean;
   setDetail: Dispatch<SetStateAction<SchoolAdmin | null>>;
-  adminToRemove: ReturnType<typeof useDeleteConfirmation>;
+  adminToRemove: DeleteConfirmationResult;
 };
 
 export function AdminsTable({ admins, canManage, setDetail, adminToRemove }: AdminsTableProps) {

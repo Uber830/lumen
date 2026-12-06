@@ -185,3 +185,7 @@ export function useUpdateMember(): UseMutationResult<UpdatedMember, Error, Updat
     },
   });
 }
+
+export type SchoolCourseOptionsResult = ReturnType<typeof useSchoolCourseOptions>;
+export type SchoolStudentsResult = ReturnType<typeof useSchoolStudents>;
+export type SchoolTeachersResult = ReturnType<typeof useSchoolTeachers>;
