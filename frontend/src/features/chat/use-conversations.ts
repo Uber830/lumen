@@ -1,23 +1,15 @@
-// =============================================================================
-// Creating a conversation.
-// -----------------------------------------------------------------------------
-// A conversation is a thread of messages between two people or a group.
-// The creator is a member of it, and so is everyone in `memberIds`.
-//
-// The API checks that every member belongs to the school, so a
-// conversation can never reach outside the tenant.
-// =============================================================================
+// The creator and everyone in `memberIds` are members of the thread. The API checks that
+// every member belongs to the school, so a conversation never reaches outside the tenant.
 
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
 import type { ChatConversation } from "@/lib/api/types";
 
-export const conversationKeys = {
+const conversationKeys = {
   list: (schoolId: string) => ["chat_conversations", schoolId] as const,
 };
 
-/** Start a conversation with the given members. */
 export function useCreateChatConversation(
   schoolId: string,
 ): UseMutationResult<
@@ -34,7 +26,7 @@ export function useCreateChatConversation(
         member_ids: memberIds,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: conversationKeys.list(schoolId) });
+      void qc.invalidateQueries({ queryKey: conversationKeys.list(schoolId) });
     },
   });
 }

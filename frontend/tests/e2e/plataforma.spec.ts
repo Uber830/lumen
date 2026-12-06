@@ -1,45 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { TEAM } from "./credentials";
+import { login, openPanel, READY } from "./panel";
 
-/**
- * The panel of the platform:
- *
- *   - the support desk has the same shape as the one of the school and
- *     the team answers from the case itself;
- *   - the library says what can be done with a piece: it is seen with
- *     the eye and managed from a centered modal;
- *   - the upload assistant asks who is going to see the piece.
- */
-
-/** The wait of the panel: the pages are hydrated and the data arrives. */
-const READY = { timeout: 20_000 };
-
-async function login(page: Page) {
-  await page.goto("/login");
-  await page.waitForLoadState("networkidle");
-  const email = page.getByLabel(/Correo institucional/i);
-  await email.click();
-  await email.fill(TEAM.email);
-  await page.getByLabel(/^Contraseña$/i).fill(TEAM.password);
-  await page.getByRole("button", { name: /Entrar/i }).click();
-  await page.waitForURL(/\/super/);
-}
-
-/** Open a view of the panel and wait for it to be ready. */
-async function openPanel(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
-
-/**
- * A piece of the platform with a file of its own.
- *
- * The catalog of the seed carries the rows of the files, but not the
- * files themselves: the preview of a seeded piece has nothing to show.
- * The piece is created through the API of the session and is removed at
- * the end, so the test does not leave anything behind.
- */
+/** A piece of the platform with its own file: the seeded catalog carries the rows of the files,
+ * not the files themselves. Created through the API of the session and removed at the end. */
 async function crearPiezaConArchivo(page: Page, titulo: string): Promise<string> {
   const api = process.env.VITE_API_URL ?? "http://localhost:8010";
   const id = await page.evaluate(
@@ -81,16 +46,15 @@ async function crearPiezaConArchivo(page: Page, titulo: string): Promise<string>
 
 test.describe("el panel de la plataforma", () => {
   test("la mesa de soporte responde desde el caso y abre conversaciones", async ({ page }) => {
-    await login(page);
+    await login(page, TEAM, /\/super/);
     await openPanel(page, "/super/soporte");
 
     await expect(page.getByRole("heading", { name: "Soporte y auditoría" })).toBeVisible(READY);
 
-    // La lista se corta en páginas, como la del colegio.
+    // The list is cut in pages, like the one of the school.
     await expect(page.getByText(/Mostrando/)).toBeVisible(READY);
 
-    // La tabla no responde: la respuesta se escribe en el caso, que
-    // se abre desde la fila.
+    // The table does not answer: the reply is written in the case, which opens from the row.
     const filas = page.locator("table tbody tr");
     await expect(filas.first()).toBeVisible(READY);
     await expect(filas.first().getByRole("button", { name: /^Responder/i })).toHaveCount(0);
@@ -100,7 +64,6 @@ test.describe("el panel de la plataforma", () => {
     await expect(caso.getByRole("button", { name: /^Responder/i })).toBeVisible(READY);
     await page.keyboard.press("Escape");
 
-    // Y el equipo puede empezar la conversación con un colegio.
     await page
       .getByRole("button", { name: /Enviar solicitud/i })
       .first()
@@ -114,10 +77,10 @@ test.describe("el panel de la plataforma", () => {
   });
 
   test("la biblioteca muestra el recurso, lo edita y lo resume", async ({ page }) => {
-    await login(page);
+    await login(page, TEAM, /\/super/);
 
-    // La pieza del test tiene un archivo de verdad: la de la semilla
-    // no lo tiene, y su vista previa no podría mostrarlo.
+    // The piece of the test has a real file: the seeded one does not, and its preview would have
+    // nothing to show.
     const titulo = `Pieza de la biblioteca e2e ${Date.now()}`;
     const id = await crearPiezaConArchivo(page, titulo);
 
@@ -126,20 +89,16 @@ test.describe("el panel de la plataforma", () => {
     const tarjeta = page.locator("ul li article").filter({ hasText: titulo }).first();
     await expect(tarjeta).toBeVisible(READY);
 
-    // Los tres controles son solo el icono: la tarjeta no pierde el
-    // espacio con los nombres.
+    // The three controls are only the icon: the card does not lose the space with the names.
     await expect(tarjeta.getByRole("button")).toHaveCount(3);
 
-    // El ojito: la pieza se ve antes de decidir nada sobre ella.
     await tarjeta.getByRole("button", { name: /^Ver/ }).click();
     const vista = page.getByRole("dialog").last();
     await expect(vista.getByRole("heading", { level: 2 })).toBeVisible(READY);
-    // El archivo se muestra: una imagen, un marco o un video.
     await expect(vista.locator("img, iframe, video")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
 
-    // El lápiz: los valores se cambian ahí.
     await tarjeta.getByRole("button", { name: /^Editar/ }).click();
     const editor = page.getByRole("dialog").last();
     await expect(editor.getByLabel(/Título/i)).toBeVisible();
@@ -150,18 +109,17 @@ test.describe("el panel de la plataforma", () => {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
 
-    // Gestionar: el resumen de la pieza, sin campos que cambiar.
+    // Gestionar: the summary of the piece, with no fields to change.
     await tarjeta.getByRole("button", { name: /^Gestionar/ }).click();
     const panel = page.getByRole("dialog").last();
-    // El título del panel es el único encabezado de nivel dos: los
-    // demás son las secciones de dentro.
+    // The title of the panel is the only level-two heading: the others are the sections inside.
     await expect(panel.getByRole("heading", { level: 2 })).toBeVisible(READY);
     await expect(panel.locator("input, select, textarea")).toHaveCount(0);
     await expect(panel.getByText(/Estado del material/i)).toBeVisible();
     await expect(panel.getByText(/Colegios con acceso/i)).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // La pieza del test es un borrador: se puede borrar.
+    // The piece of the test is a draft: it can be deleted.
     const borrada = await page.evaluate(
       async ({ api, id }) => {
         const respuesta = await fetch(`${api}/v1/platform/catalog/${id}`, {
@@ -176,7 +134,7 @@ test.describe("el panel de la plataforma", () => {
   });
 
   test("el asistente pregunta a qué colegios va el recurso", async ({ page }) => {
-    await login(page);
+    await login(page, TEAM, /\/super/);
     await openPanel(page, "/super/catalogo");
 
     await page
@@ -186,21 +144,20 @@ test.describe("el panel de la plataforma", () => {
     const asistente = page.getByRole("dialog").last();
     await expect(asistente.getByRole("heading", { name: /Cargar contenido/i })).toBeVisible(READY);
 
-    // Un enlace externo no necesita archivo.
+    // An external link needs no file.
     await asistente.getByRole("button", { name: /Enlazar contenido externo/i }).click();
     await asistente.getByLabel(/URL del recurso/i).fill("https://example.com/recursos/convivencia");
     await asistente.getByRole("button", { name: /Continuar/i }).click();
 
-    // La decisión va antes de la lista de colegios.
+    // The decision comes before the list of schools.
     await expect(asistente.getByRole("button", { name: /Todos los colegios/i })).toBeVisible(READY);
     await expect(asistente.getByRole("button", { name: /Ciertos colegios/i })).toBeVisible(READY);
 
-    // Con «todos» la lista de colegios no se muestra.
+    // With "todos" the list of schools is not shown.
     await expect(asistente.getByRole("button", { name: /Colegio Sagrado Corazón/i })).toHaveCount(
       0,
     );
 
-    // Con «ciertos» aparece.
     await asistente.getByRole("button", { name: /Ciertos colegios/i }).click();
     await expect(asistente.getByRole("button", { name: /Colegio Sagrado Corazón/i })).toBeVisible(
       READY,

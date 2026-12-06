@@ -1,21 +1,9 @@
-// =============================================================================
-// The review sheet of an activity.
-// -----------------------------------------------------------------------------
-// The teacher opens a task or an evaluation and reads it student by
-// student: what each one answered, what the truth was and what is still
-// missing.
-//
-// The frame is the same for the two: the students of the course with
-// their state, the student that is being read, and the sheet with the
-// work itself. The two bodies are different, so they live in their own
-// files.
-// =============================================================================
+// The frame of a task and of an evaluation: the students of the course with their state, the
+// one being read, and the sheet with the work. The two bodies live in their own files.
 
 import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Chip } from "@/components/ui-kit";
-import { Button } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -24,10 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
+import { Chip } from "@/components/ui-kit";
+import { Button } from "@/components/ui-kit";
 import type { ReviewState } from "@/features/teacher/activities/review-state";
 import { cn } from "@/lib/utils";
 
-/** One student of the activity that is being reviewed. */
 export type ReviewStudent = {
   id: string;
   name: string;
@@ -36,19 +25,12 @@ export type ReviewStudent = {
   detail?: string;
 };
 
-/** The tone of the state of the activity, for the chip of the head. */
 function stateTone(state: string): "ok" | "warn" | "muted" {
   if (state === "Calificada") return "ok";
   if (state === "Por calificar") return "warn";
   return "muted";
 }
 
-/**
- * The frame of the review.
- *
- * It carries the students of the course with their state, the one that
- * is being read, and the body of the review.
- */
 export function ReviewSheet({
   open,
   onClose,
@@ -66,24 +48,19 @@ export function ReviewSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The name of the activity that is being reviewed. */
   title: string;
   /** "Tarea" or "Evaluación". */
   kind: string;
   /** The state of the activity: "Por calificar" or "Calificada". */
   state: string;
-  /** The course and the subject of the activity. */
   courseLabel: string;
   students: ReviewStudent[];
   currentId: string | null;
   onSelectStudent: (id: string) => void;
-  /** The consignas and the criteria of the activity. */
   consignas?: ReactNode;
   /** The name of the page of the sheet that is being read. */
   sheetNote?: ReactNode;
-  /** The work of the student that is being read. */
   children: ReactNode;
-  /** The actions of the foot: to grade, to close. */
   footer?: ReactNode;
 }) {
   const index = students.findIndex((student) => student.id === currentId);
@@ -117,7 +94,7 @@ export function ReviewSheet({
           </DialogDescription>
         </DialogHeader>
 
-        {/* La barra de los estudiantes: el trabajo se califica de uno en uno. */}
+        {/* The bar of the students: the work is graded one by one. */}
         <div className="rounded-idx border border-border bg-muted/30 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-[12.2px] text-muted-foreground">
@@ -202,7 +179,6 @@ export function ReviewSheet({
           </details>
         ) : null}
 
-        {/* La hoja: el trabajo del estudiante que se está leyendo. */}
         <div className="rounded-idx border border-border bg-card p-4">
           {sheetNote ? (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">

@@ -1,16 +1,6 @@
-// =============================================================================
-// The data of the review sheet.
-// -----------------------------------------------------------------------------
-// The teacher opens an activity and reads it student by student: what
-// each one answered, what the truth was and what is still missing.
-//
-// The pieces come from the API: the attempts of the evaluation, the
-// answers of each attempt, the questions and their answer keys (which
-// only the teacher can read), and the deliveries of a task.
-//
-// The last hook grades: it closes an attempt with the points of the
-// open answers and the comment of the teacher.
-// =============================================================================
+// The attempts of an evaluation, the answers of each attempt, the questions with their answer keys
+// (only the teacher can read them) and the deliveries of a task. The last hook grades: it closes
+// an attempt with the points of the open answers and the comment of the teacher.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -23,7 +13,7 @@ import type {
 } from "@/lib/api/types";
 import type { TaskSubmission } from "@/lib/storage/types";
 
-export const reviewKeys = {
+const reviewKeys = {
   attempts: (evaluationId: string) => ["review", "attempts", evaluationId] as const,
   answers: (attemptId: string) => ["review", "answers", attemptId] as const,
   questions: (evaluationId: string) => ["review", "questions", evaluationId] as const,
@@ -77,7 +67,6 @@ export function useEvaluationQuestions(evaluationId: string | null) {
   };
 }
 
-/** The deliveries of a task. */
 export function useTaskDeliveries(taskId: string | null) {
   return useQuery({
     queryKey: reviewKeys.submissions(taskId ?? "none"),
@@ -87,14 +76,8 @@ export function useTaskDeliveries(taskId: string | null) {
   });
 }
 
-/**
- * Grade an attempt and close it.
- *
- * The closed questions are scored by the server against the keys; here
- * the teacher gives the points of the open answers and a comment for
- * each one. The attempt ends as `graded` and the list of evaluations
- * stops waiting for it.
- */
+/** Closes an attempt as graded: the server scores the closed questions, the teacher the open
+ * ones. */
 export function useGradeAttempt(evaluationId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -110,11 +93,13 @@ export function useGradeAttempt(evaluationId: string) {
         answers: input.answers,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: reviewKeys.attempts(evaluationId) });
-      qc.invalidateQueries({ queryKey: ["evaluations"] });
-      // The grid of the course subject counts the graded attempts:
-      // without this, its "X of Y" and its average stay old.
-      qc.invalidateQueries({ queryKey: ["grades", "attempts"] });
+      void qc.invalidateQueries({ queryKey: reviewKeys.attempts(evaluationId) });
+      void qc.invalidateQueries({ queryKey: ["evaluations"] });
+      // The grid of the course subject counts the graded attempts: without this, its "X of Y" and its
+      // average stay old.
+      void qc.invalidateQueries({ queryKey: ["grades", "attempts"] });
     },
   });
 }
+
+export type GradeAttemptResult = ReturnType<typeof useGradeAttempt>;

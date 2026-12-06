@@ -1,9 +1,4 @@
-// =============================================================================
-// The route of the student.
-// -----------------------------------------------------------------------------
-// The route file only declares the route and the metadata of the page: the
-// screen lives in its own module, so the router can split it.
-// =============================================================================
+// The screen lives in its own module, so the router can split it.
 
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -15,14 +10,18 @@ export const Route = createFileRoute("/estudiante/tareas")({
       { title: "Tareas — Lumen" },
       {
         name: "description",
-        content: "Los trabajos y las evaluaciones de tus docentes, y el estado de cada entrega.",
+        content: "Los trabajos que te asignan tus docentes, y el estado de cada entrega.",
       },
       { property: "og:title", content: "Tareas — Lumen" },
       {
         property: "og:description",
-        content: "Entrega tus trabajos y rendí tus evaluaciones.",
+        content: "Entrega tus trabajos y revisa lo que ya entregaste.",
       },
     ],
+  }),
+  // "Mis materias" sends the student here with the subject already chosen.
+  validateSearch: (search: Record<string, unknown>): { materia?: string } => ({
+    materia: typeof search.materia === "string" ? search.materia : undefined,
   }),
   component: Tareas,
 });

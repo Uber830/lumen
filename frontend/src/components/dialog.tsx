@@ -1,29 +1,20 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import * as React from "react";
 import { X } from "lucide-react";
+import * as React from "react";
 
 import { panelContainer } from "@/components/panel/scope";
 import { cn } from "@/lib/utils";
 
-/*
- * The dialog of the panel.
- *
- * It is the dialog of the design system: square corners, a hairline
- * border and no shadow of its own (the scrim is what separates it from
- * the page behind it).
- */
+/** Square corners, hairline border, no shadow: the scrim separates it. */
 
 const Dialog = DialogPrimitive.Root;
-const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = ({
   container,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>) => (
-  // The modal is drawn inside the panel: there it has the type, the
-  // colours and the square corners of the app.
+  // The modal is drawn inside the panel: there it takes the type and colours of the app.
   <DialogPrimitive.Portal container={container ?? panelContainer()} {...props} />
 );
-const DialogClose = DialogPrimitive.Close;
 
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
@@ -108,15 +99,4 @@ const DialogDescription = React.forwardRef<
 ));
 DialogDescription.displayName = "DialogDescription";
 
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-};
+export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle };

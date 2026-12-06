@@ -1,10 +1,5 @@
-// =============================================================================
-// The member avatar.
-// -----------------------------------------------------------------------------
-// One component for "the picture of a person in the school": the photo
-// when the member has one, their initials when they do not. Every list
-// of people uses it, so a teacher looks the same everywhere.
-// =============================================================================
+// One component for the picture of a person in the school: the photo when the member has one, their
+// initials when they do not, so a teacher looks the same in every list.
 
 import { fileUrl } from "@/lib/storage/files";
 import { cn } from "@/lib/utils";
@@ -15,7 +10,7 @@ const SIZES = {
   lg: "size-12 text-base",
 } as const;
 
-export type MemberAvatarProps = {
+type MemberAvatarProps = {
   /** The person's name: it is the fallback and the alt text. */
   name: string;
   /** The photo URL, when the person uploaded one. */
@@ -24,7 +19,6 @@ export type MemberAvatarProps = {
   className?: string;
 };
 
-/** The first letters of the first two words of a name. */
 function initials(name: string): string {
   return name
     .split(" ")

@@ -1,18 +1,6 @@
-// =============================================================================
-// The evaluations of a teacher.
-// -----------------------------------------------------------------------------
-// The evaluation is written by a teacher on a course subject and answered
-// by the students inside the app. The teacher reads three things about
-// it: the evaluation itself, the attempts of the students and how many
-// questions it has.
-//
-// The answer keys never reach this module: the backend scores the closed
-// questions when the student submits, and the open ones are graded by the
-// teacher with the endpoint of the answers.
-//
-// The questions come one evaluation at a time, so the hook reads them all
-// at once with `useQueries`: a hook cannot be called in a loop.
-// =============================================================================
+// The evaluation itself, the attempts of the students and how many questions it has. The answer
+// keys never reach this module: the backend scores the closed questions on submit and the teacher
+// grades the open ones. The questions are read all at once with `useQueries`.
 
 import {
   useMutation,
@@ -23,16 +11,16 @@ import {
 } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { api } from "@/lib/api/client";
-import type { Evaluation, EvaluationAttempt, EvaluationQuestion } from "@/lib/api/types";
 import { useCourseSubjects } from "@/features/academics/hooks";
 import type {
   CreateEvaluationInput,
   TeacherEvaluation,
   TeacherEvaluationsResult,
 } from "@/features/teacher/types";
+import { api } from "@/lib/api/client";
+import type { Evaluation, EvaluationAttempt, EvaluationQuestion } from "@/lib/api/types";
 
-export const teacherEvaluationKeys = {
+const teacherEvaluationKeys = {
   list: (schoolId: string | null) => ["evaluations", "teacher", schoolId ?? "none"] as const,
   attempts: (schoolId: string | null) =>
     ["evaluations", "teacher", "attempts", schoolId ?? "none"] as const,
@@ -44,12 +32,8 @@ function isGraded(attempt: EvaluationAttempt): boolean {
   return attempt.status === "graded" || attempt.graded_at !== null;
 }
 
-/**
- * The evaluations of the teacher, with the numbers of their attempts.
- *
- * The server already limits the list to the course subjects the teacher
- * teaches: the browser does not filter the catalog of the school.
- */
+/** The evaluations of the teacher with their attempt numbers; the server already scopes the
+ * list. */
 export function useTeacherEvaluations(schoolId: string | null): TeacherEvaluationsResult {
   const evaluations = useQuery({
     queryKey: teacherEvaluationKeys.list(schoolId),
@@ -85,8 +69,7 @@ export function useTeacherEvaluations(schoolId: string | null): TeacherEvaluatio
       (courseSubjects.data ?? []).map((courseSubject) => [courseSubject.id, courseSubject]),
     );
 
-    // The attempts of the school come in one list: only the ones of these
-    // evaluations are ours.
+    // The attempts of the school come in one list: only the ones of these evaluations are ours.
     const attemptsByEvaluation = new Map<string, EvaluationAttempt[]>();
     for (const attempt of attempts.data ?? []) {
       const list = attemptsByEvaluation.get(attempt.evaluation_id) ?? [];
@@ -121,13 +104,7 @@ export function useTeacherEvaluations(schoolId: string | null): TeacherEvaluatio
   };
 }
 
-/**
- * Create an evaluation with its questions and their correct answers.
- *
- * The API publishes an evaluation, its questions and its answer keys in
- * three steps: the mutation does them one after the other, so the
- * teacher writes the evaluation in one go.
- */
+/** Creates the evaluation, its questions and its answer keys in three sequential API steps. */
 export function useCreateEvaluation(
   schoolId: string,
 ): UseMutationResult<Evaluation, Error, CreateEvaluationInput> {
@@ -163,8 +140,8 @@ export function useCreateEvaluation(
       return evaluation;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["evaluations"] });
-      qc.invalidateQueries({ queryKey: teacherEvaluationKeys.list(schoolId) });
+      void qc.invalidateQueries({ queryKey: ["evaluations"] });
+      void qc.invalidateQueries({ queryKey: teacherEvaluationKeys.list(schoolId) });
     },
   });
 }

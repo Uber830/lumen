@@ -1,13 +1,5 @@
-// =============================================================================
-// The form that loads a resource of the school.
-// -----------------------------------------------------------------------------
-// A school has resources of its own: a manual of the school, a guide for
-// the teachers, a text for the students. The administrator picks the file,
-// writes what it is and says who it is for: that decision is the school's.
-//
-// The file goes up first and the piece is created with it, the same way
-// the platform does it.
-// =============================================================================
+// The administrator picks the file, writes what it is and says who it is for: that decision is the
+// school's. The file goes up first and the piece is created with it, as the platform does.
 
 import { Check, FileUp, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -21,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import {
   formatFileSize,
   useCreateSchoolMaterial,
@@ -37,7 +29,6 @@ export function SchoolResourceDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Called when the resource is already in the library. */
   onSaved?: () => void;
 }) {
   const options = useSchoolMaterialOptions();
@@ -58,8 +49,7 @@ export function SchoolResourceDialog({
     if (!picked) return;
     setFile(picked);
     setProblem(null);
-    // The name of the file proposes the title; the administrator can
-    // change it.
+    // The name of the file proposes the title; the administrator can change it.
     setTitle(picked.name.replace(/\.[^.]+$/, ""));
     try {
       const result = await upload.mutateAsync(picked);
@@ -127,7 +117,6 @@ export function SchoolResourceDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          {/* The file: the thing that is uploaded. */}
           <div>
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Archivo
@@ -224,7 +213,6 @@ export function SchoolResourceDialog({
             </label>
           </div>
 
-          {/* The audience: the decision of the school. */}
           <label className="block">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Va dirigido a

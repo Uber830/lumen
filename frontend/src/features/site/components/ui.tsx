@@ -1,13 +1,6 @@
-// =============================================================================
-// The pieces the public site is built from.
-// -----------------------------------------------------------------------------
-// El Índice: paper, hairlines, square corners, one accent colour. The
-// components here carry the rules that repeat across the page, so the
-// sections only have to worry about their own content.
-//
-// Buttons are rectangular on purpose (4px): it is part of the identity
-// of the design.
-// =============================================================================
+// El Índice: paper, hairlines, square corners, one accent colour. These components carry the
+// rules that repeat across the page. Buttons are rectangular on purpose (4px): it is part of
+// the identity of the design.
 
 import type { ReactNode } from "react";
 
@@ -16,22 +9,16 @@ import { cn } from "@/lib/utils";
 
 import type { CatalogState, SiteActionVariant } from "../types";
 
-/** The width of the page. */
 export const CONTAINER = "mx-auto w-full max-w-[1220px] px-5 sm:px-8";
 
-/** The class of a button, by variant. */
 const BUTTON_VARIANTS: Record<SiteActionVariant, string> = {
   solid: "bg-ink text-[var(--on-ink)] hover:bg-[var(--ink-hover)]",
   outline: "border border-line-2 bg-transparent text-ink hover:border-ink hover:bg-paper",
   accent: "bg-[var(--brand-solid)] text-white hover:bg-[var(--brand-solid-hover)]",
 };
 
-/**
- * The button of the design.
- *
- * There is one primary action per screen: that is the caller's job to
- * decide, not the button's.
- */
+/** The button of the design: one primary action per screen is the caller's job to decide, not the
+ * button's. */
 export function SiteButton({
   href,
   children,
@@ -67,10 +54,8 @@ export function SiteButton({
   );
 }
 
-/**
- * The kicker of a section: the index identifier in monospace and a
- * line that stretches to the edge.
- */
+/** The kicker of a section: the index identifier in monospace and a line that stretches to the
+ * edge. */
 export function SectionKicker({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-4">
@@ -80,7 +65,6 @@ export function SectionKicker({ text }: { text: string }) {
   );
 }
 
-/** The title of a section. */
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h2 className="text-[28px] leading-[1.15] font-bold tracking-[-0.035em] text-ink sm:text-[34px]">
@@ -89,24 +73,14 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * The mark of the brand: the badge with the tape "L" cut out of it.
- *
- * It is decorative: the name of the brand travels next to it as text.
- *
- * The mark lives in `components/brand-logo.tsx`: the panel of every role
- * carries the same one, so the whole application shows one logo.
- */
+/** The mark of the brand, decorative: the name travels next to it as text. It lives in
+ * `components/brand-logo.tsx`, shared with the panel of every role. */
 export function SiteLogo({ className = "" }: { className?: string }) {
   return <BrandLogo className={cn("size-[30px]", className)} />;
 }
 
-/**
- * The state of a catalog piece.
- *
- * The state is written out, not only coloured: the reader has to tell
- * them apart without relying on the colour.
- */
+/** The state of a catalog piece: written out, not only coloured, so the reader can tell them
+ * apart without the colour. */
 const STATE_LABELS: Record<CatalogState, string> = {
   published: "Publicado",
   review: "En revisión",
@@ -131,10 +105,8 @@ export function StateChip({ state }: { state: CatalogState }) {
   );
 }
 
-/**
- * The panel that looks like a printed spec sheet: hairline border and
- * two registration marks in opposite corners.
- */
+/** The panel that looks like a printed spec sheet: hairline border and two registration marks in
+ * opposite corners. */
 export function SpecPanel({
   children,
   className = "",
@@ -180,7 +152,6 @@ export function Chip({
   );
 }
 
-/** The check of an included feature. */
 export function CheckMark() {
   return (
     <svg
@@ -196,7 +167,6 @@ export function CheckMark() {
   );
 }
 
-/** The dash of a feature that is not included. */
 export function DashMark() {
   return (
     <svg

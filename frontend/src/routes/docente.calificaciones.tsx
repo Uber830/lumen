@@ -2,11 +2,11 @@ import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
 import { useState } from "react";
 
-import { Chip, EmptyState, PageHeader, SectionCard, Toolbar } from "@/components/ui-kit";
 import { Select } from "@/components/select-field";
+import { Chip, EmptyState, PageHeader, SectionCard, Toolbar } from "@/components/ui-kit";
 import { useAcademicPeriods } from "@/features/academics/hooks";
-import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { GradeGrid } from "@/features/teacher/grade-grid";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 
 export const Route = createFileRoute("/docente/calificaciones")({
   head: () => ({
@@ -28,9 +28,8 @@ function Calificaciones() {
   const myCourseSubjects = useMyCourseSubjects(schoolId, teacherId);
   const periods = useAcademicPeriods(schoolId);
 
-  // The user's explicit choice, or null to mean "use the default".
-  // Deriving the effective value during render (instead of syncing it
-  // into state from an effect) avoids cascading re-renders.
+  // Null means "use the default". The effective value is derived during render instead of
+  // synced into state from an effect, to avoid cascading re-renders.
   const [pickedSubjectId, setPickedSubjectId] = useState<string | null>(null);
   const [pickedPeriodId, setPickedPeriodId] = useState<string | null>(null);
 

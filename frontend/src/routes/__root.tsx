@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -6,7 +7,6 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import "../styles.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -100,10 +100,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    // `suppressHydrationWarning` covers the attributes other scripts
-    // add to the tag (a grammar extension, for example) before React
-    // hydrates. It silences that warning only on this element; the
-    // rest of the tree is still checked.
+    // `suppressHydrationWarning` covers the attributes other scripts add to the tag (a
+    // grammar extension, for example) before React hydrates; it silences that warning only
+    // on this element, the rest of the tree is still checked.
     <html lang="es" suppressHydrationWarning>
       <head>
         {/* Set the theme before first paint to avoid a flash of the

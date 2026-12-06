@@ -1,15 +1,19 @@
-// =============================================================================
-// The home of the student.
-// -----------------------------------------------------------------------------
-// The screen lives here and not in the route file: the router splits the
-// route, and a screen that is not a route can be split with it.
-// =============================================================================
+// The screen lives here and not in the route file so the router can split it. It shows the figures
+// the student can act on, counting tasks and evaluations apart; the material is left out on
+// purpose (not a debt, not linked from here).
 
-import { Link, useRouteContext } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useRouteContext } from "@tanstack/react-router";
 import { BookOpen, Clock, GraduationCap } from "lucide-react";
+import { useMemo } from "react";
 
-import { Chip, EmptyHint, PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
+import {
+  ButtonLink,
+  Chip,
+  EmptyHint,
+  PageHeader,
+  SectionCard,
+  StatCard,
+} from "@/components/ui-kit";
 import { useAcademicPeriods } from "@/features/academics/hooks";
 import {
   averageOfPeriod,
@@ -17,43 +21,31 @@ import {
   pendingTasks,
   urgencyOf,
 } from "@/features/student/student-data";
-import { useMyContent } from "@/features/student/use-my-content";
+import { useStudentEvaluations } from "@/features/student/use-evaluations";
 import { useMySubmissions } from "@/features/student/use-my-submissions";
-import { useMySubjects } from "@/features/student/use-my-subjects";
 import { formatNumber } from "@/lib/format";
 import { useStudentGrades } from "@/lib/grades/student";
 import { useLibrary } from "@/lib/library/library";
 import { useTasks } from "@/lib/storage/hooks";
 
-/** The first name, for a friendly greeting. */
 function firstName(fullName: string | null | undefined): string {
   if (!fullName) return "";
   return fullName.trim().split(/\s+/)[0] ?? "";
 }
-
-/** The kind of a piece of material, written the way a person says it. */
-const KIND_LABELS: Record<string, string> = {
-  document: "Documento",
-  video: "Video",
-  link: "Enlace",
-  text: "Texto",
-};
 
 export function StudentHome() {
   const { session } = useRouteContext({ from: "/estudiante/" });
   const schoolId = session.primarySchoolId;
   const studentId = session.user.id;
 
-  const subjects = useMySubjects(schoolId, studentId);
   const tasks = useTasks(schoolId);
   const submissions = useMySubmissions(schoolId);
+  const evaluations = useStudentEvaluations(schoolId, studentId);
   const grades = useStudentGrades(schoolId, studentId);
   const periods = useAcademicPeriods(schoolId);
-  const content = useMyContent(schoolId);
   const library = useLibrary({ q: "", area: "all", page: 1 });
 
-  // The period the school is in: the average of it is the figure the
-  // student reads first.
+  // The period the school is in: the average of it is the figure the student reads first.
   const periodName = useMemo(
     () => currentPeriodName(periods.data ?? []) ?? grades.data?.periods.at(-1)?.name ?? null,
     [periods.data, grades.data],
@@ -69,19 +61,17 @@ export function StudentHome() {
     [tasks.data, submissions.data],
   );
 
-  // The last pieces the student read: the newest ones come first.
-  const recent = useMemo(
+  // The evaluations the student still has to answer: they are counted apart from the tasks, so the
+  // total says what it is made of.
+  const owedEvaluations = useMemo(
     () =>
-      [...(content.data ?? [])].sort((a, b) => b.posted_at.localeCompare(a.posted_at)).slice(0, 4),
-    [content.data],
+      (evaluations.data ?? []).filter((evaluation) => {
+        const attempt = evaluation.attempt;
+        if (!attempt) return true;
+        return attempt.status === "in_progress";
+      }),
+    [evaluations.data],
   );
-
-  const areaOf = useMemo(() => {
-    const byCourseSubject = new Map(
-      subjects.items.map((subject) => [subject.id, subject.subject_area]),
-    );
-    return (courseSubjectId: string): string | null => byCourseSubject.get(courseSubjectId) ?? null;
-  }, [subjects.items]);
 
   if (!schoolId || !studentId) {
     return (
@@ -96,13 +86,27 @@ export function StudentHome() {
 
   const greeting = firstName(session.profile?.full_name);
   const libraryTotal = library.data?.total ?? 0;
+  const pendingTotal = owed.length + owedEvaluations.length;
+
+  // The summary says how many of each thing there are: a task and an evaluation are two different
+  // debts and they are never counted as one.
+  const summary = (() => {
+    const parts: string[] = [];
+    if (owed.length > 0) {
+      parts.push(`${owed.length} ${owed.length === 1 ? "tarea" : "tareas"} por entregar`);
+    }
+    if (owedEvaluations.length > 0) {
+      parts.push(
+        `${owedEvaluations.length} ${owedEvaluations.length === 1 ? "evaluación" : "evaluaciones"} por rendir`,
+      );
+    }
+    const pending = parts.length > 0 ? `Tenés ${parts.join(", ")}` : "No tenés nada pendiente";
+    return `${pending} y ${libraryTotal} ${libraryTotal === 1 ? "recurso" : "recursos"} en tu biblioteca.`;
+  })();
 
   return (
     <>
-      <PageHeader
-        title={greeting ? `Hola, ${greeting}` : "Mi inicio"}
-        subtitle={`Tenés ${owed.length} ${owed.length === 1 ? "tarea pendiente" : "tareas pendientes"} y ${libraryTotal} ${libraryTotal === 1 ? "recurso" : "recursos"} en tu biblioteca.`}
-      />
+      <PageHeader title={greeting ? `Hola, ${greeting}` : "Mi inicio"} subtitle={summary} />
 
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
@@ -114,12 +118,18 @@ export function StudentHome() {
           loading={grades.isLoading}
         />
         <StatCard
-          label="Tareas pendientes"
-          value={String(owed.length)}
-          delta={owed.length > 0 ? "por entregar" : "todo al día"}
+          label="Por entregar"
+          value={String(pendingTotal)}
+          delta={
+            pendingTotal > 0
+              ? `${owed.length} ${owed.length === 1 ? "tarea" : "tareas"} · ${owedEvaluations.length} ${
+                  owedEvaluations.length === 1 ? "evaluación" : "evaluaciones"
+                }`
+              : "todo al día"
+          }
           icon={Clock}
-          tone={owed.length > 0 ? "warning" : "success"}
-          loading={tasks.isLoading || submissions.isLoading}
+          tone={pendingTotal > 0 ? "warning" : "success"}
+          loading={tasks.isLoading || submissions.isLoading || evaluations.isLoading}
         />
         <StatCard
           label="Recursos en la biblioteca"
@@ -131,108 +141,94 @@ export function StudentHome() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4">
         <SectionCard
-          title="Continúa donde lo dejaste"
-          description="Tus recursos más recientes"
-          leading={
-            <Link
-              to="/estudiante/materiales"
-              className="shrink-0 text-xs font-semibold text-primary hover:underline"
-            >
-              Ver materiales
-            </Link>
+          title="Lo que tienes que entregar"
+          description="Tareas y evaluaciones que tus docentes te asignaron"
+          actions={
+            <span className="flex shrink-0 items-center gap-2">
+              <ButtonLink to="/estudiante/tareas" size="xs">
+                Ver tareas
+              </ButtonLink>
+              <ButtonLink to="/estudiante/evaluaciones" size="xs">
+                Ver evaluaciones
+              </ButtonLink>
+            </span>
           }
           bodyClassName="p-0"
         >
-          {content.isLoading ? (
+          {tasks.isLoading || submissions.isLoading || evaluations.isLoading ? (
             <p className="px-[18px] py-6 text-[13px] text-muted-foreground">
-              Cargando tus materiales...
+              Cargando tus trabajos...
             </p>
-          ) : content.isError ? (
-            <p role="alert" className="px-[18px] py-6 text-[13px] text-destructive">
-              {content.error.message}
-            </p>
-          ) : recent.length === 0 ? (
+          ) : pendingTotal === 0 ? (
             <div className="px-[18px] py-5">
-              <EmptyHint>Todavía no hay material publicado en tus materias.</EmptyHint>
+              <EmptyHint>No tenés nada pendiente. Todo al día.</EmptyHint>
             </div>
           ) : (
-            <ul>
-              {recent.map((item) => {
-                const area = areaOf(item.course_subject_id);
-                const line = [area, item.course_name].filter(Boolean).join(" · ");
-                return (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-3 border-b border-border px-[18px] py-3 last:border-b-0"
-                  >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-idx bg-muted">
-                      <BookOpen
-                        className="size-4 text-muted-foreground"
-                        strokeWidth={1.9}
-                        aria-hidden
-                      />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.4px] font-medium text-foreground">
-                        {item.title}
-                      </p>
-                      <p className="truncate text-[12px] text-muted-foreground">
-                        {line || item.subject_name}
-                      </p>
-                    </div>
-                    <Chip tone="muted">{KIND_LABELS[item.kind] ?? "Texto"}</Chip>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </SectionCard>
+            <>
+              {/* The two groups are kept apart: a task is handed in with
+                  a file, an evaluation is answered inside the app. */}
+              {owed.length > 0 ? (
+                <>
+                  <p className="px-[18px] pt-3 text-[10.5px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+                    Tareas
+                  </p>
+                  <ul>
+                    {owed.map((task) => {
+                      const urgency = urgencyOf(task.due_at);
+                      return (
+                        <li
+                          key={task.id}
+                          className="flex items-center gap-3 border-b border-border px-[18px] py-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.4px] font-medium text-foreground">
+                              {task.title}
+                            </p>
+                            <p className="truncate text-[12px] text-muted-foreground">
+                              {task.course_subject_label}
+                            </p>
+                          </div>
+                          <Chip tone={urgency.tone}>{urgency.label}</Chip>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : null}
 
-        <SectionCard
-          title="Próximas entregas"
-          description="Tareas de tus docentes"
-          leading={
-            <Link
-              to="/estudiante/tareas"
-              className="shrink-0 text-xs font-semibold text-primary hover:underline"
-            >
-              Ver tareas
-            </Link>
-          }
-          bodyClassName="p-0"
-        >
-          {tasks.isLoading || submissions.isLoading ? (
-            <p className="px-[18px] py-6 text-[13px] text-muted-foreground">
-              Cargando tus tareas...
-            </p>
-          ) : owed.length === 0 ? (
-            <div className="px-[18px] py-5">
-              <EmptyHint>No tenés tareas pendientes. Todo al día.</EmptyHint>
-            </div>
-          ) : (
-            <ul>
-              {owed.map((task) => {
-                const urgency = urgencyOf(task.due_at);
-                return (
-                  <li
-                    key={task.id}
-                    className="flex items-center gap-3 border-b border-border px-[18px] py-3 last:border-b-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.4px] font-medium text-foreground">
-                        {task.title}
-                      </p>
-                      <p className="truncate text-[12px] text-muted-foreground">
-                        {task.course_subject_label}
-                      </p>
-                    </div>
-                    <Chip tone={urgency.tone}>{urgency.label}</Chip>
-                  </li>
-                );
-              })}
-            </ul>
+              {owedEvaluations.length > 0 ? (
+                <>
+                  <p className="px-[18px] pt-3 text-[10.5px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+                    Evaluaciones
+                  </p>
+                  <ul>
+                    {owedEvaluations.map((evaluation) => {
+                      const urgency = urgencyOf(evaluation.due_at);
+                      return (
+                        <li
+                          key={evaluation.id}
+                          className="flex items-center gap-3 border-b border-border px-[18px] py-3 last:border-b-0"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.4px] font-medium text-foreground">
+                              {evaluation.title}
+                            </p>
+                            <p className="truncate text-[12px] text-muted-foreground">
+                              {[evaluation.course_name, evaluation.subject_name]
+                                .filter(Boolean)
+                                .join(" - ")}
+                            </p>
+                          </div>
+                          <Chip tone={urgency.tone}>{urgency.label}</Chip>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : null}
+            </>
           )}
         </SectionCard>
       </div>

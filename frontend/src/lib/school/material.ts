@@ -1,14 +1,6 @@
-// =============================================================================
-// The material enabled for the school.
-// -----------------------------------------------------------------------------
-// The admin of a school consumes the material: it queries the piece
-// that the platform team enabled for its school. The material lives
-// inside the platform and nobody downloads the file. The admin never
-// uploads, never publishes and never decides who sees what.
-//
-// The list is filtered and paginated in the server: the catalog of the
-// platform does not travel to the browser to be filtered there.
-// =============================================================================
+// The school admin only reads what the platform team enabled: the file stays inside the
+// platform (nobody downloads it) and the admin never uploads, publishes or decides who sees
+// what. The list is filtered and paginated in the server.
 
 import {
   useMutation,
@@ -20,16 +12,14 @@ import {
 
 import { api, apiBaseUrl } from "@/lib/api/client";
 
-/** One course of the school a material applies to. */
-export type MaterialCourse = {
+type MaterialCourse = {
   id: string;
   name: string;
 };
 
-/** One piece of the enabled material. */
 export type MaterialListItem = {
   id: string;
-  /** The short code shown in the table: C-1041. */
+  /** Short code shown in the table, e.g. C-1041. */
   ref: string;
   title: string;
   description: string | null;
@@ -47,29 +37,26 @@ export type MaterialListItem = {
   courses: MaterialCourse[];
 };
 
-/** The access of the school to a material, confirmed. */
-export type MaterialAccess = {
+type MaterialAccess = {
   confirmed: boolean;
   enabled_at: string;
   note: string;
 };
 
 /** The file of a resource: the viewer shows it inside the platform. */
-export type MaterialFile = {
+type MaterialFile = {
   file_name: string;
   mime_type: string;
   size_bytes: number;
   size_label: string;
 };
 
-/** One material, with its access confirmed. */
 export type MaterialDetail = MaterialListItem & {
   access: MaterialAccess;
   file: MaterialFile | null;
 };
 
-/** A page of the material of the school. */
-export type MaterialPage = {
+type MaterialPage = {
   items: MaterialListItem[];
   /** How many materials the filters leave. */
   total: number;
@@ -84,22 +71,21 @@ export type MaterialPage = {
   audiences: string[];
 };
 
-/** The filters of the list, as the URL sends them. */
-export type MaterialFilters = {
+/** List filters, as the URL sends them. */
+type MaterialFilters = {
   q?: string;
   area?: string;
   audience?: string;
   page?: number;
 };
 
-export const materialKeys = {
+const materialKeys = {
   list: (filters: MaterialFilters) => ["school", "material", filters] as const,
   detail: (id: string) => ["school", "material", "detail", id] as const,
 };
-/** How many resources the shelf shows at once. */
 export const MATERIAL_PAGE_SIZE = 12;
 
-/** The material of the school, filtered and paginated in the server. */
+/** School material, filtered and paginated in the server. */
 export function useSchoolMaterial(filters: MaterialFilters): UseQueryResult<MaterialPage, Error> {
   return useQuery({
     queryKey: materialKeys.list(filters),
@@ -117,7 +103,6 @@ export function useSchoolMaterial(filters: MaterialFilters): UseQueryResult<Mate
   });
 }
 
-/** One material of the school, with its access confirmed. */
 export function useSchoolMaterialDetail(id: string | null): UseQueryResult<MaterialDetail, Error> {
   return useQuery({
     queryKey: materialKeys.detail(id ?? ""),
@@ -126,18 +111,11 @@ export function useSchoolMaterialDetail(id: string | null): UseQueryResult<Mater
   });
 }
 
-// ---------------------------------------------------------------------------
-// The resources the school loads
-// ---------------------------------------------------------------------------
-//
-// The school publishes its own guides and manuals: a manual of the
-// school, a guide for the teachers, a text for the students. The file
-// is uploaded first and the piece is created with it, like in the
-// platform.
-// ---------------------------------------------------------------------------
+// The school publishes its own guides and manuals: the file is uploaded first and the piece
+// is created with it, like in the platform.
 
-/** The file that was uploaded, before the piece that carries it. */
-export type UploadedFile = {
+/** The uploaded file, before the piece that carries it. */
+type UploadedFile = {
   file_id: string;
   file_name: string;
   size_bytes: number;
@@ -145,8 +123,7 @@ export type UploadedFile = {
   mime_type: string;
 };
 
-/** What the school writes when it loads a resource. */
-export type CreateSchoolMaterial = {
+type CreateSchoolMaterial = {
   title: string;
   type: string;
   area: string;
@@ -156,13 +133,12 @@ export type CreateSchoolMaterial = {
 };
 
 /** The closed catalogs of the resources: types, areas and audiences. */
-export type MaterialOptions = {
+type MaterialOptions = {
   types: string[];
   areas: string[];
   audiences: string[];
 };
 
-/** The catalogs the form of a new resource offers. */
 export function useSchoolMaterialOptions(): UseQueryResult<MaterialOptions, Error> {
   return useQuery({
     queryKey: ["school", "material", "options"],
@@ -171,7 +147,6 @@ export function useSchoolMaterialOptions(): UseQueryResult<MaterialOptions, Erro
   });
 }
 
-/** Upload the file of a resource. */
 export function useUploadSchoolFile(): UseMutationResult<UploadedFile, Error, File> {
   return useMutation({
     mutationFn: async (file: File) => {
@@ -201,13 +176,12 @@ export function useCreateSchoolMaterial(): UseMutationResult<
     mutationFn: (body: CreateSchoolMaterial) =>
       api.post<MaterialDetail>("/v1/school/material", body),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["school", "material"] });
+      void qc.invalidateQueries({ queryKey: ["school", "material"] });
     },
   });
 }
 
-/** What the school writes when it changes a resource of its own. */
-export type UpdateSchoolMaterial = {
+type UpdateSchoolMaterial = {
   id: string;
   input: {
     title?: string;
@@ -218,7 +192,6 @@ export type UpdateSchoolMaterial = {
   };
 };
 
-/** Change a resource of the school. */
 export function useUpdateSchoolMaterial(): UseMutationResult<
   MaterialDetail,
   Error,
@@ -228,29 +201,23 @@ export function useUpdateSchoolMaterial(): UseMutationResult<
   return useMutation({
     mutationFn: ({ id, input }) => api.patch<MaterialDetail>(`/v1/school/material/${id}`, input),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["school", "material"] });
+      void qc.invalidateQueries({ queryKey: ["school", "material"] });
     },
   });
 }
 
-/** Remove a resource of the school. */
 export function useDeleteSchoolMaterial(): UseMutationResult<void, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete<void>(`/v1/school/material/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["school", "material"] });
+      void qc.invalidateQueries({ queryKey: ["school", "material"] });
     },
   });
 }
 
-/**
- * The content of the file of a resource.
- *
- * The file is served by the API and shown inside the platform: the
- * material is consulted, not downloaded. The blob is fetched with the
- * session cookie, so the browser can show it without a public address.
- */
+/** Fetched with the session cookie so the browser can show it without a public address:
+ * the material is consulted, not downloaded. */
 export async function fetchSchoolMaterialFile(id: string): Promise<Blob> {
   const response = await fetch(`${apiBaseUrl}/v1/school/material/${id}/file`, {
     credentials: "include",

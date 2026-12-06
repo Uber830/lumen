@@ -27,19 +27,17 @@ import {
   StatCard,
 } from "@/components/ui-kit";
 import { useAcademicPeriods } from "@/features/academics/hooks";
-import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { useGroupGrades } from "@/features/teacher/use-group-grades";
 import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
+import { useGroupGrades } from "@/features/teacher/use-group-grades";
+import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { useLibrary } from "@/lib/library/library";
 import { useTasks } from "@/lib/storage/hooks";
 
-/** The average of the group, as the card shows it. */
 function averageLabel(average: number | null): string {
   if (average === null) return "—";
   return average.toFixed(1).replace(".", ",");
 }
 
-/** The first name of the teacher, for the greeting. */
 function firstNameOf(given: string | null, full: string | null): string {
   if (given) return given;
   if (full) return full.split(" ")[0];
@@ -102,11 +100,9 @@ export function TeacherHome() {
     session.profile?.full_name ?? null,
   );
 
-  // What is waiting for a grade: the tasks and the evaluations of the
-  // teacher, with the number of deliveries that still have no note.
-  //
-  // The block shows only the first few: it is a doorway, not the list.
-  // The whole list lives in Tareas and in Evaluaciones.
+  // What is waiting for a grade: the tasks and the evaluations of the teacher, with the number of
+  // deliveries that still have no note. Only the first few show: the whole list lives in Tareas and
+  // in Evaluaciones.
   const waiting = [
     ...tasksToGrade.map((task) => ({
       key: task.id,
@@ -128,7 +124,6 @@ export function TeacherHome() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 2);
 
-  // How many more are waiting behind the two the block shows.
   const waitingTotal =
     tasksToGrade.reduce((sum, task) => sum + task.pending_submissions, 0) +
     evaluationsToGrade.reduce((sum, evaluation) => sum + evaluation.pending_attempts, 0);
@@ -140,12 +135,9 @@ export function TeacherHome() {
         subtitle={`Tenés ${resources} recursos en la biblioteca y ${toReview} ${toReview === 1 ? "cosa" : "cosas"} por revisar esta semana.`}
       />
 
-      {/*
-        The band of figures. Four columns on the wide screens.
-        There are seven cards, so the second row keeps one empty
-        column: that space is reserved, on purpose, for the card
-        that comes later. Do not "fix" it by moving a card.
-      */}
+      {/* The band of figures. Four columns on the wide screens. There are seven cards, so the
+        second row keeps one empty column: that space is reserved, on purpose, for the card that
+        comes later. Do not "fix" it by moving a card. */}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Recursos en tu biblioteca"
@@ -281,11 +273,8 @@ export function TeacherHome() {
         </SectionCard>
       </div>
 
-      {/*
-        The two blocks of the foot have the same height: the grid
-        stretches them, so the list of what waits for a grade and the
-        shortcuts read as two halves of the same band.
-      */}
+      {/* The two blocks of the foot have the same height: the grid stretches them, so the list of
+        what waits for a grade and the shortcuts read as two halves of the same band. */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SectionCard title="Acciones rápidas" description="Atajos de alta frecuencia">
           <ActionList
@@ -336,11 +325,8 @@ export function TeacherHome() {
                     <Chip tone="warn" dot>
                       {item.count} sin nota
                     </Chip>
-                    {/*
-                      The button that takes the teacher to the module
-                      where that work is: the list of the tasks, or the
-                      list of the evaluations.
-                    */}
+                    {/* The button that takes the teacher to the module where that work is: the list of the tasks,
+                      or the list of the evaluations. */}
                     <LinkAction to={item.to} title={item.moduleLabel}>
                       Ir
                       <ChevronRight className="size-[13.5px]" strokeWidth={1.9} aria-hidden />
@@ -349,11 +335,8 @@ export function TeacherHome() {
                 ))}
               </RowList>
 
-              {/*
-                The block shows two, and the foot says how many are
-                behind them: the whole list is in Tareas and en
-                Evaluaciones.
-              */}
+              {/* The block shows two, and the foot says how many are behind them: the whole list is in
+                Tareas and en Evaluaciones. */}
               <p className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-3 text-[12.2px] text-muted-foreground">
                 <span>
                   {waitingTotal} {waitingTotal === 1 ? "entrega espera" : "entregas esperan"} por

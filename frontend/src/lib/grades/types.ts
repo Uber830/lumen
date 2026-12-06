@@ -1,17 +1,6 @@
-// =============================================================================
-// Grades domain types.
-// -----------------------------------------------------------------------------
-// The grade entity, the hook input shapes, and the two student-sheet
-// shapes. Note the student sheet comes in two flavours:
-//
-//   StudentGradesResponse — as the API sends it (scores as strings)
-//   StudentGrades         — as the UI uses it (scores parsed to numbers)
-//
-// Keeping both named here makes the string->number conversion in the
-// hook explicit and keeps every grade shape in one place.
-// =============================================================================
-
-// --- Entity ----------------------------------------------------------------
+// The grade entity, the hook input shapes and the two student-sheet flavours:
+// `StudentGradesResponse` as the API sends it (scores as strings) and `StudentGrades` as the UI
+// uses it (scores as numbers).
 
 export type Grade = {
   id: string;
@@ -28,9 +17,7 @@ export type Grade = {
   updated_at: string;
 };
 
-// --- Student sheet: API shape (scores as strings) --------------------------
-
-export type StudentGradeRowResponse = {
+type StudentGradeRowResponse = {
   course_subject_id: string;
   subject_name: string;
   subject_area: string | null;
@@ -42,8 +29,6 @@ export type StudentGradesResponse = {
   rows: StudentGradeRowResponse[];
   periods: Array<{ id: string; name: string }>;
 };
-
-// --- Student sheet: UI shape (scores parsed to numbers) --------------------
 
 export type StudentGradeRow = {
   course_subject_id: string;
@@ -58,8 +43,6 @@ export type StudentGrades = {
   rows: StudentGradeRow[];
   periods: Array<{ id: string; name: string }>;
 };
-
-// --- Hook inputs -----------------------------------------------------------
 
 export type RecordGradeInput = {
   course_subject_id: string;

@@ -1,13 +1,5 @@
-// =============================================================================
-// The hero of the landing.
-// -----------------------------------------------------------------------------
-// The cover of the page: the index identifier, the title in two
-// sentences —the first in ink, the second in the accent colour— the
-// support text, the two calls to action and the figures.
-//
-// The figures are a grid of hairlines, not cards: there is no shadow
-// and no card, only lines.
-// =============================================================================
+// The title is two sentences, the second in the accent colour; the figures are a grid of
+// hairlines, not cards.
 
 import type { SiteHero, SiteStat } from "../types";
 import { CONTAINER, SectionKicker, SiteButton } from "./ui";

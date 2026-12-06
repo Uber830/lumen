@@ -480,7 +480,8 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-El e2e del panel (`tests/e2e/colegio.spec.ts`) recorre la cadena del
+El e2e del panel (`tests/e2e/colegio.spec.ts`, `colegio-docentes.spec.ts` y
+`colegio-contenido.spec.ts`) recorre la cadena del
 producto: entrar como administrador, ver la biblioteca habilitada del colegio,
 cargar un recurso propio y verlo en la biblioteca, crear un docente,
 asignarlo a un curso y comprobar que la asignación dice cuánto material ve el

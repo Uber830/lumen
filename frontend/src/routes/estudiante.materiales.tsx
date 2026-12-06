@@ -1,15 +1,18 @@
-import { createFileRoute, useRouteContext } from "@tanstack/react-router";
-import { useState } from "react";
-import { CheckCircle2, Circle, ExternalLink, FileText, Link2, Video } from "lucide-react";
+// Not in the student's menu and nothing links to it: the feature waits for its moment,
+// and the way in is `lib/navigation/estudiante.ts`.
 
-import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
+import { createFileRoute, Link, useRouteContext, useSearch } from "@tanstack/react-router";
+import { CheckCircle2, Circle, ExternalLink, FileText, Link2, Video, X } from "lucide-react";
+
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
 import {
   useMarkContentCompleted,
   useMyContent,
   useMyContentProgress,
   useUnmarkContentCompleted,
 } from "@/features/student/use-my-content";
+import { useMySubjects } from "@/features/student/use-my-subjects";
 
 export const Route = createFileRoute("/estudiante/materiales")({
   head: () => ({
@@ -26,6 +29,9 @@ export const Route = createFileRoute("/estudiante/materiales")({
       },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { materia?: string } => ({
+    materia: typeof search.materia === "string" ? search.materia : undefined,
+  }),
   component: Materiales,
 });
 
@@ -39,9 +45,11 @@ const KIND_META = {
 function Materiales() {
   const { session } = useRouteContext({ from: "/estudiante/materiales" });
   const schoolId = session.primarySchoolId;
+  const { materia } = useSearch({ from: "/estudiante/materiales" });
 
   const content = useMyContent(schoolId);
   const progress = useMyContentProgress(schoolId);
+  const subjects = useMySubjects(schoolId, session.user.id);
   const mark = useMarkContentCompleted(schoolId ?? "");
   const unmark = useUnmarkContentCompleted(schoolId ?? "");
 
@@ -56,13 +64,20 @@ function Materiales() {
     );
   }
 
-  const items = content.data ?? [];
+  // "Mis materias" sends the student here with the subject already chosen.
+  const allItems = content.data ?? [];
+  const items = materia ? allItems.filter((item) => item.course_subject_id === materia) : allItems;
   const completedIds = new Set((progress.data ?? []).map((row) => row.content_item_id));
   const completedCount = items.filter((item) => completedIds.has(item.id)).length;
+  const subject = subjects.items.find((item) => item.id === materia);
+  const subjectName = subject ? `${subject.course_name} - ${subject.subject_name}` : null;
 
   return (
     <>
-      <PageHeader title="Materiales" subtitle="El contenido de tus materias" />
+      <PageHeader
+        title="Materiales"
+        subtitle={subjectName ? `El material de ${subjectName}` : "El contenido de tus materias"}
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Materiales" value={String(items.length)} tone="primary" />
@@ -85,6 +100,22 @@ function Materiales() {
         description="El material vive dentro de la plataforma: se consulta aquí y no se descarga."
         bodyClassName="p-0"
       >
+        {materia ? (
+          <div className="flex items-center gap-2 border-b border-border px-5 py-2.5">
+            <span className="text-[12.5px] text-muted-foreground">Mostrando solo:</span>
+            <span className="inline-flex items-center gap-1.5 rounded-idx bg-primary-soft px-[9px] py-[3px] text-[11.8px] font-medium text-primary">
+              {subjectName ?? "Una materia"}
+              <Link
+                to="/estudiante/materiales"
+                className="inline-flex items-center rounded-idx hover:bg-primary/10"
+                title="Ver el material de todas las materias"
+              >
+                <X className="size-3.5" aria-hidden />
+                <span className="sr-only">Quitar el filtro de materia</span>
+              </Link>
+            </span>
+          </div>
+        ) : null}
         {content.isLoading ? (
           <p className="px-5 py-6 text-sm text-muted-foreground">Cargando materiales...</p>
         ) : content.error ? (
@@ -93,7 +124,9 @@ function Materiales() {
           </p>
         ) : items.length === 0 ? (
           <p className="px-5 py-6 text-sm text-muted-foreground">
-            Todavia no hay materiales publicados en tus materias.
+            {materia
+              ? "Esta materia todavía no tiene material publicado."
+              : "Todavia no hay materiales publicados en tus materias."}
           </p>
         ) : (
           <ul className="divide-y divide-border">
@@ -131,8 +164,8 @@ function Materiales() {
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-2">
-                      {/* El material se consulta en la plataforma: no se
-                          descarga. Solo el enlace externo se abre. */}
+                      {/* The material is consulted on the platform: it is not
+                          downloaded. Only the external link opens. */}
                       {item.external_url ? (
                         <a
                           href={item.external_url}

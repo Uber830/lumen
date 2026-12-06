@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouteContext } from "@tanstack/react-r
 import { BookOpen, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Button,
   PanelTable,
@@ -14,12 +15,7 @@ import {
   tableCellClass,
   tableHeadClass,
 } from "@/components/ui-kit";
-import { ConfirmDialog, useDeleteConfirmation } from "@/components/confirm-dialog";
-import { AcademicStructureWizard } from "@/features/admin/academic-wizard";
-import {
-  CourseSubjectsDialog,
-  type CourseSubjectItem,
-} from "@/features/admin/course-subjects-dialog";
+import { useDeleteConfirmation } from "@/components/use-delete-confirmation";
 import {
   useCourseSubjects,
   useDeleteCourse,
@@ -27,6 +23,11 @@ import {
   useDeleteSubject,
 } from "@/features/academics/hooks";
 import type { CourseSubjectSummary } from "@/features/academics/types";
+import { AcademicStructureWizard } from "@/features/admin/academic-wizard";
+import {
+  CourseSubjectsDialog,
+  type CourseSubjectItem,
+} from "@/features/admin/course-subjects-dialog";
 import { useSchoolCoursesPage, useSchoolSubjects } from "@/lib/school/community";
 import { cn } from "@/lib/utils";
 
@@ -48,16 +49,10 @@ export const Route = createFileRoute("/admin/cursos")({
   component: CursosPage,
 });
 
-/** How many courses are on a page. */
 const PAGE_SIZE = 10;
 
-/**
- * What is being removed.
- *
- * A course goes with its offerings and with the assignments of its
- * teachers; a subject goes with the courses that offer it; an offering
- * is just the pair (course, subject).
- */
+/** What is being removed: a course with its offerings and assignments; a subject with its
+ * courses. */
 type Removal =
   | { kind: "curso"; id: string; title: string; name: string; courses: number }
   | { kind: "materia"; id: string; title: string; name: string; courses: number }
@@ -68,23 +63,18 @@ function CursosPage() {
   const { session } = useRouteContext({ from: "/admin/cursos" });
   const schoolId = session.primarySchoolId;
 
-  // The creation of the structure happens in one big form: course,
-  // subject and offering, one step after the other.
   const [wizardOpen, setWizardOpen] = useState(false);
-  // The course whose subjects are open in the modal.
   const [openCourseId, setOpenCourseId] = useState<string | null>(null);
-  // The pages of the two lists.
   const [page, setPage] = useState(1);
   const [orphanPageNumber, setOrphanPage] = useState(1);
 
-  // The read side comes from the panel's own endpoints: the counts of
-  // subjects and teachers per course are computed in the server, and
-  // so is the page of the list.
+  // The read side comes from the panel's own endpoints: the counts of subjects and teachers per
+  // course are computed in the server, and so is the page of the list.
   const courses = useSchoolCoursesPage(page);
-  // The subjects that are in no course: the server knows which ones
-  // are offered and which ones are not.
+  // The subjects that are in no course: the server knows which ones are offered and which ones
+  // are not.
   const subjects = useSchoolSubjects({ offered: false, page: orphanPageNumber });
-  // The offerings: the pairs (curso, materia) the school has.
+  // The offerings: the pairs (course, subject) the school has.
   const courseSubjects = useCourseSubjects(schoolId);
 
   const deleteCourse = useDeleteCourse(schoolId ?? "");
@@ -92,7 +82,6 @@ function CursosPage() {
   const deleteOffering = useDeleteCourseSubject(schoolId ?? "");
   const removal = useDeleteConfirmation<Removal>();
 
-  // The offerings of each course: the modal of the course shows them.
   const offeringsByCourse = useMemo(() => {
     const map = new Map<string, CourseSubjectSummary[]>();
     for (const offering of courseSubjects.data ?? []) {
@@ -105,14 +94,13 @@ function CursosPage() {
     return <NoSchoolFallback onSignOut={() => navigate({ to: "/login" })} />;
   }
 
-  // The page of the courses and the page of the subjects that are in
-  // no course: the server cuts both.
+  // The page of the courses and the page of the subjects that are in no course: the server cuts
+  // both.
   const courseList = courses.data?.items ?? [];
   const visibleCourses = courseList;
   const orphanSubjects = subjects.data?.items ?? [];
   const visibleOrphans = orphanSubjects;
 
-  // The course whose subjects the modal shows.
   const openCourse = openCourseId
     ? (courseList.find((course) => course.id === openCourseId) ?? null)
     : null;
@@ -176,7 +164,6 @@ function CursosPage() {
     }
   }
 
-  // What is about to be lost: the modal says it in words.
   const removalTitle = (() => {
     if (!removal.target) return "Quitar";
     if (removal.target.kind === "curso") return `Quitar el curso ${removal.target.name}`;
@@ -425,7 +412,6 @@ function CursosPage() {
         onClose={() => setWizardOpen(false)}
       />
 
-      {/* The subjects of a course, in a modal. */}
       <CourseSubjectsDialog
         open={openCourse !== null}
         onOpenChange={(open) => {
@@ -435,8 +421,7 @@ function CursosPage() {
         items={openCourseSubjects}
         onRemove={(item) => {
           const courseName = openCourse?.name ?? "el curso";
-          // The modal closes first: the confirmation of the removal
-          // opens on top of it, not behind it.
+          // The modal closes first: the confirmation of the removal opens on top of it, not behind it.
           setOpenCourseId(null);
           askRemoveOffering(item.id, item.subjectName, courseName);
         }}

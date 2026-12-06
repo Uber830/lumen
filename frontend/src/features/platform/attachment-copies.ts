@@ -1,35 +1,19 @@
-// =============================================================================
-// The copies of the files that an answer carries.
-// -----------------------------------------------------------------------------
-// A file lives in the store of the school of the case, because that is
-// the copy the school reads. When the platform answers several cases at
-// once, the cases of the same school share a single copy and the ones of
-// another school get their own.
-//
-// The plan is computed here, apart from the composer, because it is a
-// rule of the product and not a detail of the screen.
-// =============================================================================
+// A file lives in the store of the school of the case, so the cases of one school share a copy and
+// the cases of another get their own. The plan is computed here because it is a rule of the
+// product, not a detail of a screen.
 
 import type { PickedAttachment } from "@/features/admin/support-attachments";
 import type { CaseSummary } from "@/lib/platform/types";
 
-/** One school that receives a copy of the files. */
-export type AttachmentCopy = {
-  /** The school the copies belong to. */
+type AttachmentCopy = {
   schoolId: string;
   /** The case that opens the door of the upload for this school. */
   caseId: string;
-  /** The files to copy there. */
   attachments: PickedAttachment[];
 };
 
-/**
- * The copies to make, one per school.
- *
- * The cases of the same school are answered with the same copies, so
- * the file is stored once. The cases without a school have nowhere to
- * keep a file: they are left out and the answer goes without it.
- */
+/** The copies to make, one per school. The cases without a school have nowhere to keep a file: they
+ * are left out and the answer goes without it. */
 export function planAttachmentCopies(
   cases: CaseSummary[],
   attachments: PickedAttachment[],
@@ -50,12 +34,8 @@ export function planAttachmentCopies(
   return [...copies.values()];
 }
 
-/**
- * The paths of the files that the answer of a case carries.
- *
- * The paths are stored per school: the same file has one copy in the
- * store of each school, and each one keeps its own path.
- */
+/** The paths of the files the answer of a case carries: stored per school, so each copy of the same
+ * file keeps its own path. */
 export function attachmentPathsForCase(
   copies: AttachmentCopy[],
   schoolId: string | null,

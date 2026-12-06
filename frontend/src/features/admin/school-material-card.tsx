@@ -1,21 +1,12 @@
-// =============================================================================
-// The card of a resource of the school, in full.
-// -----------------------------------------------------------------------------
-// The third icon of the library: the piece with its characteristics.
-//
-// It is a **read only** sheet — the values are changed with the pencil.
-// What it shows is what the school needs to know about its own piece:
-// what it is, who it is for and what the file that carries it is.
-// =============================================================================
+// A read-only sheet: the values are changed with the pencil.
 
 import { FileText, X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Chip, Tag } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { formatShortDate, useSchoolMaterialDetail } from "@/lib/school/material";
 
-/** The kind of the file, written the way a person says it. */
 const KIND_LABELS: Record<string, string> = {
   pdf: "PDF",
   docx: "Documento",

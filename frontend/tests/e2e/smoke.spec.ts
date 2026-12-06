@@ -1,17 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { siteFixture } from "../../src/test/site-fixture";
-
-/** The landing reads the content from the API. */
-async function mockSite(page: Page) {
-  await page.route("**/v1/public/site", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(siteFixture),
-    });
-  });
-}
+import { mockSite } from "./site-mock";
 
 test.describe("smoke", () => {
   test("landing page renders with Lumen branding", async ({ page }) => {
@@ -34,8 +23,7 @@ test.describe("smoke", () => {
   test("the login does not offer a self-service registration", async ({ page }) => {
     await page.goto("/login");
 
-    // The schools are onboarded by the platform team: the public site
-    // only invites to contact them.
+    // The schools are onboarded by the platform team: the site only invites to contact them.
     await expect(page.getByRole("link", { name: /Regístrelo/i })).toHaveCount(0);
     await expect(page.getByText(/Solicite su acceso/i)).toBeVisible();
   });

@@ -2,8 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, GraduationCap, KeyRound } from "lucide-react";
 import { useState } from "react";
 
-import { activateAccount } from "@/lib/auth/browser";
 import { PasswordInput } from "@/components/password-input";
+import { activateAccount } from "@/lib/auth/browser";
 
 type ActivarSearch = { token: string };
 
@@ -57,8 +57,7 @@ function ActivarPage() {
     try {
       await activateAccount({ token, password });
       setDone(true);
-      // Give the user a moment to read the confirmation, then send
-      // them to the login page to sign in with their new password.
+      // Give the user a moment to read the confirmation, then send them to the login.
       setTimeout(() => void navigate({ to: "/login" }), 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo activar la cuenta.");

@@ -1,12 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/**
- * The switch of the access.
- *
- * It is a button with the role of a switch: the design of the project
- * does not use a component library for this, and the switch has to
- * work with the keyboard and with the screen readers.
- */
+/** Hand-rolled button with role `switch`, for keyboard and screen readers. */
 export function AccessSwitch({
   checked,
   disabled,

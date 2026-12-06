@@ -1,15 +1,6 @@
-// =============================================================================
-// "My course subjects" — the materias a teacher actually teaches.
-// -----------------------------------------------------------------------------
-// The academics endpoints return every assignment and course subject
-// of the school, not just the caller's: the backend scopes to the
-// school, and the "which ones are mine" filter happens in the client
-// by matching teacher_id against the signed-in user.
-//
-// This hook does that join once so the dashboard, the subject view and
-// the grade sheet all share the same shape instead of each re-deriving
-// it. Reads are cheap and cached by React Query.
-// =============================================================================
+// The academics endpoints return every assignment and course subject of the school, so the "which
+// ones are mine" filter happens here, matching teacher_id against the signed-in user. The join
+// is done once so the dashboard, the subject view and the grade sheet share the shape.
 
 import { useMemo } from "react";
 
@@ -17,15 +8,7 @@ import { useCourses, useCourseSubjects, useTeacherAssignments } from "@/features
 import type { CourseSubjectSummary } from "@/features/academics/types";
 import type { MyCourseSubject, MyCourseSubjectsResult } from "@/features/teacher/types";
 
-export type { MyCourseSubject, MyCourseSubjectsResult };
-
-/**
- * The course subjects the signed-in teacher teaches.
- *
- * Combines the teacher's assignments (filtered to their user id) with
- * the school's course-subject summaries (which carry course_name,
- * subject_name and enrolment counts). Returns a stable, memoised list.
- */
+/** The course subjects the teacher teaches: their assignments joined to the school summaries. */
 export function useMyCourseSubjects(
   schoolId: string | null,
   teacherId: string | null,
@@ -37,7 +20,6 @@ export function useMyCourseSubjects(
   const items = useMemo<MyCourseSubject[]>(() => {
     if (!teacherId || !assignments.data || !courseSubjects.data) return [];
 
-    // The course subject rows, indexed for a single-pass join.
     const byId = new Map<string, CourseSubjectSummary>(
       courseSubjects.data.map((cs) => [cs.id, cs]),
     );
@@ -77,3 +59,5 @@ export function useMyCourseSubjects(
       (courses.error as Error | null),
   };
 }
+
+export type { MyCourseSubjectsResult };

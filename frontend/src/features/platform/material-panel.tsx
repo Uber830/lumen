@@ -1,9 +1,9 @@
-import { audienceLabel } from "@/features/resources/resource-card";
 import { AlertTriangle, Check, FileText, Link2, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
-import { Button, StatusPill, Tag } from "@/components/ui-kit";
+import { StatusPill, Tag } from "@/components/ui-kit";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { useChangeMaterialStatus, useDeleteMaterial, useMaterial } from "@/lib/platform/hooks";
 import {
   MATERIAL_STATUS_HINT,
@@ -13,16 +13,7 @@ import {
 } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 
-/**
- * The side panel of a material.
- *
- * It shows the metadata, the state of the piece, the schools that can
- * see it and the history. The metadata is **edited** from here: the
- * title, the type, the area, the grades and who it is for. The access
- * is not changed from here: the panel says which schools have it, and
- * the switch per school lives in the sheet of the school (Colegios →
- * Gestionar), where the piece is listed with the rest of the catalog.
- */
+/** The metadata is edited here; the access, in the sheet of the school. */
 
 export function MaterialPanel({
   materialId,
@@ -40,9 +31,8 @@ export function MaterialPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  // The panel is remounted when the material changes (the parent gives
-  // it a key), so the messages of the previous material never leak into
-  // the new one.
+  // The parent gives it a key, so the messages of the previous material never leak
+  // into the new one.
   const detail = material.data;
   const schools = detail?.schools ?? [];
 
@@ -75,10 +65,8 @@ export function MaterialPanel({
       <DialogContent
         showClose={false}
         className={cn(
-          // A centered modal, not a drawer: the piece is managed in the
-          // middle of the screen, where the form can be read at once.
-          // The head and the foot stay put; the form in the middle
-          // scrolls.
+          // A centered modal, not a drawer: the form is read at once in the middle of the screen.
+          // The head and the foot stay put; the form in the middle scrolls.
           "max-h-[88vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0",
           className,
         )}

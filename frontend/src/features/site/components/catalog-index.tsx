@@ -1,24 +1,12 @@
-// =============================================================================
-// The index of the catalog.
-// -----------------------------------------------------------------------------
-// A real table: the reference, the material, the area, the schools with
-// access and the state. The header is ink with white text; the rows
-// are separated by hairlines and light up with the accent colour on
-// hover.
-//
-// Below 1024px the area and the state leave the table and the state
-// travels under the title. Below 768px the table becomes a stack of
-// cards: a table that has to be scrolled sideways is a table nobody
-// reads on a phone.
-// =============================================================================
+// A real table: reference, material, area, schools with access and state, with hairlines between the
+// rows. Below 1024px the area and the state leave it; below 768px it becomes a stack of cards,
+// since a sideways scroll goes unread.
 
 import type { CatalogEntry, SiteCatalog } from "../types";
 import { CONTAINER, Chip, SectionKicker, SectionTitle, StateChip } from "./ui";
 
-/*
- * The columns that do not fit in a narrow screen. The state travels
- * under the title of the material instead.
- */
+/** The columns that do not fit in a narrow screen. The state travels under the title of the
+ * material instead. */
 const HIDDEN_COLUMN: Record<string, string> = {
   area: "hidden lg:table-cell",
   state: "hidden lg:table-cell",
@@ -44,7 +32,6 @@ export function CatalogIndex({
           <p className="max-w-[46ch] text-[15px] leading-relaxed text-ink-2">{catalog.lead}</p>
         </div>
 
-        {/* The table, from 768px up. */}
         <div className="mt-8 hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">{catalog.title}</caption>
@@ -106,7 +93,6 @@ export function CatalogIndex({
           </table>
         </div>
 
-        {/* The same rows as cards, below 768px. */}
         <ul className="mt-8 grid gap-3 md:hidden">
           {entries.map((entry) => (
             <li key={entry.ref} className="border border-line bg-paper p-4">

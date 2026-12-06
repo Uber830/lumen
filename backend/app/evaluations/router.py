@@ -2,7 +2,8 @@
 
 The answer keys are the sensitive part: only the teacher of the course
 subject and the school admins can read them. A student receives the
-questions and their own answers, never the keys.
+questions and their own answers, and the keys only in the review of an
+attempt that is already graded.
 
 The attempt lifecycle is here rather than in the browser because the
 scoring needs the keys.
@@ -37,6 +38,8 @@ from app.evaluations.schemas import (
     AnswerOut,
     AttemptGradeRequest,
     AttemptOut,
+    AttemptReviewItem,
+    AttemptReviewOut,
     EvaluationCreate,
     EvaluationOut,
     EvaluationUpdate,
@@ -74,6 +77,29 @@ async def _require_teacher_access(
         )
 
 
+async def _is_staff(
+    session: AsyncSession,
+    *,
+    context: RequestContext,
+    school_id: uuid.UUID,
+    course_subject_id: uuid.UUID,
+) -> bool:
+    """True when the caller reads the evaluation as the school does.
+
+    The teacher of the course subject and the admins of the school. A
+    student never is, even when they take the subject: the truth of an
+    evaluation belongs to the school, not to the student.
+    """
+    if context.role_in(school_id) == SchoolRole.SCHOOL_ADMIN:
+        return True
+    return await can_write_course_subject(
+        session,
+        context=context,
+        school_id=school_id,
+        course_subject_id=course_subject_id,
+    )
+
+
 async def _require_admin_access(
     session: AsyncSession,
     *,
@@ -85,9 +111,7 @@ async def _require_admin_access(
 
     The answer keys are readable by the teacher and the admins.
     """
-    if context.role_in(school_id) == SchoolRole.SCHOOL_ADMIN:
-        return
-    if await can_write_course_subject(
+    if await _is_staff(
         session,
         context=context,
         school_id=school_id,
@@ -412,6 +436,7 @@ async def set_answer_key(
         closed_boolean=body.closed_boolean,
         model_answer=body.model_answer,
         closed_options=body.closed_options,
+        explanation=body.explanation,
         points=body.points,
     )
     await session.commit()
@@ -640,6 +665,62 @@ async def list_answers(
 
     answers = await operations.list_answers(session, attempt_id=attempt_id)
     return [AnswerOut.model_validate(a, from_attributes=True) for a in answers]
+
+
+@router.get("/attempts/{attempt_id}/review", response_model=AttemptReviewOut)
+async def review_attempt(
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+    attempt_id: Annotated[uuid.UUID, Path()],
+) -> AttemptReviewOut:
+    """The review of an attempt: the questions, the answers and the truth.
+
+    The student reads the review of their own attempt. The key of the
+    evaluation is the truth of the exam, and it reaches the student only
+    when the attempt is graded: an evaluation the teacher has not
+    reviewed yet has no truth to show, the same way it has no score.
+    """
+    school_id = context.require_any_membership().school_id
+    attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
+    evaluation = await operations.get_evaluation(
+        session, evaluation_id=attempt.evaluation_id, school_id=school_id
+    )
+
+    is_owner = attempt.student_id == context.user_id
+    is_staff = await _is_staff(
+        session,
+        context=context,
+        school_id=school_id,
+        course_subject_id=evaluation.course_subject_id,
+    )
+    if not is_owner and not is_staff:
+        raise ForbiddenError(
+            "You do not have access to this attempt.",
+            code="attempt_forbidden",
+        )
+
+    graded = attempt.status == EvaluationAttemptStatus.GRADED
+    sheet = await operations.attempt_review(
+        session,
+        attempt=attempt,
+        school_id=school_id,
+        # The student sees the truth when the teacher closed the
+        # evaluation. The teacher always sees it.
+        include_key=graded or is_staff,
+    )
+
+    return AttemptReviewOut(
+        attempt=AttemptOut.model_validate(attempt, from_attributes=True),
+        graded=graded,
+        items=[
+            AttemptReviewItem(
+                question=QuestionOut.model_validate(question, from_attributes=True),
+                answer=AnswerOut.model_validate(answer, from_attributes=True) if answer else None,
+                key=AnswerKeyOut.model_validate(key, from_attributes=True) if key else None,
+            )
+            for question, answer, key in sheet
+        ],
+    )
 
 
 @router.delete(

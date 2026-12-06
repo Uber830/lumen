@@ -1,13 +1,6 @@
-// =============================================================================
-// The preview of a resource of the school.
-// -----------------------------------------------------------------------------
-// The eye of the library: the piece is shown as it is, so the admin of the
-// school sees what it loaded before it decides anything about it.
-//
-// The file is served by the API and shown here, without downloading it: an
-// image as an image, a pdf in the reader of the browser, a video with its
-// controls. A format the browser cannot paint says so plainly.
-// =============================================================================
+// The file is served by the API and shown without downloading: an image, a pdf in the
+// reader of the browser, a video with its controls; a format the browser cannot paint
+// says so plainly.
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";

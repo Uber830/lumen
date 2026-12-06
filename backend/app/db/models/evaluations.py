@@ -180,6 +180,10 @@ class EvaluationAnswerKey(Base):
     model_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
     # For multiple: the indexes of the options that are right.
     closed_options: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
+    # Why the correct answer is the correct one, in the words of the
+    # teacher. It is optional: the truth of a question can stand on its
+    # own.
+    explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
     points: Mapped[Decimal] = mapped_column(
         Numeric(5, 2),
         nullable=False,

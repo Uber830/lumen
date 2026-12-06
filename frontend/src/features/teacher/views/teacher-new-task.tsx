@@ -1,23 +1,11 @@
-// =============================================================================
-// The module of creation of a task.
-// -----------------------------------------------------------------------------
-// It is a page of its own, not a dialog: a task is a piece of content
-// that the teacher writes, so it deserves the room to write it.
-//
-// The page has three columns:
-//   1. the data of the task (title, course, due date, material),
-//   2. what the student will see, live,
-//   3. the editor of the consignas and the criteria.
-//
-// The middle column is the reason for the module: the teacher reads the
-// task as the student will read it, without leaving the page.
-// =============================================================================
+// A page of its own, not a dialog: a task deserves the room to write it. Three columns: the data
+// of the task (title, course, due date, material), what the student will see live, and the editor
+// of the consignas and the criteria. The middle column is the reason for the module.
 
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { Check, ClipboardList, Eye, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
 import {
   Dialog,
   DialogContent,
@@ -26,15 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { Select } from "@/components/select-field";
+import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
+import { LocalFile } from "@/features/files/local-file";
 import { fileTypeLabel } from "@/features/teacher/activities/file-format";
 import { FileChip, FileDrop } from "@/features/teacher/activities/file-pieces";
-import { LocalFile } from "@/features/files/local-file";
+import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-fields";
 import { composeTaskDescription } from "@/features/teacher/task-content";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { useCreateTask } from "@/lib/storage/hooks";
 import { uploadClassContent } from "@/lib/storage/files";
+import { useCreateTask } from "@/lib/storage/hooks";
 
 /** Tomorrow, as the first day a task can be due. */
 function tomorrowISO(): string {
@@ -43,7 +32,6 @@ function tomorrowISO(): string {
   return day.toISOString().slice(0, 10);
 }
 
-/** The date of today, at the first minute. */
 function todayStart(): Date {
   const day = new Date();
   day.setHours(0, 0, 0, 0);
@@ -70,8 +58,8 @@ export function NuevaTarea() {
   const [fallo, setFallo] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
 
-  // The course the teacher writes for. The first one is the one the
-  // module opens with, the way the prototype opens it.
+  // The course the teacher writes for. The first one is the one the module opens with, the way
+  // the prototype opens it.
   const courses = myCourseSubjects.items;
   const selected = useMemo(
     () => courses.find((item) => item.id === courseSubjectId) ?? courses[0] ?? null,
@@ -79,7 +67,6 @@ export function NuevaTarea() {
   );
   const effectiveCourseSubjectId = selected?.id ?? "";
 
-  /** What is missing to publish the task. */
   const missing = useMemo(() => {
     const list: string[] = [];
     if (!title.trim()) list.push("Falta el título");
@@ -100,10 +87,9 @@ export function NuevaTarea() {
       return;
     }
 
-    // The material of the task travels with the task: it is uploaded
-    // to the material of the course and the task keeps its path, so
-    // every student of the course subject finds it next to the
-    // consignas and the teacher reads it again with the delivery.
+    // The material of the task travels with the task: it is uploaded to the material of the course and
+    // the task keeps its path, so every student of the course subject finds it next to the consignas
+    // and the teacher reads it again with the delivery.
     let attachment: {
       path: string;
       name: string;
@@ -134,8 +120,8 @@ export function NuevaTarea() {
         attachment_type: attachment?.type ?? null,
       });
     } catch (error) {
-      // The upload or the publication failed: the teacher is told, and
-      // what they wrote stays on the screen.
+      // The upload or the publication failed: the teacher is told, and what they wrote stays on the
+      // screen.
       setFallo(error instanceof Error ? error.message : "No se pudo publicar la tarea.");
       return;
     }
@@ -204,7 +190,6 @@ export function NuevaTarea() {
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[330px_300px_minmax(0,1fr)]">
-        {/* Columna 1: los datos de la tarea */}
         <div className="lg:col-start-1 lg:row-start-1 xl:col-start-1">
           <SectionCard
             title="Datos de la tarea"
@@ -279,7 +264,6 @@ export function NuevaTarea() {
           </SectionCard>
         </div>
 
-        {/* Columna 2: lo que ve el estudiante */}
         <div className="lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
           <SectionCard title="Qué ve el estudiante" description="Así le llega la tarea">
             <div className="space-y-3">
@@ -306,7 +290,6 @@ export function NuevaTarea() {
           </SectionCard>
         </div>
 
-        {/* Columna 3: el editor */}
         <div className="lg:col-start-2 lg:row-start-1 xl:col-start-3 xl:row-start-1">
           <SectionCard
             title="Consignas y criterios"

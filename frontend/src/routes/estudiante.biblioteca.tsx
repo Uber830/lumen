@@ -1,9 +1,4 @@
-// =============================================================================
-// The route of the student.
-// -----------------------------------------------------------------------------
-// The route file only declares the route and the metadata of the page: the
-// screen lives in its own module, so the router can split it.
-// =============================================================================
+// The screen lives in its own module, so the router can split it.
 
 import { createFileRoute } from "@tanstack/react-router";
 

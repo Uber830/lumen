@@ -1,10 +1,9 @@
 import { History, MessageSquare, Paperclip, Send, X } from "lucide-react";
 import { useState } from "react";
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/dialog";
 import { StatusPill, Tag } from "@/components/ui-kit";
 import { useCase, useResolveCase } from "@/lib/platform/hooks";
-import { fileNameFromPath, fileUrl } from "@/lib/storage/files";
 import {
   auditEventLabel,
   CASE_CATEGORY_LABEL,
@@ -13,15 +12,10 @@ import {
   CASE_STATUS_LABEL,
   CASE_STATUS_TONE,
 } from "@/lib/platform/types";
+import { fileNameFromPath, fileUrl } from "@/lib/storage/files";
 import { cn } from "@/lib/utils";
 
-/**
- * The sheet of a support case.
- *
- * It shows what was asked, the conversation with the school and the
- * movements of the platform for that school. The case can be closed
- * from here, and the answer is written from the drawer.
- */
+/** The sheet of a support case: what was asked, the conversation and the movements; closed here. */
 export function CasePanel({
   caseId,
   onClose,

@@ -1,24 +1,13 @@
-// =============================================================================
-// The form that edits a resource.
-// -----------------------------------------------------------------------------
-// The pencil of the library: the values of a piece are changed here —
-// the title, the type, the area, the grades, who it is for, the
-// description and the schools that can see it.
-//
-// The piece is its own component so the form starts again from the
-// values of the piece that is open: the parent gives it a key.
-//
-// The modal is centered, like the one that shows the summary: the
-// piece is managed in the middle of the screen, where the form can be
-// read at once.
-// =============================================================================
+// The values of a piece are changed here: title, type, area, grades, audience, description and the
+// schools that can see it. The piece is its own component, keyed by the parent, so the form starts
+// again from the values of the piece.
 
 import { Save, X } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";
-import { audienceLabel } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { ApiError } from "@/lib/api/client";
 import {
   useCatalogOptions,
@@ -42,8 +31,8 @@ export function MaterialEditor({
 
   return (
     <Dialog open={Boolean(materialId)} onOpenChange={(open) => !open && onClose()}>
-      {/* La X de la esquina la dibuja el editor: el diálogo no pone la
-          suya, o se verían dos encima. */}
+      {/* The editor draws the X in the corner: the dialog does not add
+          its own, or two would show on top of each other. */}
       <DialogContent
         showClose={false}
         className="max-h-[88vh] max-w-2xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
@@ -73,13 +62,8 @@ export function MaterialEditor({
   );
 }
 
-/**
- * The form of the metadata of a piece.
- *
- * The form starts with what the piece says now, and the button only
- * works when something changed: the history of the material says what
- * was changed.
- */
+/** The form of the metadata of a piece: it starts with what the piece says now and the button only
+ * works when something changed. */
 function MaterialMetaForm({
   detail,
   onSaved,
@@ -101,13 +85,11 @@ function MaterialMetaForm({
   const [description, setDescription] = useState(detail.description ?? "");
   const [problem, setProblem] = useState<string | null>(null);
 
-  // The schools that see the piece now.
   const currentSchools = detail.schools.map((school) => school.id);
   const [schoolIds, setSchoolIds] = useState<string[]>(currentSchools);
-  // The decision comes first: the whole network or the schools that are
-  // picked. The piece is for everyone when it reaches every school of
-  // the network, so the decision is read from the data until the user
-  // picks one.
+  // The decision comes first: the whole network or the schools that are picked. The piece is for
+  // everyone when it reaches every school of the network, so the decision is read from the data until
+  // the user picks one.
   const [chosenScope, setChosenScope] = useState<"all" | "some" | null>(null);
   const networkSize = schools.data?.total ?? null;
   const scope: "all" | "some" =
@@ -130,9 +112,8 @@ function MaterialMetaForm({
     );
   }
 
-  // The access is the same when the piece reaches the same schools: the
-  // network is unknown while the list loads, so the decision always
-  // counts as a change until it is known.
+  // The access is the same when the piece reaches the same schools: the network is unknown while the
+  // list loads, so the decision always counts as a change until it is known.
   const sameSchools =
     scope === "all"
       ? networkSize !== null && currentSchools.length >= networkSize
@@ -147,7 +128,6 @@ function MaterialMetaForm({
     grades.join("|") !== detail.grades.join("|") ||
     !sameSchools;
 
-  /** The access of the piece: the schools that can see it. */
   async function saveSchools(confirm: boolean) {
     await setSchools.mutateAsync({
       id: detail.id,
@@ -172,7 +152,6 @@ function MaterialMetaForm({
         },
       });
 
-      // The access of the piece, when it changed.
       if (!sameSchools) {
         try {
           await saveSchools(false);
@@ -327,8 +306,6 @@ function MaterialMetaForm({
         </select>
       </label>
 
-      {/* The decision comes before the list of schools: the piece goes
-          to the whole network or to the schools that are picked. */}
       <div>
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Colegios que pueden verlo

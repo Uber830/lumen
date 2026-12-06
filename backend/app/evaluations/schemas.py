@@ -111,6 +111,9 @@ class AnswerKeyCreate(BaseModel):
     # The options that are right, for a question with several correct
     # answers.
     closed_options: list[int] | None = None
+    # Why the correct answer is the correct one, in the words of the
+    # teacher. The student reads it in the review of the evaluation.
+    explanation: str | None = Field(default=None, max_length=2000)
     points: Decimal = Field(default=Decimal("1.0"), ge=0)
 
     @model_validator(mode="after")
@@ -147,6 +150,7 @@ class AnswerKeyOut(BaseModel):
     closed_boolean: bool | None
     model_answer: str | None
     closed_options: list[int] | None
+    explanation: str | None
     points: Decimal
     created_at: datetime
     updated_at: datetime
@@ -245,6 +249,28 @@ class AttemptGradeRequest(BaseModel):
     feedback: str | None = Field(default=None, max_length=2000)
 
 
+class AttemptReviewItem(BaseModel):
+    """One question of the review of an attempt.
+
+    The question comes as it was asked, the answer as the student gave
+    it, and the key as the truth of the evaluation. The key is `None`
+    while the attempt is not graded: the truth of an evaluation waits
+    for the teacher, the same way the score does.
+    """
+
+    question: QuestionOut
+    answer: AnswerOut | None
+    key: AnswerKeyOut | None
+
+
+class AttemptReviewOut(BaseModel):
+    """The review of an attempt, read by the student who made it."""
+
+    attempt: AttemptOut
+    graded: bool
+    items: list[AttemptReviewItem]
+
+
 __all__ = [
     "AnswerCreate",
     "AnswerKeyCreate",
@@ -253,6 +279,8 @@ __all__ = [
     "AttemptAnswerGrade",
     "AttemptGradeRequest",
     "AttemptOut",
+    "AttemptReviewItem",
+    "AttemptReviewOut",
     "EvaluationCreate",
     "EvaluationOut",
     "EvaluationUpdate",

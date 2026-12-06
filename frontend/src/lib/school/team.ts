@@ -1,15 +1,6 @@
-// =============================================================================
-// The team of administrators of the school.
-// -----------------------------------------------------------------------------
-// Two ranks, and the difference has to be visible in the interface: the
-// principal runs the school, the secundario helps. The frontend does not
-// decide what a rank may do: the API returns the permissions of the
-// caller and of each member of the team.
-//
-// The school has a single principal: the rank is handed over from one
-// person to another, so the API refuses to create a second one and to
-// demote or remove the last one.
-// =============================================================================
+// Two ranks, and the difference has to be visible: the principal runs the school, the secundario
+// helps. The frontend does not decide what a rank may do: the API returns the permissions of the
+// caller and of each member, and refuses a second principal.
 
 import {
   useMutation,
@@ -21,13 +12,11 @@ import {
 
 import { api } from "@/lib/api/client";
 
-/** One thing the rank of an administrator may do. */
-export type AdminPermission = {
+type AdminPermission = {
   permission: string;
   label: string;
 };
 
-/** One administrator of the school. */
 export type SchoolAdmin = {
   membership_id: string;
   user_id: string;
@@ -39,12 +28,10 @@ export type SchoolAdmin = {
   /** activo or inactivo. */
   status: "activo" | "inactivo";
   account_activated: boolean;
-  /** What this rank may do, spelled out. */
   permissions: AdminPermission[];
 };
 
-/** The answer of an invitation. */
-export type AdminInvitation = {
+type AdminInvitation = {
   user_id: string;
   email: string;
   membership_id: string;
@@ -52,11 +39,10 @@ export type AdminInvitation = {
   activation_token: string | null;
 };
 
-export const teamKeys = {
+const teamKeys = {
   admins: () => ["school", "admins"] as const,
 };
 
-/** The team of administrators of the school. */
 export function useSchoolAdmins(): UseQueryResult<SchoolAdmin[], Error> {
   return useQuery({
     queryKey: teamKeys.admins(),
@@ -74,12 +60,11 @@ export function useInviteAdmin(): UseMutationResult<
   return useMutation({
     mutationFn: (input) => api.post<AdminInvitation>("/v1/school/admins/invite", input),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: teamKeys.admins() });
+      void qc.invalidateQueries({ queryKey: teamKeys.admins() });
     },
   });
 }
 
-/** Change the rank of an administrator. */
 export function useUpdateAdminRank(): UseMutationResult<
   SchoolAdmin,
   Error,
@@ -90,17 +75,13 @@ export function useUpdateAdminRank(): UseMutationResult<
     mutationFn: ({ membership_id, admin_role }) =>
       api.patch<SchoolAdmin>(`/v1/school/admins/${membership_id}`, { admin_role }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: teamKeys.admins() });
+      void qc.invalidateQueries({ queryKey: teamKeys.admins() });
     },
   });
 }
 
-/**
- * Hand the principal rank over to another administrator.
- *
- * The school has a single principal: the rank moves from one person
- * to another, and the one who gives it away stays in the team.
- */
+/** Hand the principal rank over to another administrator. The school has a single principal: the
+ * rank moves from one person to another, and the one who gives it away stays. */
 export function useTransferPrincipal(): UseMutationResult<
   SchoolAdmin,
   Error,
@@ -111,18 +92,22 @@ export function useTransferPrincipal(): UseMutationResult<
     mutationFn: ({ membership_id }) =>
       api.post<SchoolAdmin>(`/v1/school/admins/${membership_id}/transfer`, {}),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: teamKeys.admins() });
+      void qc.invalidateQueries({ queryKey: teamKeys.admins() });
     },
   });
 }
 
-/** Remove an administrator from the team. */
 export function useRemoveAdmin(): UseMutationResult<void, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (membershipId) => api.delete<void>(`/v1/school/admins/${membershipId}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: teamKeys.admins() });
+      void qc.invalidateQueries({ queryKey: teamKeys.admins() });
     },
   });
 }
+
+export type UpdateAdminRankResult = ReturnType<typeof useUpdateAdminRank>;
+export type TransferPrincipalResult = ReturnType<typeof useTransferPrincipal>;
+export type InviteAdminResult = ReturnType<typeof useInviteAdmin>;
+export type SchoolAdminsResult = ReturnType<typeof useSchoolAdmins>;

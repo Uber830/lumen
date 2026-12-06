@@ -1,9 +1,3 @@
-// =============================================================================
-// The footer of the public site.
-// -----------------------------------------------------------------------------
-// The mark, four columns of links and the legal line.
-// =============================================================================
-
 import type { SiteFooter } from "../types";
 import { CONTAINER, SiteLogo } from "./ui";
 

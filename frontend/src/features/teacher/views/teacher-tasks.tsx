@@ -2,6 +2,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { ClipboardList, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { StatusBadge } from "@/components/status-badge";
 import {
   ActionButton,
   Button,
@@ -13,16 +14,14 @@ import {
   SearchField,
   Toolbar,
 } from "@/components/ui-kit";
-import { StatusBadge } from "@/components/status-badge";
 import { ActivityTable, SegmentedTabs } from "@/features/teacher/activities/activity-table";
 import { TaskReview } from "@/features/teacher/activities/task-review";
+import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
-import { usePaginated } from "@/features/teacher/use-paginated";
 import { useTaskSubmissionsSummary } from "@/features/teacher/use-task-submissions";
 import { useTasks } from "@/lib/storage/hooks";
-import type { ActivityColumn, SegmentTab } from "@/features/teacher/types";
+import { usePaginated } from "@/lib/use-paginated";
 
-/** The date of a due date, as the table shows it. */
 function formatDate(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -56,16 +55,13 @@ export function Tareas() {
   const [tab, setTab] = useState("pending");
   const [course, setCourse] = useState("all");
   const [query, setQuery] = useState("");
-  // La tarea que se está leyendo, si hay alguna.
   const [reviewId, setReviewId] = useState<string | null>(null);
 
-  // The course subject of a task, with the names the table shows.
   const byCourseSubject = useMemo(
     () => new Map(myCourseSubjects.items.map((item) => [item.id, item])),
     [myCourseSubjects.items],
   );
 
-  // The tasks of the course subjects the teacher teaches.
   const myTasks = useMemo(
     () => (tasks.data ?? []).filter((task) => byCourseSubject.has(task.course_subject_id)),
     [tasks.data, byCourseSubject],
@@ -112,13 +108,11 @@ export function Tareas() {
   // The list is cut in pages, the same way the lists of the admin are.
   const { visible: visibleRows, page, pageCount, total, pageSize, setPage } = usePaginated(visible);
 
-  // La tarea que se está leyendo.
   const reviewed = useMemo(
     () => myTasks.find((item) => item.id === reviewId) ?? null,
     [myTasks, reviewId],
   );
 
-  // El curso de cada materia, para el roster de la hoja.
   const courseIdOf = (courseSubjectId: string) =>
     myCourseSubjects.items.find((item) => item.id === courseSubjectId)?.course_id ?? "";
 
@@ -148,7 +142,6 @@ export function Tareas() {
             value={query}
             onChange={(value) => {
               setQuery(value);
-              // A new search starts again on the first page.
               setPage(1);
             }}
             placeholder="Buscar tarea"
@@ -259,12 +252,9 @@ export function Tareas() {
                   )}
                 </span>,
                 <span key="acciones" className="flex items-center justify-end gap-1.5">
-                  {/*
-                    One action, not two: the sheet that opens is the
-                    same one, and from there the teacher grades. The
-                    label says what waits for them, and the number of
-                    deliveries is already in the "Entregas" column.
-                  */}
+                  {/* One action, not two: the sheet that opens is the same one, and from there the
+                    teacher grades. The label says what waits for them, and the number of deliveries
+                    is already in the "Entregas" column. */}
                   <ActionButton onClick={() => setReviewId(task.id)}>
                     {isPending ? "Calificar" : "Ver"}
                   </ActionButton>

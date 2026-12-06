@@ -25,12 +25,8 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginRoute() {
-  /*
-   * The `next` parameter is read from the URL instead of being
-   * declared in `validateSearch`: declaring it would make the search
-   * parameters of this route required, and every link to the login in
-   * the application would have to carry them.
-   */
+  /** `next` comes from the URL, not `validateSearch`: declaring it there would require
+   * the search params. */
   const [next] = useState<string | undefined>(() =>
     typeof window === "undefined"
       ? undefined
@@ -39,13 +35,7 @@ function LoginRoute() {
   const site = useSiteContent();
   const contactEmail = site.data?.contact_email ?? "";
 
-  /**
-   * Where the user lands after signing in.
-   *
-   * The `next` parameter wins when it is a route of this site; an
-   * absolute URL is ignored, because a login that forwards to another
-   * domain is an open redirect.
-   */
+  /** Where the user lands: `next` wins when local; absolute URLs are ignored. */
   function onSignedIn(session: Parameters<typeof destinationForSession>[0]) {
     const target = safeNext(next) ?? destinationForSession(session);
     // A full load, so the panel starts with the session it needs.

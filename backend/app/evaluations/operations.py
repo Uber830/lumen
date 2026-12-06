@@ -310,6 +310,7 @@ async def set_answer_key(
     model_answer: str | None,
     points: Decimal,
     closed_options: list[int] | None = None,
+    explanation: str | None = None,
 ) -> EvaluationAnswerKey:
     """Set the answer key of a question, replacing the previous one.
 
@@ -325,6 +326,7 @@ async def set_answer_key(
         row.closed_boolean = closed_boolean
         row.model_answer = model_answer
         row.closed_options = closed_options
+        row.explanation = explanation
         row.points = points
         await session.flush()
         return row
@@ -338,6 +340,7 @@ async def set_answer_key(
         closed_boolean=closed_boolean,
         model_answer=model_answer,
         closed_options=closed_options,
+        explanation=explanation,
         points=points,
     )
     session.add(key)
@@ -543,6 +546,38 @@ async def list_answers(
         .order_by(EvaluationAnswer.created_at.asc())
     )
     return list(result.scalars().all())
+
+
+async def attempt_review(
+    session: AsyncSession,
+    *,
+    attempt: EvaluationAttempt,
+    school_id: uuid.UUID,
+    include_key: bool,
+) -> list[tuple[EvaluationQuestion, EvaluationAnswer | None, EvaluationAnswerKey | None]]:
+    """The sheet of an attempt as the student answered it.
+
+    Every question of the evaluation comes with the answer of the
+    student (when there is one) and, when the truth may be shown, with
+    the key of the evaluation.
+    """
+    questions = await list_questions(session, evaluation_id=attempt.evaluation_id)
+    answers = await list_answers(session, attempt_id=attempt.id)
+    answer_by_question = {answer.question_id: answer for answer in answers}
+
+    keys: dict[uuid.UUID, EvaluationAnswerKey] = {}
+    if include_key:
+        for key in await list_answer_keys(session, evaluation_id=attempt.evaluation_id):
+            keys[key.question_id] = key
+
+    return [
+        (
+            question,
+            answer_by_question.get(question.id),
+            keys.get(question.id),
+        )
+        for question in questions
+    ]
 
 
 async def grade_answer(

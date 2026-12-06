@@ -37,7 +37,6 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 
 // The badge of the mark, inside its own canvas of 1024.
-const BRAND_CANVAS = 1024;
 const BRAND_BOX = 174;
 const BRAND_SIZE = 676;
 

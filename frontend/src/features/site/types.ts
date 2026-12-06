@@ -1,24 +1,16 @@
-// =============================================================================
-// The contract of the public site.
-// -----------------------------------------------------------------------------
-// These types mirror GET /v1/public/site. Every visible string of the
-// landing comes from that endpoint: nothing is hardcoded in a
-// component, so the platform team can edit the page from the database
-// without a redeploy.
-//
-// The field names are the API's own (snake_case), like the rest of the
-// API types in this project.
-// =============================================================================
+// These types mirror GET /v1/public/site, and every visible string of the landing comes from it:
+// nothing is hardcoded, so the platform team edits the page from the database without a redeploy.
+// Field names are the API's own.
 
 export type SiteActionVariant = "solid" | "outline" | "accent";
 
-export type SiteLink = {
+type SiteLink = {
   id: string;
   label: string;
   href: string;
 };
 
-export type SiteAction = SiteLink & {
+type SiteAction = SiteLink & {
   variant: SiteActionVariant;
 };
 
@@ -27,7 +19,7 @@ export type SiteStat = {
   value: string;
 };
 
-export type SiteColumn = {
+type SiteColumn = {
   id: string;
   label: string;
 };
@@ -71,7 +63,7 @@ export type SiteCatalog = {
   footer_suffix: string;
 };
 
-export type SiteProcessStep = {
+type SiteProcessStep = {
   number: string;
   title: string;
   body: string;
@@ -84,7 +76,7 @@ export type SiteProcess = {
   steps: SiteProcessStep[];
 };
 
-export type SiteRole = {
+type SiteRole = {
   id: string;
   summary: string;
   detail: string;
@@ -97,12 +89,12 @@ export type SiteRoles = {
   items: SiteRole[];
 };
 
-export type SiteCoverageItem = {
+type SiteCoverageItem = {
   label: string;
   included: boolean;
 };
 
-export type SiteCoverageRow = {
+type SiteCoverageRow = {
   id: string;
   label: string;
   size: string;
@@ -116,7 +108,7 @@ export type SiteCoverage = {
   rows: SiteCoverageRow[];
 };
 
-export type SiteFaqItem = {
+type SiteFaqItem = {
   id: string;
   question: string;
   answer: string;
@@ -128,7 +120,7 @@ export type SiteFaq = {
   items: SiteFaqItem[];
 };
 
-export type SiteSpecRow = {
+type SiteSpecRow = {
   label: string;
   value: string;
 };
@@ -141,7 +133,7 @@ export type SiteCta = {
   spec: SiteSpecRow[];
 };
 
-export type SiteFooterColumn = {
+type SiteFooterColumn = {
   title: string;
   links: SiteLink[];
 };
@@ -153,7 +145,7 @@ export type SiteFooter = {
   legal: string;
 };
 
-export type SiteCopy = {
+type SiteCopy = {
   nav: SiteNav;
   hero: SiteHero;
   catalog: SiteCatalog;

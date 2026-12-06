@@ -1,14 +1,6 @@
-// =============================================================================
-// The subjects of a course, in a modal.
-// -----------------------------------------------------------------------------
-// The list of the subjects of a course lives in a modal, not in a row
-// that unfolds under the course: opening it does not move the table,
-// and the courses keep the place they had.
-//
-// A subject leaves the course from here: the school stops offering it
-// in that course. The assignments of the teachers that had it stay,
-// and the way to give them another subject is the assign view.
-// =============================================================================
+// The list lives in a modal, not in a row that unfolds, so opening it does not move the table. A
+// subject leaves the course from here; the assignments of the teachers that had it stay, and the
+// assign view is the way to give them another subject.
 
 import { BookOpen, X } from "lucide-react";
 
@@ -21,7 +13,6 @@ import {
 } from "@/components/dialog";
 import { Chip } from "@/components/ui-kit";
 
-/** One subject the course offers. */
 export type CourseSubjectItem = {
   /** The id of the offering: what leaves the course. */
   id: string;
@@ -39,10 +30,8 @@ export function CourseSubjectsDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The name of the course, to title the modal. */
   courseName: string;
   items: CourseSubjectItem[];
-  /** Asks to stop offering the subject in this course. */
   onRemove: (item: CourseSubjectItem) => void;
 }) {
   return (

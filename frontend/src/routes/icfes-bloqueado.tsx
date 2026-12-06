@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
+
 import { getIcfesAccess } from "@/lib/icfes.functions";
 
 export const Route = createFileRoute("/icfes-bloqueado")({

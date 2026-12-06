@@ -1,22 +1,10 @@
-// =============================================================================
-// The student grade sheet.
-// -----------------------------------------------------------------------------
-// The grades of a student, grouped by course subject.
-//
-// The browser used to assemble this from two PostgREST queries and a
-// join. The API does it in one query now.
-//
-// The API sends the scores as strings: they are decimals in the
-// database, and a string keeps the exact value. This hook converts
-// them to numbers, which is what the UI works with.
-// =============================================================================
+// The API sends the scores as strings to keep the exact decimal; this hook converts them
+// to numbers, which is what the UI works with.
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
-import type { StudentGrades, StudentGradeRow, StudentGradesResponse } from "@/lib/grades/types";
-
-export type { StudentGrades, StudentGradeRow };
+import type { StudentGrades, StudentGradesResponse } from "@/lib/grades/types";
 
 /** Turn a decimal string into a number, keeping null as null. */
 function toNumber(value: string | null | undefined): number | null {

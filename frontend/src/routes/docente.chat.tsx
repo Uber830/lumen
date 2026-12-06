@@ -37,21 +37,18 @@ function DocenteChat() {
   const assignments = useTeacherAssignments(schoolId);
   const courseSubjects = useCourseSubjects(schoolId);
 
-  /**
-   * Who the teacher can write to: the administration of the school, the
-   * other teachers, and the students of their own courses.
-   */
+  /** Who the teacher can write to: the administration of the school, the other teachers, and the
+   * students of their own courses. */
   const contacts = useMemo<ChatContact[]>(() => {
     const rows = members.data ?? [];
     const nameOf = new Map(rows.map((member) => [member.user_id, member.full_name]));
 
-    // The subject of each course subject of the school, by id.
     const subjectOfCourseSubject = new Map(
       (courseSubjects.data ?? []).map((item) => [item.id, item.subject_name]),
     );
 
-    // The subjects each teacher of the school teaches: the assignments
-    // say who teaches what, and the course subjects say how it is called.
+    // The subjects each teacher of the school teaches: the assignments say who teaches what, and the
+    // course subjects say how it is called.
     const subjectsOfTeacher = new Map<string, string[]>();
     for (const assignment of assignments.data ?? []) {
       const subject = subjectOfCourseSubject.get(assignment.course_subject_id);
@@ -69,12 +66,8 @@ function DocenteChat() {
         group: "admin" as const,
       }));
 
-    /*
-      The other teachers of the school: the colleagues of the teacher.
-      The group already says who they are, so the second line says what
-      they teach: the teacher writes to a colleague about a subject. A
-      colleague without a subject has no second line at all.
-    */
+    // The other teachers of the school: the group already says who they are, so the second line says
+    // what they teach, and a colleague without a subject has no second line at all.
     const colleagues = rows
       .filter((member) => member.role === "teacher" && member.user_id !== teacherId)
       .map((member) => ({
@@ -84,8 +77,8 @@ function DocenteChat() {
         group: "teacher" as const,
       }));
 
-    // The students of the courses the teacher teaches: the enrollments
-    // of those courses, joined with the names of the members.
+    // The students of the courses the teacher teaches: the enrollments of those courses, joined with
+    // the names of the members.
     const courseIds = new Set(myCourseSubjects.items.map((item) => item.course_id));
     const subjectOf = new Map(
       myCourseSubjects.items.map((item) => [item.course_id, item.subject_name]),

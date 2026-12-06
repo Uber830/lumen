@@ -226,7 +226,7 @@ export const initialSimulacros: Simulacro[] = [
   },
 ];
 
-/** Resultados agregados por curso (mock). */
+/** Aggregated results per course (mock). */
 export const resultadosPorCurso = [
   {
     curso: "11º A",
@@ -287,50 +287,6 @@ export const resultadosPorCurso = [
       "Sociales y ciudadanas": 52,
       Inglés: 49,
     } as Record<IcfesArea, number>,
-  },
-];
-
-export type IntentoEstudiante = {
-  id: string;
-  simulacroId: string;
-  nombre: string;
-  grado: IcfesGrado;
-  minutos: number;
-  estado: "Disponible" | "Pendiente" | "Completado";
-  ventana: string;
-  puntaje?: number;
-  fecha?: string;
-};
-
-export const intentosEstudiante: IntentoEstudiante[] = [
-  {
-    id: "i1",
-    simulacroId: "s1",
-    nombre: "Simulacro Saber 11 · Nº 2",
-    grado: "11º",
-    minutos: 90,
-    estado: "Disponible",
-    ventana: "3 – 10 Ago 2026",
-  },
-  {
-    id: "i2",
-    simulacroId: "s2",
-    nombre: "Diagnóstico Saber 9 · Lectura y Matemáticas",
-    grado: "9º",
-    minutos: 60,
-    estado: "Pendiente",
-    ventana: "12 – 18 Ago 2026",
-  },
-  {
-    id: "i3",
-    simulacroId: "s3",
-    nombre: "Simulacro Saber 5 · Áreas básicas",
-    grado: "5º",
-    minutos: 45,
-    estado: "Completado",
-    ventana: "10 – 17 Jul 2026",
-    puntaje: 318,
-    fecha: "14 Jul 2026",
   },
 ];
 

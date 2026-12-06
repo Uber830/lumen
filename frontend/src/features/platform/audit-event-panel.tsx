@@ -12,14 +12,7 @@ import {
   type AuditEntry,
 } from "@/lib/platform/types";
 
-/**
- * The drawer of an audit event.
- *
- * It opens when a row of the audit trail is clicked: it says who did
- * what and when. When the event belongs to a support case, the
- * conversation of that ticket is shown too, so the trail and the
- * history of the case are read in the same place.
- */
+/** Who did what and when, plus the conversation of its support case. */
 
 const LEVEL_LABEL = {
   info: "Info",
@@ -42,8 +35,7 @@ export function AuditEventPanel({
   schoolName?: string | null;
   onClose: () => void;
 }) {
-  // Only a case event carries a conversation; the rest of the trail is
-  // about the catalog or the network.
+  // Only a case event carries a conversation; the rest is about the catalog or the network.
   const caseId = event?.subject_type === "support_case" ? event.subject_id : null;
   const supportCase = useCase(caseId);
   const detail = supportCase.data;

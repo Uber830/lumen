@@ -39,10 +39,8 @@ export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
 });
 
-/**
- * The quick actions of the panel: the four things the administrator
- * of a school does most of the time.
- */
+/** The quick actions of the panel: the four things the administrator of a school does most of
+ * the time. */
 const quickActions: ActionItem[] = [
   {
     to: "/admin/docentes",
@@ -65,7 +63,6 @@ const quickActions: ActionItem[] = [
   },
 ];
 
-/** The icon of each kind of activity. */
 const activityIcons: Record<string, typeof Upload> = {
   upload: Upload,
   layers: Layers,
@@ -80,7 +77,6 @@ const activityTones: Record<string, string> = {
   muted: "text-muted-foreground",
 };
 
-/** How long ago it happened, in the words of the panel. */
 function relativeTime(value: string): string {
   const then = new Date(value).getTime();
   if (Number.isNaN(then)) return "—";
@@ -115,8 +111,8 @@ function AdminDashboard() {
   const { session } = useRouteContext({ from: "/admin/" });
   const overview = useSchoolOverview(session.primarySchoolId);
   const data = overview.data;
-  // While the numbers are on their way the cards show their own shape:
-  // a zero would be a lie about a school that has material and teachers.
+  // While the numbers are on their way the cards show their own shape: a zero would be a lie about
+  // a school that has material and teachers.
   const loading = overview.isLoading;
 
   const material = data?.material;

@@ -1,32 +1,18 @@
-// =============================================================================
-// The member edit modal (admin).
-// -----------------------------------------------------------------------------
-// Opens from the drawer of a teacher or a student: the admin changes the
-// name and the email. The courses of a student are part of the form; the
-// courses of a teacher are not: they are changed in Asignaciones, where
-// each one is a row.
-//
-// The list of the community is the truth: what the form sends is what the
-// member ends up having.
-//
-// A self-contained overlay (the pattern used elsewhere in the app) rather
-// than the Radix dialog barrel, which the current bundler does not resolve
-// from the route graph.
-// =============================================================================
+// Opens from the drawer of a teacher or a student: name, email and, for a student, the courses; a
+// teacher's courses change in Asignaciones. What the form sends is what the member ends up
+// having. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
-import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit";
 import { useSchoolCourseOptions, useUpdateMember } from "@/lib/school/community";
 
-export type EditableMember = {
+type EditableMember = {
   membership_id: string;
   full_name: string | null;
   email: string | null;
-  /** The courses of a student, by id. */
   course_ids?: string[];
-  /** The course subjects of a teacher, by id. */
   course_subject_ids?: string[];
 };
 
@@ -37,20 +23,17 @@ export function MemberEditDialog({
   onSaved,
 }: {
   member: EditableMember;
-  /** Whether the member is a teacher or a student. */
   role: "teacher" | "student";
   onClose: () => void;
-  /** Called when the changes are saved. */
   onSaved: () => void;
 }) {
   const updateMember = useUpdateMember();
 
   const [fullName, setFullName] = useState(member.full_name ?? "");
   const [email, setEmail] = useState(member.email ?? "");
-  // The course of a student. The courses of a teacher are not here:
-  // they are changed in Asignaciones.
-  // A student belongs to **one** course: the school has one grade per
-  // student, and a student in two courses has no average and no tasks.
+  // The course of a student. The courses of a teacher are not here: they are changed in
+  // Asignaciones. A student belongs to **one** course: the school has one grade per student, and a
+  // student in two courses has no average and no tasks.
   const [courseId, setCourseId] = useState<string>(
     role === "student" ? (member.course_ids?.[0] ?? "") : "",
   );
@@ -70,9 +53,8 @@ export function MemberEditDialog({
         membershipId: member.membership_id,
         full_name: fullName.trim(),
         email: email.trim(),
-        // The courses of a student are part of the form. The courses
-        // of a teacher are not: they are changed in Asignaciones, where
-        // each one is a row. Not sending them leaves them as they are.
+        // The courses of a student are part of the form. The courses of a teacher are not: they are
+        // changed in Asignaciones, where each one is a row. Not sending them leaves them as they are.
         ...(role === "student" ? { course_ids: courseId ? [courseId] : [] } : {}),
       });
       onSaved();
@@ -144,9 +126,6 @@ export function MemberEditDialog({
             />
           </label>
 
-          {/* The course of a student is part of the form. The courses
-              of a teacher are not: they are changed in Asignaciones,
-              where each one is a row. */}
           {!isTeacher && (
             <fieldset>
               <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -176,13 +155,7 @@ export function MemberEditDialog({
   );
 }
 
-/**
- * The course of a student.
- *
- * A student is in **one** course: the one that says what he studies, what
- * he is graded on and what tasks he has. The list is a radio group, not a
- * set of checkboxes, so two courses can never be picked at once.
- */
+/** The one course of a student, as a radio group: two courses can never be picked at once. */
 function StudentCourses({ courseId, onPick }: { courseId: string; onPick: (id: string) => void }) {
   const courses = useSchoolCourseOptions();
   return (

@@ -1,13 +1,5 @@
-// =============================================================================
-// The preview of a piece of the library.
-// -----------------------------------------------------------------------------
-// The eye of the library: the piece is shown as it is, so the person that
-// reads it sees what it is before deciding anything about it.
-//
-// The file is served by the API and shown here, without downloading it: an
-// image as an image, a pdf in the reader of the browser, a video with its
-// controls. A format the browser cannot paint says so plainly.
-// =============================================================================
+// The API serves the file without downloading it: an image as an image, a pdf in the
+// browser reader, a video with its controls; an unpaintable format says so.
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";

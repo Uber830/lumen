@@ -5,14 +5,6 @@ import { cn } from "@/lib/utils";
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type">;
 
-/**
- * Password input with a show/hide eye toggle on the right edge.
- *
- * The visibility state is local to the component, so the consumer does
- * not have to wire any state for it. The component is a drop-in
- * replacement for a regular <input type="password" />, including
- * ref forwarding.
- */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   function PasswordInput({ className, id, ...rest }, ref) {
     const generatedId = useId();

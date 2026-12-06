@@ -42,16 +42,7 @@ function Toggle({
   );
 }
 
-/**
- * The notification preferences: what the user wants to be told about,
- * and how.
- *
- * Each change is saved as soon as it is made. The toggle moves right
- * away and goes back if the API refuses the change.
- *
- * Only the kinds the role actually receives are shown: an administrator
- * has no tasks and no submissions to hear about.
- */
+/** Saved on change, reverting if refused; only the role's kinds show. */
 export function NotificationPreferences({
   userId,
   role,

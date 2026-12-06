@@ -23,12 +23,13 @@ async def test_the_cookie_alone_authenticates_the_request(client, engine, make_u
     )
     assert registered.status_code == 200, registered.text
 
-    # A fresh client that only has the cookies.
+    # No Authorization header: only the cookies of the login travel.
     cookies = {
         "lumen_access": registered.cookies["lumen_access"],
         "lumen_refresh": registered.cookies["lumen_refresh"],
     }
-    response = client.get("/v1/auth/me", cookies=cookies)
+    client.cookies.update(cookies)
+    response = client.get("/v1/auth/me")
     assert response.status_code == 200, response.text
     assert response.json()["user"]["email"] == email
 
@@ -80,7 +81,8 @@ async def test_refresh_reads_the_cookie(client, engine, make_user):
         "lumen_refresh": registered.cookies["lumen_refresh"],
     }
 
-    response = client.post("/v1/auth/refresh", json={"refresh_token": ""}, cookies=cookies)
+    client.cookies.update(cookies)
+    response = client.post("/v1/auth/refresh", json={"refresh_token": ""})
     assert response.status_code == 200, response.text
     # A new pair came back, in the cookies.
     assert response.cookies["lumen_access"] != cookies["lumen_access"]
@@ -93,8 +95,6 @@ async def test_refresh_without_a_token_is_refused(client):
 
 async def test_a_cookie_with_a_bad_token_is_refused(client):
     """The cookie is not a way around the signature check."""
-    response = client.get(
-        "/v1/auth/me",
-        cookies={"lumen_access": "not.a.jwt"},
-    )
+    client.cookies.update({"lumen_access": "not.a.jwt"})
+    response = client.get("/v1/auth/me")
     assert response.status_code == 401

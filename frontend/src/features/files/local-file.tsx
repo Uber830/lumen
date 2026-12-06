@@ -1,15 +1,6 @@
-// =============================================================================
-// The file that is still in the computer of the teacher.
-// -----------------------------------------------------------------------------
-// Before a task is published, the file the teacher attached is only a
-// file in the browser: it is not in the server yet. This piece shows it
-// anyway, so the teacher can see what the student is going to receive:
-//
-//   - a text file is read here, in the app;
-//   - a PDF or an image is drawn here, in an <iframe>;
-//   - anything else is named, and it is opened and downloaded from the
-//     app once it is published.
-// =============================================================================
+// Before a task is published the attached file only exists in the browser. This piece shows it
+// anyway, so the teacher sees what the student will receive: a text file read in the app, a PDF or
+// an image in an <iframe>, anything else named.
 
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -17,27 +8,18 @@ import { useEffect, useMemo, useState } from "react";
 import { fileSizeLabel } from "@/features/teacher/activities/file-format";
 import { cn } from "@/lib/utils";
 
-/** Whether the text of this file can be read here. */
 function isTextual(file: File): boolean {
   if (file.type.startsWith("text/")) return true;
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   return ["txt", "md", "csv", "json", "log", "tex"].includes(extension);
 }
 
-/** Whether the file can be drawn in the page. */
 function isDrawable(file: File): boolean {
   if (file.type === "application/pdf") return true;
   return file.type.startsWith("image/");
 }
 
-export function LocalFile({
-  file,
-  className,
-}: {
-  /** The file the teacher chose, before it is uploaded. */
-  file: File;
-  className?: string;
-}) {
+export function LocalFile({ file, className }: { file: File; className?: string }) {
   // The text of the file, with the name of the file it belongs to: a
   // file that is not a text one has no text.
   const [read, setRead] = useState<{ name: string; content: string } | null>(null);
@@ -53,7 +35,6 @@ export function LocalFile({
     };
   }, [url]);
 
-  // The text of the file, read here when it is a text file.
   useEffect(() => {
     let alive = true;
     if (!isTextual(file)) return;
@@ -91,11 +72,8 @@ export function LocalFile({
               title={file.name}
               className="h-[45vh] w-full rounded-idx border border-border bg-card"
             />
-            {/*
-              Not every browser draws a PDF inside the page: the
-              document opens in its own tab, where it is drawn by the
-              browser itself.
-            */}
+            {/* Not every browser draws a PDF inside the page: the document opens in
+                its own tab, where the browser itself draws it. */}
             <a
               href={url}
               target="_blank"

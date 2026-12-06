@@ -1,16 +1,9 @@
-// =============================================================================
-// The menu of the student.
-// -----------------------------------------------------------------------------
-// The groups say what the section is about: the school the student belongs
-// to and the follow-up of their own academic record.
-//
-// The student reads the library of the platform, works on the subjects of
-// the period and follows how they are being graded.
-// =============================================================================
+// "Materiales" is not an entry: `/estudiante/materiales` works, but nothing links to it yet.
 
 import {
   BarChart3,
   BookOpen,
+  ClipboardCheck,
   ClipboardList,
   LayoutDashboard,
   Layers,
@@ -26,12 +19,13 @@ export const NAV_ESTUDIANTE: NavGroup[] = [
       { label: "Mi inicio", to: "/estudiante", icon: LayoutDashboard },
       { label: "Biblioteca", to: "/estudiante/biblioteca", icon: BookOpen },
       { label: "Mis materias", to: "/estudiante/materias", icon: Layers },
-      { label: "Tareas", to: "/estudiante/tareas", icon: ClipboardList },
     ],
   },
   {
     label: "Seguimiento",
     items: [
+      { label: "Tareas", to: "/estudiante/tareas", icon: ClipboardList },
+      { label: "Evaluaciones", to: "/estudiante/evaluaciones", icon: ClipboardCheck },
       { label: "Calificaciones", to: "/estudiante/calificaciones", icon: BarChart3 },
       { label: "Mensajes", to: "/estudiante/chat", icon: MessageSquare },
     ],

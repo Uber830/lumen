@@ -3,10 +3,9 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "tests/**/*.ts",
+    "tests/**/*.tsx",
     "vite.config.ts",
-    "vitest.config.ts",
-    "playwright.config.ts",
-    "eslint.config.js"
+    "playwright.config.ts"
   ],
   "exclude": ["src/components/ui/**"],
   "compilerOptions": {
@@ -25,7 +24,7 @@
     /* Linting */
     "skipLibCheck": true,
     "strict": true,
-    "noUnusedLocals": false,
+    "noUnusedLocals": true,
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,

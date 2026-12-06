@@ -1,17 +1,6 @@
-// =============================================================================
-// The subjects a teacher is assigned to, without breaking the table.
-// -----------------------------------------------------------------------------
-// A teacher can be assigned to many course subjects. Written one after
-// the other, the list grows until it breaks the row it lives in.
-//
-// So only the first one is shown, and the rest are counted: the "+2"
-// opens a modal with the whole list. It is the same way the panel shows
-// the courses and subjects of a teacher in the drawer.
-//
-// The list can also be opened with the actions on it: that is what the
-// column of the actions does, where the adding, the editing and the
-// removing live together.
-// =============================================================================
+// A teacher can have many course subjects, so only the first is shown and the rest are counted:
+// the "+2" opens a modal with the whole list. The column of the actions opens it too, where the
+// adding, the editing and the removing live together.
 
 import { X } from "lucide-react";
 
@@ -24,7 +13,6 @@ import {
 } from "@/components/dialog";
 import { Tag } from "@/components/ui-kit";
 
-/** One course subject a teacher is assigned to. */
 export type AssignmentChipItem = {
   /** The id of the assignment: what is edited or removed. */
   id: string;
@@ -41,17 +29,12 @@ export function AssignmentSubjectChips({
   withActions = false,
 }: {
   items: AssignmentChipItem[];
-  /** The name of the teacher, to title the modal. */
   who?: string;
-  /** Whether the list is on screen. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Asks to remove the assignment. */
   onRemove?: (item: AssignmentChipItem) => void;
-  /**
-   * Whether the list is opened to act on it: the actions are shown
-   * only then. The counter opens it to read it.
-   */
+  /** Whether the list is opened to act on it: the actions are shown only then. The counter opens
+   * it to read it. */
   withActions?: boolean;
 }) {
   if (items.length === 0) {
@@ -60,7 +43,6 @@ export function AssignmentSubjectChips({
 
   const shown = items.slice(0, 1);
   const extra = items.length - shown.length;
-  // The actions are shown only when the list is opened to act on it.
   const canAct = withActions && Boolean(onRemove);
 
   return (

@@ -1,9 +1,9 @@
 import { createFileRoute, useRouteContext } from "@tanstack/react-router";
-import { useState } from "react";
 import { Calendar, Clock, Loader2, Sparkles } from "lucide-react";
+import { useState } from "react";
 
-import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { StatusBadge } from "@/components/status-badge";
+import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { IcfesRunner } from "@/features/student/icfes-runner";
 import { useIcfesSimulations } from "@/features/student/use-icfes";
 import type { IcfesSimulation } from "@/lib/api/types";

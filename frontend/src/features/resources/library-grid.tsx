@@ -1,15 +1,6 @@
-// =============================================================================
-// The shelf of the library, for the roles that read it.
-// -----------------------------------------------------------------------------
-// The teacher and the student read the library: they do not publish, they do
-// not decide who sees what and they do not choose the school. The shelf is
-// the same one the administrator uses — the same card, the same cover, the
-// same eye — because a resource has to look the same to the team that
-// publishes it and to the one that reads it.
-//
-// The audience of the piece is the gate and it lives in the server: the
-// browser asks for a page and shows what comes back.
-// =============================================================================
+// The teacher and the student read the library without publishing or deciding who sees what, and
+// they get the same shelf the administrator uses. The audience is the gate and lives in the
+// server: the browser shows what comes back.
 
 import { Eye, Search } from "lucide-react";
 import { useState } from "react";
@@ -21,14 +12,16 @@ import {
   Pagination,
   SearchField,
   SectionCard,
+  SelectField,
   Toolbar,
 } from "@/components/ui-kit";
-import { audienceLabel, coverOf, ResourceCard } from "@/features/resources/resource-card";
 import { LibraryPreview } from "@/features/resources/library-preview";
+import { ResourceCard } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { LIBRARY_PAGE_SIZE, useLibrary, type LibraryItem } from "@/lib/library/library";
 
 /** The size of a piece, in the units a person reads. */
-export function formatLibrarySize(bytes: number | null): string {
+function formatLibrarySize(bytes: number | null): string {
   if (bytes === null) return "—";
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];
@@ -43,7 +36,7 @@ export function formatLibrarySize(bytes: number | null): string {
 }
 
 /** The line under the name of a piece: area, courses and size. */
-export function libraryMetaOf(item: LibraryItem): string {
+function libraryMetaOf(item: LibraryItem): string {
   const courses =
     item.courses.length > 0
       ? item.courses.map((course) => course.name).join(" · ")
@@ -51,12 +44,7 @@ export function libraryMetaOf(item: LibraryItem): string {
   return `${item.area} · ${courses} · ${formatLibrarySize(item.file_size_bytes)}`;
 }
 
-export function LibraryGrid({
-  actionLabel = "Ver",
-}: {
-  /** The name of the action that opens the piece. */
-  actionLabel?: string;
-}) {
+export function LibraryGrid({ actionLabel = "Ver" }: { actionLabel?: string }) {
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("all");
   const [page, setPage] = useState(1);
@@ -65,8 +53,8 @@ export function LibraryGrid({
 
   const library = useLibrary({ q: query, area, page });
 
-  // A new filter starts again on the first page: the second page of the
-  // previous filter is not the second page of this one.
+  // A new filter starts again on the first page: the second page of the previous filter is not the
+  // second page of this one.
   const applyQuery = (value: string) => {
     setQuery(value);
     setPage(1);
@@ -91,19 +79,15 @@ export function LibraryGrid({
             className="w-full max-w-[280px]"
           />
 
-          <select
+          <SelectField
             value={area}
-            onChange={(event) => applyArea(event.target.value)}
-            aria-label="Filtrar por área"
-            className="rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors focus:border-ring"
-          >
-            <option value="all">Todas las áreas</option>
-            {areas.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+            onChange={applyArea}
+            label="Filtrar por área"
+            options={[
+              { id: "all", label: "Todas las áreas" },
+              ...areas.map((item) => ({ id: item, label: item })),
+            ]}
+          />
 
           <div className="ml-auto">
             <Chip tone="muted">{library.data ? `${library.data.total} recursos` : "—"}</Chip>
@@ -138,8 +122,7 @@ export function LibraryGrid({
           </div>
         ) : library.data && library.data.items.length > 0 ? (
           <>
-            {/* The shelf: every piece as a card, with its cover. */}
-            <ul className="grid gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {library.data.items.map((item) => (
                 <li key={item.id}>
                   <ResourceCard
@@ -162,8 +145,8 @@ export function LibraryGrid({
                       </>
                     }
                     actions={
-                      /* The control is only the icon: the card does not
-                         lose the space with the names. */
+                      /* The control is only the icon: the card does not lose the space with
+                         the names. */
                       <div className="flex items-center gap-1.5">
                         <Button
                           variant="outline"
@@ -199,7 +182,6 @@ export function LibraryGrid({
         )}
       </SectionCard>
 
-      {/* The piece, as it is: the eye. It opens over the shelf. */}
       <LibraryPreview
         key={previewId ?? "vista-previa-cerrada"}
         materialId={previewId}

@@ -1,13 +1,6 @@
-// =============================================================================
-// The courses and subjects of a teacher, without breaking the table.
-// -----------------------------------------------------------------------------
-// A teacher can teach many courses and subjects. Written one after the
-// other, the list grows until it breaks the row it lives in.
-//
-// So only the first one is shown as a chip, and the rest are counted: the
-// "+2" opens a modal with the whole list. It is the same way the platform
-// module shows the schools that have access to a material.
-// =============================================================================
+// A teacher can teach many courses and subjects, so only the first is shown as a chip and the rest
+// are counted: the "+2" opens a modal with the whole list, as the platform module does with the
+// schools that have access to a material.
 
 import { useState } from "react";
 
@@ -20,7 +13,6 @@ import {
 } from "@/components/dialog";
 import { ExtraCount, Tag } from "@/components/ui-kit";
 
-/** One course and subject of a teacher. */
 export type CourseSubjectItem = {
   id: string;
   /** "6to A · Matemáticas" */
@@ -30,7 +22,6 @@ export type CourseSubjectItem = {
 export function CourseSubjectChips({
   items,
   emptyLabel = "Sin curso",
-  /** The name of the teacher, to title the modal. */
   who,
 }: {
   items: CourseSubjectItem[];

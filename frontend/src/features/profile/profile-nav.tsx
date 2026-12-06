@@ -4,16 +4,9 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** The two views of the account. */
-export type ProfileView = "perfil" | "notificaciones";
+type ProfileView = "perfil" | "notificaciones";
 
-/**
- * The two views of the account.
- *
- * The menu of the user opens each one of them, and this bar lets the
- * reader move between them without going back to the menu: the account
- * is one place with two screens, not two places in the rail.
- */
+/** The user menu opens each view; this bar moves between them. */
 const VIEWS: {
   key: ProfileView;
   to: "/perfil" | "/perfil/notificaciones";
@@ -24,7 +17,6 @@ const VIEWS: {
   { key: "notificaciones", to: "/perfil/notificaciones", label: "Notificaciones", icon: Bell },
 ];
 
-/** The switch between the two screens of the account. */
 export function ProfileNav({ active }: { active: ProfileView }) {
   return (
     <nav

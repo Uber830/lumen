@@ -17,7 +17,8 @@ import { MaterialEditor } from "@/features/platform/material-editor";
 import { MaterialPanel } from "@/features/platform/material-panel";
 import { MaterialPreview } from "@/features/platform/material-preview";
 import { UploadWizard } from "@/features/platform/upload-wizard";
-import { audienceLabel, ResourceCard } from "@/features/resources/resource-card";
+import { ResourceCard } from "@/features/resources/resource-card";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { useCatalog, useCatalogOptions, usePlatformMetrics } from "@/lib/platform/hooks";
 import {
   MATERIAL_STATUS_LABEL,
@@ -44,7 +45,6 @@ export const Route = createFileRoute("/super/catalogo")({
   component: Catalogo,
 });
 
-/** How many resources the shelf shows at once. */
 const PER_PAGE = 12;
 
 /** The line under the name of a resource: area, grades and size. */
@@ -75,8 +75,8 @@ function Catalogo() {
     per_page: PER_PAGE,
   });
 
-  // Every filter sends the page back to the first one: the result of
-  // the previous page does not belong to the new search.
+  // Every filter sends the page back to the first one: the result of the previous page does not
+  // belong to the new search.
   const filter = (setter: (value: string) => void) => (value: string) => {
     setter(value);
     setPage(1);
@@ -85,8 +85,8 @@ function Catalogo() {
   const total = catalog.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PER_PAGE));
   const items = catalog.data?.items ?? [];
-  // How much the library holds, with no filters: the counter of the
-  // toolbar talks about the whole library, not about the search.
+  // How much the library holds, with no filters: the counter of the toolbar talks about the whole
+  // library, not about the search.
   const libraryTotal = metrics.data?.materials ?? 0;
 
   const filtersActive = Boolean(q || type || status || visibleTo);
@@ -211,8 +211,7 @@ function Catalogo() {
           />
         ) : (
           <>
-            {/* The shelf: every resource as a card, with its cover. */}
-            <ul className="grid gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => (
                 <li key={item.id}>
                   <ResourceCard
@@ -235,11 +234,9 @@ function Catalogo() {
                       </>
                     }
                     actions={
-                      /* Los tres controles son solo el icono: la tarjeta
-                         no pierde el espacio con los nombres. */
+                      /* The three controls are only the icon: the card does not lose the space with
+                         the names. */
                       <div className="flex items-center gap-1.5">
-                        {/* El ojo: la pieza se ve antes de decidir nada
-                            sobre ella. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -249,7 +246,6 @@ function Catalogo() {
                           aria-label={`Ver ${item.title}`}
                           title="Ver el recurso"
                         />
-                        {/* El lápiz: los valores del recurso. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -259,7 +255,6 @@ function Catalogo() {
                           aria-label={`Editar ${item.title}`}
                           title="Editar el recurso"
                         />
-                        {/* Gestionar: el resumen de la pieza. */}
                         <Button
                           variant="outline"
                           size="xs"

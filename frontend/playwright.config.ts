@@ -1,5 +1,6 @@
-import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+
+import { defineConfig, devices } from "@playwright/test";
 
 // The local environment keeps the password of the seeded accounts in the
 // .env of the frontend: the file is not in the repository, and the CI
@@ -17,10 +18,17 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalTeardown: "./tests/e2e/global-teardown",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Two workers locally: with the default (half the cores) the dev server and the browsers
+  // saturate the machine and the tests time out. `--workers` overrides it.
+  workers: process.env.CI ? 1 : 2,
+  // The suite walks real pages against a dev server that compiles on demand: the longest test
+  // (create a teacher, assign a subject, filter the table) needs more than the default 30 s.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: process.env.CI ? "github" : "list",
   outputDir: "./test-results",
 

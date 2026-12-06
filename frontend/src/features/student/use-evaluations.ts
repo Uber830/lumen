@@ -1,14 +1,6 @@
-// =============================================================================
-// The student's evaluations.
-// -----------------------------------------------------------------------------
-// An evaluation is authored by a teacher on a course subject. The student
-// sees the published ones, starts an attempt, answers the questions and
-// submits it.
-//
-// The answer keys never reach the browser: the backend scores the attempt
-// when it is submitted, and the student only ever reads their own score.
-// This module sends answers and reads results; it never decides a grade.
-// =============================================================================
+// An evaluation is authored by a teacher on a course subject; the student takes the published
+// ones. The answer keys reach the browser only when the teacher closed it: this sends answers
+// and reads results, and never decides a grade.
 
 import {
   useMutation,
@@ -18,35 +10,31 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 
-import { api } from "@/lib/api/client";
 import type { CourseSubjectSummary } from "@/features/academics/types";
+import { api } from "@/lib/api/client";
 import type {
   Evaluation,
   EvaluationAnswer,
+  EvaluationAnswerKey,
   EvaluationAttempt,
   EvaluationQuestion,
 } from "@/lib/api/types";
 
-export const evaluationKeys = {
+const evaluationKeys = {
   list: (schoolId: string) => ["evaluations", "student", schoolId] as const,
   questions: (evaluationId: string) => ["evaluations", "questions", evaluationId] as const,
   answers: (attemptId: string) => ["evaluations", "answers", attemptId] as const,
+  review: (attemptId: string) => ["evaluations", "review", attemptId] as const,
 };
 
-/** One evaluation, with the names of its course subject and my attempt. */
 export type StudentEvaluation = Evaluation & {
   subject_name: string;
   course_name: string;
   attempt: EvaluationAttempt | null;
 };
 
-/**
- * The evaluations the student may take, with their own attempt.
- *
- * The API already hides the draft evaluations and the attempts of the
- * other students; the join with the course subjects only adds the
- * names the list renders.
- */
+/** The evaluations the student may take, with their own attempt: the API hides the drafts and the
+ * attempts of others; the join only adds the names. */
 export function useStudentEvaluations(
   schoolId: string | null,
   studentId: string | null,
@@ -94,7 +82,6 @@ export function useEvaluationQuestions(
   });
 }
 
-/** The answers the student already saved in an attempt. */
 export function useAttemptAnswers(
   attemptId: string | null,
 ): UseQueryResult<EvaluationAnswer[], Error> {
@@ -105,36 +92,50 @@ export function useAttemptAnswers(
   });
 }
 
-/**
- * Start an attempt.
- *
- * Idempotent on the server: a student who reloads the page keeps the
- * attempt they already had.
- */
+export type AttemptReviewItem = {
+  question: EvaluationQuestion;
+  answer: EvaluationAnswer | null;
+  /** The truth of the evaluation. It comes when the attempt is graded. */
+  key: EvaluationAnswerKey | null;
+};
+
+type AttemptReview = {
+  attempt: EvaluationAttempt;
+  graded: boolean;
+  items: AttemptReviewItem[];
+};
+
+/** The review of an attempt: the questions, what the student answered and the truth, which only
+ * comes once the attempt is graded. */
+export function useAttemptReview(attemptId: string | null): UseQueryResult<AttemptReview, Error> {
+  return useQuery({
+    queryKey: attemptId ? evaluationKeys.review(attemptId) : ["evaluations", "review", "none"],
+    enabled: !!attemptId,
+    queryFn: () => api.get<AttemptReview>(`/v1/evaluations/attempts/${attemptId}/review`),
+  });
+}
+
+/** Start an attempt. Idempotent on the server: a reload keeps the attempt the student already
+ * had. */
 export function useStartEvaluationAttempt(): UseMutationResult<EvaluationAttempt, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (evaluationId: string) =>
       api.post<EvaluationAttempt>(`/v1/evaluations/${evaluationId}/attempts`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["evaluations"] });
+      void qc.invalidateQueries({ queryKey: ["evaluations"] });
     },
   });
 }
 
-/** The shape of an answer, one per question kind. */
 export type EvaluationAnswerInput =
   | { kind: "multiple_choice"; index: number }
   | { kind: "multiple"; indexes: number[] }
   | { kind: "true_false"; value: boolean }
   | { kind: "open"; text: string };
 
-/**
- * The body the API expects for an answer.
- *
- * The API takes exactly one of the four shapes, so the answer kind
- * decides which one is sent.
- */
+/** The body the API expects for an answer: it takes exactly one of the four shapes, so the answer
+ * kind decides which one is sent. */
 export function answerPayload(questionId: string, answer: EvaluationAnswerInput) {
   switch (answer.kind) {
     case "multiple_choice":
@@ -148,7 +149,6 @@ export function answerPayload(questionId: string, answer: EvaluationAnswerInput)
   }
 }
 
-/** Save one answer of an attempt. */
 export function useSaveEvaluationAnswer(): UseMutationResult<
   EvaluationAnswer,
   Error,
@@ -162,12 +162,11 @@ export function useSaveEvaluationAnswer(): UseMutationResult<
         answerPayload(questionId, answer),
       ),
     onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
+      void qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
     },
   });
 }
 
-/** Clear one answer of an attempt. */
 export function useClearEvaluationAnswer(): UseMutationResult<
   void,
   Error,
@@ -178,7 +177,7 @@ export function useClearEvaluationAnswer(): UseMutationResult<
     mutationFn: ({ attemptId, questionId }) =>
       api.delete<void>(`/v1/evaluations/attempts/${attemptId}/answers/${questionId}`),
     onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
+      void qc.invalidateQueries({ queryKey: evaluationKeys.answers(vars.attemptId) });
     },
   });
 }
@@ -190,12 +189,11 @@ export function useSubmitEvaluationAttempt(): UseMutationResult<EvaluationAttemp
     mutationFn: (attemptId: string) =>
       api.post<EvaluationAttempt>(`/v1/evaluations/attempts/${attemptId}/submit`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["evaluations"] });
+      void qc.invalidateQueries({ queryKey: ["evaluations"] });
     },
   });
 }
 
-/** The answer of a question, as it was stored. */
 export function answerFromRow(row: EvaluationAnswer): EvaluationAnswerInput | null {
   if (row.closed_options !== null && row.closed_options !== undefined) {
     return { kind: "multiple", indexes: [...row.closed_options] };
@@ -211,3 +209,6 @@ export function answerFromRow(row: EvaluationAnswer): EvaluationAnswerInput | nu
   }
   return null;
 }
+
+export type SaveEvaluationAnswerResult = ReturnType<typeof useSaveEvaluationAnswer>;
+export type SubmitEvaluationAttemptResult = ReturnType<typeof useSubmitEvaluationAttempt>;

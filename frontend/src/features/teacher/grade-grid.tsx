@@ -1,39 +1,24 @@
-// =============================================================================
-// The grade grid of a course subject.
-// -----------------------------------------------------------------------------
-// One row per enrolled student and three things about their work:
-//
-//   - **Actividades**: how many of the tasks and evaluations of the
-//     subject already carry a note, and how many are still waiting;
-//   - **Promedio**: the average of what has been graded, on the
-//     Colombian scale (0 to 5), so it can be compared with the note of
-//     the period;
-//   - **Nota del periodo**: the note the teacher records, the one that
-//     is finally published. It saves when the field is left.
-//
-// The grid is the summary of the work of the course: the sheets of the
-// tasks and the evaluations are where the work is read and graded.
-// =============================================================================
+// One row per enrolled student: how many activities are graded and how many wait, the average
+// of what is graded on the Colombian scale (0 to 5), and the note of the period, which saves
+// when the field is left.
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button, EmptyHint, Pagination, tableHeadClass } from "@/components/ui-kit";
-import { useCourseRoster } from "@/features/teacher/use-course-roster";
-import { usePaginated } from "@/features/teacher/use-paginated";
-import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { StudentGrades } from "@/features/teacher/student-grades";
+import { useCourseRoster } from "@/features/teacher/use-course-roster";
+import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { api } from "@/lib/api/client";
 import type { EvaluationAttempt } from "@/lib/api/types";
 import { useGrades, useRecordGrade } from "@/lib/grades/hooks";
 import { useTasks } from "@/lib/storage/hooks";
 import type { TaskSubmission } from "@/lib/storage/types";
+import { usePaginated } from "@/lib/use-paginated";
 import { cn } from "@/lib/utils";
 
-/** The grade of one student on one activity. */
 type ActivityGrade = {
-  /** What the student got. */
   score: number;
   /** What the activity was worth. */
   max: number;
@@ -52,7 +37,6 @@ export function GradeGrid({
   courseId: string;
   courseName: string;
   periodId: string;
-  /** The name of the period, for the sheet of the notes. */
   periodName?: string;
 }) {
   const roster = useCourseRoster(schoolId, courseId);
@@ -61,11 +45,8 @@ export function GradeGrid({
   const tasks = useTasks(schoolId, courseSubjectId);
   const evaluations = useTeacherEvaluations(schoolId);
 
-  // The student whose notes are being read, if any.
   const [readingId, setReadingId] = useState<string | null>(null);
 
-  // The work of the students of this subject: the deliveries of its
-  // tasks and the attempts of its evaluations.
   const taskIds = useMemo(() => (tasks.data ?? []).map((task) => task.id), [tasks.data]);
   const evaluationIds = useMemo(
     () =>
@@ -87,7 +68,6 @@ export function GradeGrid({
     queryFn: () => api.get<EvaluationAttempt[]>("/v1/evaluations/attempts"),
   });
 
-  // The grade already recorded per student for this course subject and period.
   const gradeByStudent = useMemo(() => {
     const map = new Map<string, { id: string; score: string }>();
     for (const g of grades.data ?? []) {
@@ -98,10 +78,6 @@ export function GradeGrid({
     return map;
   }, [grades.data, periodId]);
 
-  /**
-   * What each student has done: how many activities carry a note and
-   * what their average is.
-   */
   const progress = useMemo(() => {
     const result = new Map<string, { graded: number; total: number; average: number | null }>();
 
@@ -142,11 +118,10 @@ export function GradeGrid({
     return result;
   }, [roster.students, submissions.data, attempts.data, tasks.data, taskIds, evaluationIds]);
 
-  // A course has more students than fit on a page: the grid is cut the
-  // same way the lists of the admin are.
+  // A course has more students than fit on a page: the grid is cut the same way the lists of
+  // the admin are.
   const { visible, page, pageCount, total, pageSize, setPage } = usePaginated(roster.students);
 
-  // The student whose notes are being read.
   const reading = useMemo(
     () => roster.students.find((student) => student.studentId === readingId) ?? null,
     [roster.students, readingId],
@@ -184,12 +159,9 @@ export function GradeGrid({
         </caption>
         <thead>
           <tr>
-            {/*
-              The head is the band of ink of the design system, and the
-              first column keeps that band: a cell of another colour
-              would carry the light text of the band on a light
-              surface, and nobody could read it.
-            */}
+            {/* The head is the band of ink of the design system, and the first column keeps that
+              band: a cell of another colour would carry the light text of the band on a light
+              surface, and nobody could read it. */}
             <th scope="col" className={cn(tableHeadClass, "left-0 px-5")}>
               Estudiante
             </th>
@@ -213,8 +185,7 @@ export function GradeGrid({
             const done = progress.get(student.studentId);
             return (
               <GradeRow
-                // Remounting when the server score changes re-seeds the
-                // input from props without an effect.
+                // Remounting when the server score changes re-seeds the input from props without an effect.
                 key={`${student.studentId}:${existing?.score ?? ""}`}
                 name={student.name}
                 existing={existing}
@@ -302,7 +273,6 @@ function GradeRow({
       return;
     }
     setInvalid(false);
-    // Only save when the value actually changed.
     if (!existing || Number(existing.score) !== parsed) {
       onSave(parsed);
     }
@@ -312,10 +282,8 @@ function GradeRow({
 
   return (
     <tr className="border-t border-border">
-      {/*
-        The name is the door to the notes of the student: it says which
-        activity every one of their notes comes from.
-      */}
+      {/* The name is the door to the notes of the student: it says which activity every one of
+        their notes comes from. */}
       <td className="sticky left-0 bg-card px-5 py-2.5">
         <button
           type="button"
@@ -370,11 +338,8 @@ function GradeRow({
         ) : null}
       </td>
       <td className="px-5 py-2.5 text-right">
-        {/*
-          The action of the row is the square button of the app: it opens
-          the notes of the student over the grid, so it is a button and
-          not a link.
-        */}
+        {/* The action of the row is the square button of the app: it opens the notes of the
+          student over the grid, so it is a button and not a link. */}
         <Button
           variant="outline"
           size="sm"

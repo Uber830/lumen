@@ -1,13 +1,5 @@
-// =============================================================================
-// The preview of a resource.
-// -----------------------------------------------------------------------------
-// The eye of the library: the piece is shown as it is, so the team sees
-// what it is publishing before it decides anything about it.
-//
-// The file is served by the API and shown here, without downloading it:
-// an image as an image, a pdf in the reader of the browser, a video with
-// its controls. A piece that is only a link says so and offers the link.
-// =============================================================================
+// The API serves the file and it is shown without downloading: an image as an image, a
+// pdf in the reader of the browser, a video with its controls.
 
 import { ExternalLink } from "lucide-react";
 

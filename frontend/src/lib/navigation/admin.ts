@@ -1,10 +1,3 @@
-// =============================================================================
-// The menu of the administrator of a school.
-// -----------------------------------------------------------------------------
-// The groups say what the section is about: the operation of the day, the
-// academic structure, the configuration of the school and the support.
-// =============================================================================
-
 import {
   BookOpen,
   CalendarRange,
@@ -42,9 +35,8 @@ export const NAV_ADMIN: NavGroup[] = [
       { label: "Asignaciones", to: "/admin/asignaciones", icon: ClipboardList },
       { label: "Períodos", to: "/admin/periodos", icon: CalendarRange },
       {
-        // The simulators of the school are the ones the platform
-        // enabled: the school activates them by course. Authoring
-        // exams is not the college's business.
+        // The simulators are the ones the platform enabled: the school activates them by course.
+        // Authoring exams is not the college's business.
         label: "ICFES",
         to: "/admin/icfes-colegio",
         icon: Target,

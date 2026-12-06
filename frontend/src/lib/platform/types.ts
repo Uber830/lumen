@@ -1,16 +1,11 @@
-// =============================================================================
-// The types of the editorial catalog, as the API answers them.
-// -----------------------------------------------------------------------------
-// They mirror `backend/app/platform/catalog_schemas.py`. The closed
-// catalogs (types, areas, grades) are never hardcoded in the frontend:
-// they come from `GET /v1/platform/catalog-options`.
-// =============================================================================
+// They mirror `backend/app/platform/catalog_schemas.py`. The closed catalogs (types, areas,
+// grades) are never hardcoded here: they come from `GET /v1/platform/catalog-options`.
 
 export type MaterialStatus = "draft" | "review" | "published" | "archived";
 
-export type MaterialOrigin = "upload" | "link";
+type MaterialOrigin = "upload" | "link";
 
-export interface SchoolRef {
+interface SchoolRef {
   id: string;
   name: string;
 }
@@ -32,7 +27,7 @@ export interface MaterialSummary {
   schools_extra: number;
 }
 
-export interface MaterialFile {
+interface MaterialFile {
   id: string;
   file_name: string;
   mime_type: string;
@@ -42,14 +37,14 @@ export interface MaterialFile {
   created_at: string;
 }
 
-export interface MaterialSchool {
+interface MaterialSchool {
   id: string;
   name: string;
   short_code: string;
   students: number;
 }
 
-export interface HistoryEntry {
+interface HistoryEntry {
   id: string;
   action: string;
   detail: Record<string, unknown>;
@@ -92,7 +87,7 @@ export interface Page<T> {
   per_page: number;
 }
 
-export interface SchoolCoverage {
+interface SchoolCoverage {
   school_id: string;
   name: string;
   short_code: string;
@@ -125,19 +120,16 @@ export interface SchoolSummary {
   total: number;
 }
 
-/** One material of the catalog, as the sheet of a school shows it. */
-export interface SchoolCatalogItem {
+interface SchoolCatalogItem {
   id: string;
   code: string;
   title: string;
   type: string;
   area: string;
   status: MaterialStatus;
-  /** Whether the school can see it right now. */
   enabled: boolean;
 }
 
-/** One school with its figures and its coverage of the catalog. */
 export interface SchoolDetail {
   id: string;
   name: string;
@@ -151,7 +143,6 @@ export interface SchoolDetail {
   catalog: SchoolCatalogItem[];
 }
 
-/** The school and the administrator that are registered. */
 export interface RegisteredSchool {
   school_id: string;
   admin_user_id: string;
@@ -206,7 +197,7 @@ export interface UploadResult {
   duplicate_of: { id: string; code: string } | null;
 }
 
-/** The lifecycle, as the panel shows it. The backend decides the moves. */
+/** The lifecycle as the panel shows it; the backend decides the moves. */
 export const MATERIAL_STATUS_LABEL: Record<MaterialStatus, string> = {
   draft: "Borrador",
   review: "En revisión",
@@ -225,12 +216,8 @@ export const MATERIAL_STATUS_TONE: Record<
   archived: "danger",
 };
 
-/**
- * What each state means for the school that gets the piece.
- *
- * The state names say where the piece is; these lines say what the
- * school can expect from it.
- */
+/** What each state means for the school that gets the piece: the names say where the piece is,
+ * these lines say what the school can expect from it. */
 export const MATERIAL_STATUS_HINT: Record<MaterialStatus, string> = {
   draft: "Se puede seguir completando",
   review: "Pendiente de visto bueno",
@@ -238,12 +225,8 @@ export const MATERIAL_STATUS_HINT: Record<MaterialStatus, string> = {
   archived: "Retirado del catálogo",
 };
 
-// =============================================================================
-// The support desk
-// -----------------------------------------------------------------------------
-// The levels, the states and the channels come from the API
-// (`GET /v1/platform/case-options`): the frontend never hardcodes them.
-// =============================================================================
+// The levels, the states and the channels come from the API (`GET /v1/platform/case-options`):
+// the frontend never hardcodes them.
 
 export type CaseLevel = "info" | "aviso" | "urgente";
 
@@ -259,7 +242,7 @@ export type CaseChannel =
 
 export type CaseCategory = "problema_tecnico" | "solicitud_material" | "duda_acceso" | "otro";
 
-export interface CaseMessage {
+interface CaseMessage {
   id: string;
   author_id: string | null;
   author_name: string;
@@ -271,8 +254,7 @@ export interface CaseMessage {
   created_at: string;
 }
 
-/** One movement of the platform, shown inside a case. */
-export interface CaseAuditEvent {
+interface CaseAuditEvent {
   id: string;
   event_type: string;
   level: string;
@@ -301,7 +283,6 @@ export interface CaseSummary {
 export interface CaseDetail extends CaseSummary {
   messages: CaseMessage[];
   audit: CaseAuditEvent[];
-  /** Whether the case can still be closed. */
   can_resolve: boolean;
 }
 
@@ -312,7 +293,6 @@ export interface CaseOptions {
   categories: string[];
 }
 
-/** How urgent a case is, as the panel shows it. */
 export const CASE_LEVEL_LABEL: Record<CaseLevel, string> = {
   info: "Info",
   aviso: "Aviso",
@@ -325,7 +305,6 @@ export const CASE_LEVEL_TONE: Record<CaseLevel, "info" | "warning" | "danger"> =
   urgente: "danger",
 };
 
-/** The state of a case, as the panel shows it. */
 export const CASE_STATUS_LABEL: Record<CaseStatus, string> = {
   abierto: "Abierto",
   en_espera: "En espera",
@@ -355,13 +334,9 @@ export const CASE_CATEGORY_LABEL: Record<CaseCategory, string> = {
   otro: "Otro",
 };
 
-/**
- * The movements of the platform, as the panel reads them.
- *
- * The backend writes the type of the event; the label is the one the
- * platform team reads.
- */
-export const AUDIT_EVENT_LABEL: Record<string, string> = {
+/** The movements of the platform as the panel reads them. The backend writes the type of the
+ * event; the label is the one the platform team reads. */
+const AUDIT_EVENT_LABEL: Record<string, string> = {
   "material.created": "Material creado en el catálogo",
   "material.updated": "Metadatos del material editados",
   "material.deleted": "Material eliminado del catálogo",
@@ -372,7 +347,6 @@ export const AUDIT_EVENT_LABEL: Record<string, string> = {
   "support.case_resolved": "Caso cerrado",
 };
 
-/** The label of a movement, or its own name when it is not known. */
 export function auditEventLabel(eventType: string): string {
   return AUDIT_EVENT_LABEL[eventType] ?? eventType;
 }

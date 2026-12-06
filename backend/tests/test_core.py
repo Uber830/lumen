@@ -193,7 +193,7 @@ def test_decode_access_token_rejects_a_token_signed_with_another_secret():
             "iss": "lumen-api",
             "exp": datetime.now(UTC) + timedelta(minutes=5),
         },
-        "a-different-secret",
+        "a-different-secret-with-enough-entropy-for-hs256",
         algorithm="HS256",
     )
     with pytest.raises(jwt.InvalidSignatureError):

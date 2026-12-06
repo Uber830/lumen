@@ -546,7 +546,8 @@ Reglas:
 
 ### Frontend
 
-- ESLint.
+- Oxlint (vía Vite+), con `vp lint .` como script `lint`.
+- Oxfmt (vía Vite+), con `vp fmt . --check` como script `format:check`.
 - `tsc --noEmit` como script `typecheck`.
 - Build Vite/TanStack.
 - Vitest + Testing Library para componentes/hooks.
