@@ -3,8 +3,7 @@
 Pure functions: no I/O, no calls to the database. These are exercised against
 fixtures by tests/test_icfes_scoring.py.
 
-The scoring rules follow the convention used by the original
-src/components/icfes/exam.tsx before Phase 6:
+The scoring rules:
 
 - Each question is worth `points` (defaults to 1.0).
 - A student is correct when chosen_index == correct_index.
