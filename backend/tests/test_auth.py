@@ -49,7 +49,7 @@ def test_verify_access_token_rejects_the_wrong_issuer():
 
 def test_verify_access_token_rejects_the_wrong_signature():
     """A token signed with another key is not accepted."""
-    token = mint_token(secret="a-different-secret")
+    token = mint_token(secret="a-different-secret-with-enough-entropy-for-hs256")
     with pytest.raises(HTTPException) as exc:
         verify_access_token(token, Settings())
     assert exc.value.status_code == 401
@@ -100,7 +100,7 @@ def test_verify_access_token_rejects_garbage():
 
 def test_the_error_message_does_not_say_what_is_wrong():
     """The reason is not echoed back: it would help an attacker."""
-    token = mint_token(secret="a-different-secret")
+    token = mint_token(secret="a-different-secret-with-enough-entropy-for-hs256")
     with pytest.raises(HTTPException) as exc:
         verify_access_token(token, Settings())
     assert exc.value.detail == "Invalid access token."
