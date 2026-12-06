@@ -4,7 +4,7 @@
 
 import { useRouteContext } from "@tanstack/react-router";
 import { Loader2, MessageSquare, Plus, Send } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Button,
@@ -20,81 +20,9 @@ import type { SessionContext } from "@/lib/auth/functions";
 import { useChatConversations, useChatMessages, useSendChatMessage } from "@/lib/storage/hooks";
 import { cn } from "@/lib/utils";
 
-/** The hour of a message, as the thread shows it. */
-function timeLabel(value: string | null): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
-}
-
-/** The day of a message, when it is not today. */
-function dayLabel(value: string | null): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const today = new Date();
-  const sameDay =
-    date.getFullYear() === today.getFullYear() &&
-    date.getMonth() === today.getMonth() &&
-    date.getDate() === today.getDate();
-  if (sameDay) return "Hoy";
-  return date.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
-}
-
-/** The height the panel takes: the space left on the screen. It measures the space instead
- *  of subtracting a fixed rem, which broke when the header of a role wrapped. */
-function usePanelHeight(ref: React.RefObject<HTMLElement | null>): number | null {
-  const [height, setHeight] = useState<number | null>(null);
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    const measure = () => {
-      const main = element.closest("main");
-      // The margin of the foot of the page: the panel ends where the
-      // page ends, not at the edge of the window.
-      const foot = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-      // The card that holds the panel draws a line under itself, and
-      // that line is part of the height of the page.
-      const card = element.closest("section");
-      const edge = card ? parseFloat(getComputedStyle(card).borderBottomWidth) || 0 : 0;
-      const available = window.innerHeight - element.getBoundingClientRect().top - foot - edge;
-      // The height is cut down, never up: a panel one pixel taller
-      // than the space it has would put a scrollbar on the page.
-      setHeight(Math.max(520, Math.floor(available)));
-    };
-
-    measure();
-    window.addEventListener("resize", measure);
-    // The letters of the system arrive after the first paint: the
-    // header can change its height with them.
-    void document.fonts?.ready.then(measure);
-
-    return () => {
-      window.removeEventListener("resize", measure);
-    };
-  }, [ref]);
-
-  return height;
-}
-
-/** Someone the reader can start a conversation with. */
-export type ChatContact = {
-  user_id: string;
-  full_name: string;
-  /** What the reader knows of them: their role, or their subject. */
-  detail?: string;
-  /**
-   * The group the contact belongs to. The picker of a new conversation
-   * filters by it: choosing "docentes" shows only the teachers.
-   */
-  group?: ChatContactGroup;
-};
-
-/** The groups a conversation can start with. */
-export type ChatContactGroup = "admin" | "teacher" | "student";
+import { timeLabel, dayLabel } from "./time-labels";
+import type { ChatContact, ChatContactGroup } from "./types";
+import { usePanelHeight } from "./use-panel-height";
 
 /** The name of each group, as the picker shows it. */
 const GROUP_LABELS: Record<ChatContactGroup, string> = {

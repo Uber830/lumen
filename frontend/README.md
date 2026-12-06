@@ -259,8 +259,8 @@ npx playwright test
   con su `<Outlet />` y sus `<Scripts />`.
 - TanStack Router admite segmentos dinámicos con el prefijo `$` (`$id.tsx`,
   `$.tsx`). El proyecto no los usa todavía.
-- Si una página necesita un diálogo de confirmación, sigue el patrón
-  `<dialog>` + `useState` de `src/routes/admin.docentes.tsx` y
+- Si una página necesita un diálogo, sigue el patrón `Dialog` + `useState` de
+  `src/features/admin/screens/admin-teachers.tsx`; para confirmaciones usa
   `src/components/confirm-dialog.tsx` en vez de meter una dependencia nueva.
 - Los árboles de rol siguen el patrón padre + hijos; no anides más de lo que
   el rol necesita.
