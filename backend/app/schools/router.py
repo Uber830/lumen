@@ -1,13 +1,7 @@
 """Schools router: the profile of the caller's own school.
 
-The schools themselves are created by the platform team, from the
-platform module (`app.platform`). A school only manages its own
-profile from here.
-
-The editable identity of a school is the name it shows, its shield and
-its primary colour. The mission, the vision, the cover picture and
-the gallery were removed from the product: they are not part of the
-school's work, and the cover picture belongs to the platform team.
+Schools are created by the platform team (`app.platform`); a school
+only manages its own profile from here.
 """
 
 from __future__ import annotations
@@ -19,8 +13,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import storage
+from app.core.admin_permissions import SchoolPermission, require_permission
 from app.core.context import RequestContext
 from app.core.errors import ForbiddenError
+from app.core.uploads import read_upload
 from app.db.enums import SchoolRole
 from app.db.session import get_db
 from app.deps import get_context
@@ -36,8 +32,7 @@ router = APIRouter(prefix="/v1/schools", tags=["schools"])
 def _require_school_admin(context: RequestContext) -> uuid.UUID:
     """Resolve the school the caller administers, or 403.
 
-    Branding is editable only by the school's admin; the school is
-    taken from the caller's own primary membership, never the body.
+    The school comes from the caller's own membership, never the body.
     """
     membership = context.require_any_membership()
     if membership.role != SchoolRole.SCHOOL_ADMIN:
@@ -45,6 +40,21 @@ def _require_school_admin(context: RequestContext) -> uuid.UUID:
             "Only school administrators can change the school settings.",
             code="insufficient_role",
         )
+    return membership.school_id
+
+
+def _require_customization(context: RequestContext) -> uuid.UUID:
+    """Resolve the school whose identity the caller may change.
+
+    A secondary administrator reads the identity and does not change it.
+    """
+    membership = context.require_any_membership()
+    if membership.role != SchoolRole.SCHOOL_ADMIN:
+        raise ForbiddenError(
+            "Only school administrators can change the school settings.",
+            code="insufficient_role",
+        )
+    require_permission(membership.admin_role, SchoolPermission.CUSTOMIZATION_WRITE)
     return membership.school_id
 
 
@@ -68,8 +78,7 @@ async def get_my_school(
 ) -> SchoolOut:
     """Return the caller's primary school, including its branding.
 
-    Any member can read it (the sidebar shows the name and logo to
-    everyone); editing is admin-only.
+    Any member can read it; editing is admin-only.
     """
     school_id = context.require_any_membership().school_id
     return _school_out(await get_school(session, school_id))
@@ -81,8 +90,8 @@ async def update_my_school(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> SchoolOut:
-    """Update the caller's school branding (admin only)."""
-    school_id = _require_school_admin(context)
+    """Update the caller's school branding (principal only)."""
+    school_id = _require_customization(context)
     school = await update_school(
         session,
         school_id=school_id,
@@ -98,13 +107,13 @@ async def upload_my_school_logo(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> SchoolOut:
-    """Upload the school logo and store its URL (admin only).
-
-    The image is written to the school-logos bucket with the
-    service-role key and the resulting public URL saved on the school.
-    """
-    school_id = _require_school_admin(context)
-    content = await file.read()
+    """Upload the school logo and store its URL (principal only)."""
+    school_id = _require_customization(context)
+    content = await read_upload(
+        file,
+        max_bytes=storage.MAX_LOGO_BYTES,
+        detail="The image exceeds the 5 MB limit.",
+    )
     if not content:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

@@ -1,19 +1,9 @@
-"""Authentication operations.
+"""Authentication operations: the business logic behind the auth endpoints, as
+plain functions over an `AsyncSession`.
 
-The business logic behind the auth endpoints, expressed as plain
-functions over an `AsyncSession`. The router validates the request,
-calls these, and returns the result.
-
-Two rules shape everything here:
-
-1. **Never leak whether an account exists.** The forgot-password flow
-   answers the same way whether or not the email is registered, and
-   the login flow reports invalid credentials rather than "no such
-   user". An attacker must not be able to enumerate accounts.
-
-2. **A password change invalidates every session.** The reset flow
-   revokes all refresh tokens for the user, so a password reset
-   really does lock out whoever had the old password.
+Two rules shape everything here: never leak whether an account exists (login and
+forgot-password answer the same either way), and a password change revokes every
+session of the user.
 """
 
 from __future__ import annotations
@@ -22,7 +12,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,11 +37,9 @@ from app.db.models import (
     User,
 )
 
-# How long a password-reset token stays valid.
 PASSWORD_RESET_TTL = timedelta(hours=1)
-# How long an activation link stays valid. It lives longer than a
-# password-reset link: the admin shares it with a person who may take a
-# day to open their mailbox.
+# How long an activation link stays valid: longer than a password-reset link,
+# because the admin shares it with a person who may take a day to open their mailbox.
 ACTIVATION_LINK_TTL = timedelta(days=7)
 
 
@@ -74,13 +62,10 @@ class UserSession:
     profile: Profile | None
     memberships: list[SchoolMembership]
     platform_role: str | None
-    # The branding of the primary school. It travels with the session so
-    # the first paint of the app already has the school's colour and
-    # logo: without it the page would start with the default theme and
-    # repaint a second later.
+    # The branding of the primary school travels with the session, so the first
+    # paint of the app already has the school's colour and logo.
     school: School | None = None
-    # The academic period the school is in. The top bar shows it as
-    # the context of the session.
+    # The academic period the school is in; the top bar shows it.
     current_period: str | None = None
 
     @property
@@ -98,9 +83,14 @@ class UserSession:
 
 
 async def find_user_by_email(session: AsyncSession, email: str) -> User | None:
-    """Return the user with this email, case-insensitively."""
+    """Return the user with this email, case-insensitively.
+
+    The column is lower-cased too, not only the value: a row a legacy import left
+    with mixed case is still found, or the account would be locked out of its own
+    login and password reset.
+    """
     normalized = email.strip().lower()
-    result = await session.execute(select(User).where(User.email == normalized))
+    result = await session.execute(select(User).where(func.lower(User.email) == normalized))
     return result.scalar_one_or_none()
 
 
@@ -114,11 +104,8 @@ async def load_session_context(
     session: AsyncSession,
     user_id: uuid.UUID,
 ) -> UserSession:
-    """Load everything the frontend needs to render the signed-in state.
-
-    The user, their profile, their active memberships and their
-    platform role.
-    """
+    """Load what the frontend needs to render the signed-in state: the user, their
+    profile, their active memberships and their platform role."""
     user = await get_user(session, user_id)
     if user is None:
         raise NotFoundError("User not found.")
@@ -145,9 +132,8 @@ async def load_session_context(
 
     memberships = list(memberships_result.scalars().all())
 
-    # The primary school's branding travels with the session, so the app
-    # can paint itself with the school's colours and logo on the very
-    # first frame instead of a second later.
+    # The branding travels with the session, so the app paints itself with the
+    # school's colours and logo on the very first frame.
     school = await _load_primary_school(session, memberships)
     current_period = await _load_current_period(session, memberships)
 
@@ -189,11 +175,8 @@ async def _load_primary_school(
     session: AsyncSession,
     memberships: list[SchoolMembership],
 ) -> School | None:
-    """The school the session is about, or None.
-
-    The primary membership wins; without one, the first membership is
-    the school the user works in.
-    """
+    """The school the session is about, or None: the primary membership wins,
+    otherwise the first membership is the school the user works in."""
     if not memberships:
         return None
 
@@ -211,18 +194,10 @@ async def update_profile(
 ) -> User:
     """Apply a partial update to a user's profile and/or email.
 
-    ``changes`` is the set of fields the caller actually sent
-    (``model_dump(exclude_unset=True)``), so an omitted field is left
-    untouched while an explicit null clears it.
-
-    - Profile fields (given_name, family_name, phone, avatar_url) are
-      written as given. full_name is special: it is NOT NULL, so a null
-      or blank is ignored rather than clearing it.
-    - email lives on the user and is globally unique; changing it to an
-      address another account already uses raises ConflictError.
-
-    Returns the user (its profile is refreshed) so the caller can build
-    the session response.
+    ``changes`` is what the caller actually sent (``model_dump(exclude_unset=True)``), so
+    an omitted field is untouched and an explicit null clears it. full_name is NOT
+    NULL, so a null or blank is ignored. email is globally unique: an address another
+    account already uses raises ConflictError. Returns the user, profile refreshed.
     """
     user = await get_user(session, user_id)
     if user is None:
@@ -278,11 +253,9 @@ async def create_user(
 ) -> User:
     """Create a user and their profile.
 
-    Nobody signs up on their own: the accounts are created by the
-    platform team, either with a password or pending, waiting for the
-    activation link that lets the person set one.
-
-    Raises ConflictError when the email is already registered.
+    Nobody signs up on their own: the platform team creates the accounts, with a
+    password or pending the activation link. Raises ConflictError when the email is
+    already registered.
     """
     normalized = email.strip().lower()
 
@@ -293,8 +266,7 @@ async def create_user(
     user = User(
         id=uuid.uuid4(),
         email=normalized,
-        # A pending account has no password yet: it sets one through
-        # the activation link.
+        # A pending account has no password yet: it sets one through the activation link.
         password_hash=hash_password(password) if password else "",
         full_name=full_name,
         email_verified=False,
@@ -330,9 +302,8 @@ async def authenticate(
 ) -> User:
     """Verify a password and return the user.
 
-    Raises AuthenticationError with a generic message when the
-    credentials do not match. The message never says whether it was
-    the email or the password that was wrong.
+    Raises AuthenticationError with a generic message: it never says whether the
+    email or the password was wrong.
     """
     user = await find_user_by_email(session, email)
     if user is None:
@@ -342,22 +313,21 @@ async def authenticate(
         raise AuthenticationError("Invalid email or password.")
 
     if not user.password_hash:
-        # The account was created through an invitation and has never
-        # set a password.
-        raise AuthenticationError(
-            "This account has no password yet. Use the reset link to set one."
-        )
+        # The account was created through an invitation and has never set a
+        # password. The hash is computed anyway: an answer that arrives without the
+        # cost of Argon2 would reveal that the account exists and is not activated.
+        hash_password(password)
+        raise AuthenticationError("Invalid email or password.")
 
     if not verify_password(password, user.password_hash):
         raise AuthenticationError("Invalid email or password.")
 
     if needs_rehash(user.password_hash):
-        # The stored hash was made with older parameters; upgrade it
-        # now that we have the plaintext.
+        # The stored hash was made with older parameters; upgrade it now that we
+        # have the plaintext.
         user.password_hash = hash_password(password)
         await session.flush()
 
-    # The account was used just now.
     user.last_login_at = datetime.now(UTC)
     await session.flush()
 
@@ -405,34 +375,43 @@ async def rotate_refresh_token(
 ) -> IssuedSession:
     """Exchange a refresh token for a new pair.
 
-    The old token is revoked and a new one issued, so a stolen token
-    is usable at most once. Raises AuthenticationError when the token
-    is unknown, revoked or expired.
+    The old token is revoked, so a stolen token is usable at most once. Raises
+    AuthenticationError when the token is unknown, revoked or expired.
     """
     token_hash = hash_refresh_token(token)
-    result = await session.execute(
-        select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+    now = datetime.now(UTC)
+
+    # Claiming the token is a single statement: two requests presenting the same
+    # token race, and a read followed by a write would let both through and hand out
+    # two live tokens, which is exactly what the rotation prevents.
+    claimed = await session.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.token_hash == token_hash,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+        .returning(RefreshToken.user_id, RefreshToken.expires_at)
     )
-    row = result.scalar_one_or_none()
+    row = claimed.first()
+
     if row is None:
+        # Unknown, or already used: a replayed token may be a stolen one, so
+        # revoking every session of the user is the safe answer.
+        known = await session.execute(
+            select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash)
+        )
+        user_id = known.scalar_one_or_none()
+        if user_id is not None:
+            await revoke_all_refresh_tokens(session, user_id)
         raise AuthenticationError("Invalid or expired refresh token.")
 
-    if row.revoked_at is not None:
-        # The token was already used. Either the client is retrying
-        # with a stale token, or someone replayed a stolen one.
-        # Revoking every session for the user is the safe answer.
-        await revoke_all_refresh_tokens(session, row.user_id)
-        raise AuthenticationError("Invalid or expired refresh token.")
-
-    if row.expires_at < datetime.now(UTC):
+    if row.expires_at < now:
         raise AuthenticationError("Invalid or expired refresh token.")
 
     user = await get_user(session, row.user_id)
     if user is None:
         raise AuthenticationError("Invalid or expired refresh token.")
-
-    # Revoke the old token and issue a new one.
-    row.revoked_at = datetime.now(UTC)
 
     access = create_access_token(user_id=user.id, email=user.email)
     refresh_token_value, refresh_hash = generate_refresh_token()
@@ -502,15 +481,17 @@ async def issue_password_reset_token(
 async def reset_password(session: AsyncSession, token: str, new_password: str) -> User:
     """Consume a reset token and set a new password.
 
-    Every session of the user is revoked: a password reset must lock
-    out whoever held the old password.
-
-    Raises AuthenticationError when the token is unknown, already used
-    or expired.
+    Every session of the user is revoked, so a reset locks out whoever held the old
+    password. Raises AuthenticationError when the token is unknown, already used or
+    expired.
     """
     token_hash = hash_refresh_token(token)
+    # The row is locked, so two requests carrying the same link cannot both pass the
+    # "not used yet" check: a one-time token that can be spent twice is not one-time.
     result = await session.execute(
-        select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == token_hash)
+        .with_for_update()
     )
     row = result.scalar_one_or_none()
     if row is None:
@@ -542,10 +523,12 @@ async def set_initial_password(
 ) -> User:
     """Set the first password of an invited user.
 
-    Raises AuthenticationError when the user already has one, which
-    would mean the reset link was used twice.
+    Raises AuthenticationError when the user already has one.
     """
-    user = await get_user(session, user_id)
+    # Locked, so two requests with the same activation link cannot
+    # both find the account without a password.
+    result = await session.execute(select(User).where(User.id == user_id).with_for_update())
+    user = result.scalar_one_or_none()
     if user is None:
         raise NotFoundError("User not found.")
     if user.password_hash:
@@ -560,10 +543,8 @@ async def set_initial_password(
 async def clear_activation_tokens(session: AsyncSession, *, user_id: uuid.UUID) -> None:
     """Forget the activation links of a user.
 
-    Called when the account is activated: the link has been redeemed, so
-    there is nothing left to share. The pending rows are deleted, not
-    just marked as used: a link that was never handed out must stop
-    working too.
+    Called when the account is activated: the pending rows are deleted, not just
+    marked as used, so a link that was never handed out stops working too.
     """
     await session.execute(
         delete(PasswordResetToken).where(
@@ -579,13 +560,9 @@ async def issue_activation_token(
 ) -> tuple[str, datetime]:
     """Issue a one-time activation token for an invited member.
 
-    The token lets the member set their password. The plaintext is
-    returned to the admin, who shares the link right away; only its hash
-    is stored.
-
-    The link is rotated: the pending links of the user are dropped
-    before the new one is created, so there is only ever one valid
-    activation link and the previous one stops working.
+    The plaintext is returned to the admin, who shares the link; only its hash is
+    stored. The pending links of the user are dropped first, so there is only ever
+    one valid activation link.
     """
     await clear_activation_tokens(session, user_id=user_id)
 

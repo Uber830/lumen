@@ -1,9 +1,8 @@
 """The support desk of the platform role.
 
-The cases the schools open, the conversation of each one and the trail
-of the movements of the platform for the school that opened it.
-
-Every endpoint requires the platform role.
+The cases the schools open, the conversation of each one and the trail of the
+movements of the platform for the school that opened it. Every endpoint requires
+the platform role.
 """
 
 from __future__ import annotations
@@ -12,13 +11,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import storage
 from app.core.context import RequestContext
 from app.core.errors import NotFoundError, ValidationError
+from app.core.uploads import read_upload
 from app.db.models import Profile, School, User
 from app.db.session import get_db
 from app.deps import require_platform_admin
@@ -188,10 +188,8 @@ async def create_case(
 ) -> CaseDetail:
     """Open a conversation with a school.
 
-    The platform team does not only answer: it can also start the
-    conversation. The case belongs to the school and appears in its own
-    support desk, with the message of the team at the head of the
-    thread.
+    The platform team does not only answer: it can also start the conversation. The
+    case belongs to the school and appears in its own support desk.
     """
     case = await support.create_case(
         session,
@@ -230,11 +228,8 @@ async def answer_case(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> CaseDetail:
-    """Answer a case.
-
-    The answer is written in the conversation of the case and the case
-    goes back to "en_espera": the school has the ball.
-    """
+    """Answer a case: the answer is written in the conversation and the case goes back
+    to "en_espera", so the school has the ball."""
     thread = await support.get_case(session, case_id)
     if thread is None:
         raise NotFoundError("The case does not exist.")
@@ -272,20 +267,12 @@ async def upload_case_attachment(
 ) -> PlatformAttachmentOut:
     """Upload a file to attach to the answer of a case.
 
-    The file belongs to the school of the case: it goes to the store
-    under its id, so the school and the support team read the same
-    copy. It is up to 10 MB.
+    It belongs to the school of the case and is stored under its id, so the school
+    and the support team read the same copy. Up to 10 MB.
     """
     thread = await support.get_case(session, case_id)
     if thread is None:
         raise NotFoundError("The case does not exist.")
-
-    content = await file.read()
-    if len(content) > storage.MAX_SUPPORT_ATTACHMENT_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="El archivo supera el límite de 10 MB.",
-        )
 
     if thread.case.school_id is None:
         raise ValidationError(
@@ -293,7 +280,13 @@ async def upload_case_attachment(
             code="no_school",
         )
 
-    path = storage.upload_support_attachment(
+    content = await read_upload(
+        file,
+        max_bytes=storage.MAX_SUPPORT_ATTACHMENT_BYTES,
+        detail="El archivo supera el límite de 10 MB.",
+    )
+
+    path = await storage.upload_support_attachment(
         school_id=str(thread.case.school_id),
         filename=file.filename or "archivo",
         content=content,

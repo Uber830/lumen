@@ -1,11 +1,8 @@
-"""The endpoints of the editorial catalog.
+"""The endpoints of the editorial catalog: the only ones the platform team uses to
+fill it, decide the access and change the state of every piece.
 
-They are the only ones the platform team uses to fill the catalog: the
-material is loaded here, the access is decided here and the state of
-every piece is changed here.
-
-Every endpoint requires the platform role. A caller without it gets a
-403, whatever the body says.
+Every endpoint requires the platform role: a caller without it gets a 403, whatever
+the body says.
 """
 
 from __future__ import annotations
@@ -26,6 +23,7 @@ from app.core.errors import (
     ServiceUnavailableError,
     ValidationError,
 )
+from app.core.uploads import read_upload
 from app.db.models import Material, MaterialFile, MaterialSchool, Plan, Profile, School, User
 from app.db.session import get_db
 from app.deps import require_platform_admin
@@ -211,10 +209,7 @@ async def read_metrics(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MetricsResponse:
-    """The figures of the global panel.
-
-    Every number comes from the database.
-    """
+    """The figures of the global panel: every number comes from the database."""
     return MetricsResponse.model_validate(await catalog.metrics(session))
 
 
@@ -223,11 +218,8 @@ async def read_catalog_options(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> CatalogOptions:
-    """The closed catalogs: types, areas, grades and plans.
-
-    The frontend takes them from here instead of carrying them as
-    constants.
-    """
+    """The closed catalogs: types, areas, grades and plans. The frontend takes them
+    from here instead of carrying them as constants."""
     plans = await session.execute(
         select(Plan.code, Plan.name).where(Plan.is_active.is_(True)).order_by(Plan.name)
     )
@@ -260,11 +252,8 @@ async def list_catalog(
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=catalog.MAX_PER_PAGE)] = catalog.DEFAULT_PER_PAGE,
 ) -> CatalogPage:
-    """The catalog, filtered and paginated.
-
-    The filters travel in the query: the listing asks for one page, not
-    for the whole catalog.
-    """
+    """The catalog, filtered and paginated: the filters travel in the query, so the
+    listing asks for one page and not for the whole catalog."""
     rows, total = await catalog.list_materials(
         session,
         query=q,
@@ -304,11 +293,8 @@ async def create_material(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MaterialDetail:
-    """Create a material in "draft".
-
-    The piece starts as a draft: it is published when the platform team
-    says so, with the rules of the module.
-    """
+    """Create a material in "draft": it is published when the platform team says so,
+    with the rules of the module."""
     if body.origin == "link" and not (body.external_url or "").strip():
         raise ValidationError(
             "An external material needs its address.",
@@ -329,8 +315,7 @@ async def create_material(
     # The schools that will have access must exist.
     known_schools: list[School] = []
     if body.all_schools:
-        # The decision of the platform team: the piece goes to every
-        # school of the network.
+        # The decision of the platform team: the piece goes to every school.
         result = await session.execute(select(School).order_by(School.name))
         known_schools = list(result.scalars().all())
     elif body.school_ids:
@@ -438,11 +423,8 @@ async def patch_material(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MaterialDetail:
-    """Edit the metadata of a material.
-
-    The state and the access are not touched here: they have their own
-    endpoints, so that the history says exactly what changed.
-    """
+    """Edit the metadata of a material: the state and the access have their own
+    endpoints, so the history says exactly what changed."""
     material = await _load_material(session, material_id)
 
     changes: list[dict[str, Any]] = []
@@ -495,9 +477,8 @@ async def change_material_status(
 ) -> MaterialDetail:
     """Move a material to another state.
 
-    The transition has to be one of the valid ones, and a material that
-    goes to "published" needs a title, a type, an area, grades and at
-    least one school.
+    The transition has to be a valid one, and a material that goes to "published"
+    needs a title, a type, an area, grades and at least one school.
     """
     material = await _load_material(session, material_id)
     previous = catalog.status_of(material.state)
@@ -569,12 +550,8 @@ async def grant_material_schools(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MaterialDetail:
-    """Give access to a material to more schools.
-
-    Nobody loses access here: the schools that already had it keep it.
-    It is what the panel does when the platform team enables a piece
-    for several schools at once.
-    """
+    """Give access to a material to more schools: nobody loses access here, the
+    schools that already had it keep it."""
     material = await _load_material(session, material_id)
 
     current_rows = await session.execute(
@@ -600,12 +577,9 @@ async def set_material_schools(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MaterialDetail:
-    """Replace the schools that can see a material.
-
-    The operation is idempotent: only the difference is written to the
-    history. A published material that loses a school asks for a
-    confirmation first, and the answer says which schools are affected.
-    """
+    """Replace the schools that can see a material: only the difference is written to
+    the history, and a published material that loses a school asks for a confirmation
+    first, with the answer naming the schools affected."""
     material = await _load_material(session, material_id)
 
     await _replace_schools(
@@ -631,8 +605,7 @@ async def _replace_schools(
 ) -> None:
     """Write the access of a material: the schools that change, and only those."""
     if all_schools:
-        # The decision of the platform team: the piece goes to every
-        # school of the network.
+        # The decision of the platform team: the piece goes to every school.
         result = await session.execute(select(School).order_by(School.name))
         wanted = [school.id for school in result.scalars().all()]
     wanted = list(dict.fromkeys(wanted))
@@ -654,10 +627,9 @@ async def _replace_schools(
         .join(MaterialSchool, MaterialSchool.school_id == School.id)
         .where(MaterialSchool.material_id == material.id)
     )
-    # The rows keep the history of the access: a school that lost the
-    # access is archived, not forgotten. The result is read once: the
-    # rows are the access of each school, with the flag that says
-    # whether it is still on.
+    # The rows keep the history of the access: a school that lost it is archived, not
+    # forgotten. The result is read once: the rows are the access of each school, with
+    # the flag that says whether it is still on.
     access_rows = current_rows.all()
     access_by_school = {school.id: access for school, access in access_rows}
     current = {school.id: school for school, access in access_rows if access.enabled}
@@ -758,11 +730,8 @@ async def delete_material(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
-    """Delete a material.
-
-    Only a draft can be deleted: a published piece stays in the
-    history, and an archived one is desarchived instead.
-    """
+    """Delete a material: only a draft can be deleted, a published piece stays in the
+    history and an archived one is desarchived instead."""
     material = await _load_material(session, material_id)
     if catalog.status_of(material.state) != "draft":
         raise ConflictError(
@@ -772,9 +741,8 @@ async def delete_material(
         )
 
     for file in material.files:
-        # The object of the storage may already be gone, and a draft
-        # that cannot reach the storage is still a draft: the row goes
-        # away either way.
+        # The object of the storage may already be gone, and a draft that cannot reach
+        # the storage is still a draft: the row goes away either way.
         with suppress(ServiceUnavailableError):
             await get_storage().delete(key=file.storage_key)
 
@@ -805,9 +773,8 @@ async def upload_file(
 ) -> UploadResponse:
     """Upload a file of the catalog.
 
-    The format and the size are checked against the format, and the
-    digest of the content tells whether the file is already in the
-    catalog.
+    The format and the size are checked, and the digest of the content tells whether
+    the file is already in the catalog.
     """
     file_name = file.filename or "archivo"
     mime_type = catalog.mime_type_of(file_name, file.content_type)
@@ -819,7 +786,11 @@ async def upload_file(
         )
 
     limit = catalog.size_limit_for(mime_type)
-    content = await file.read()
+    content = await read_upload(
+        file,
+        max_bytes=limit,
+        detail=f"The file is larger than the {limit // (1024 * 1024)} MB limit of {mime_type}.",
+    )
     if len(content) > limit:
         raise ValidationError(
             f"The file is larger than the {limit // (1024 * 1024)} MB limit of {mime_type}.",
@@ -879,9 +850,8 @@ async def download_file(
 ) -> Response:
     """The content of a file of the catalog.
 
-    The file is served by the API: the catalog keeps the key of the
-    object and never a public address, so the copy that is downloaded
-    is the one the platform team uploaded.
+    The catalog keeps the key of the object and never a public address, so the copy
+    that is downloaded is the one the platform team uploaded.
     """
     stored = await session.get(MaterialFile, file_id)
     if stored is None:
@@ -962,11 +932,8 @@ async def read_school(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> SchoolDetail:
-    """One school with its figures and its coverage of the catalog.
-
-    The drawer of the school lists the whole catalog and says, piece
-    by piece, whether the school can see it.
-    """
+    """One school with its figures and its coverage of the catalog: the drawer lists
+    the whole catalog and says, piece by piece, whether the school can see it."""
     school = await session.get(School, school_id)
     if school is None:
         raise NotFoundError("The school does not exist.")
@@ -999,12 +966,9 @@ async def set_school_material_access(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> SchoolDetail:
-    """Enable or disable one material for one school.
-
-    It is the switch of the sheet of a school: the piece enters or
-    leaves the catalog the institution sees. A published piece that
-    leaves a school asks for a confirmation first.
-    """
+    """Enable or disable one material for one school: the piece enters or leaves the
+    catalog the institution sees, and a published piece that leaves asks for a
+    confirmation first."""
     school = await session.get(School, school_id)
     if school is None:
         raise NotFoundError("The school does not exist.")

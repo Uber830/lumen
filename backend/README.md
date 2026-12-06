@@ -62,7 +62,6 @@ ver que las migraciones no se aplicaron.
 | `COOKIE_DOMAIN` | solo si el frontend y la API viven en subdominios distintos |
 | `PLATFORM_STORAGE_DIR` | la carpeta del material del catálogo (por defecto `backend/var/materiales`) |
 | `UPLOADS_DIR` | la carpeta de los archivos de la aplicación (por defecto `backend/var/archivos`) |
-| `PUBLIC_BASE_URL` | la dirección pública del API, para armar las URLs de los archivos |
 | `LOGIN_RATE_LIMIT_ATTEMPTS`, `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | la puerta del login (5 por minuto) |
 | `LOGIN_LOCK_THRESHOLD`, `LOGIN_LOCK_MINUTES` | el bloqueo de la cuenta (10 fallos, 15 min) |
 

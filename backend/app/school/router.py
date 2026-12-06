@@ -1,15 +1,8 @@
 """The router of the school administrator.
 
-Endpoints
----------
-
-- GET /v1/school/me: who the caller is, the school it administers,
-  its rank and the permissions that come with it.
-
-The school is always the caller's own: it comes from the session
-token, never from the request. A caller that does not administer a
-school gets a 404, so the endpoint cannot be used to find out which
-schools exist.
+The school is always the caller's own: it comes from the session token,
+never from the request. A caller that does not administer a school gets
+a 404, so the endpoints cannot be used to find out which schools exist.
 """
 
 from __future__ import annotations
@@ -17,13 +10,14 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import storage
 from app.core.admin_permissions import SchoolPermission, permissions_for, require_permission
 from app.core.context import Membership, RequestContext
 from app.core.errors import ConflictError, NotFoundError, ValidationError
+from app.core.uploads import read_upload
 from app.db.enums import SchoolAdminRole, SchoolRole
 from app.db.session import get_db
 from app.deps import get_context
@@ -81,9 +75,8 @@ def _pages(total: int, per_page: int) -> int:
 def _require_admin(context: RequestContext) -> Membership:
     """The membership of the administrator, or a refusal.
 
-    The school comes from the session. The caller that belongs to a
-    school but not as an administrator gets a 403: it already knows
-    the school exists, so there is nothing to hide.
+    A member of the school that is not an administrator gets a 403: it
+    already knows the school exists, so there is nothing to hide.
     """
     from app.core.errors import ForbiddenError
 
@@ -99,11 +92,8 @@ def _require_admin(context: RequestContext) -> Membership:
 def _require_reader(context: RequestContext) -> Membership:
     """The membership of a reader of the library, or a refusal.
 
-    The administrator manages the library and has its own panel. The
-    teacher and the student read it: they get the pieces that are
+    Teachers and students read the library: they get the pieces
     published for them, and nothing else.
-
-    The school comes from the session, never from the request.
     """
     from app.core.errors import ForbiddenError
 
@@ -123,9 +113,8 @@ async def school_me(
 ) -> SchoolAdminMe:
     """Return the context of the administrator.
 
-    The response carries the `permissions` of the rank of the caller:
-    the frontend shows what is on the list and disables the rest with
-    its reason.
+    The response carries the `permissions` of the rank: the frontend
+    enables what is on the list and disables the rest.
     """
     membership = _require_admin(context)
 
@@ -191,8 +180,7 @@ async def list_school_material(
 ) -> MaterialPage:
     """The material enabled for the school.
 
-    Read only: the school consumes the material, it does not publish
-    it. The filters and the pagination run in the server.
+    The school consumes the material, it does not publish it.
     """
     membership = _require_admin(context)
     page_data = await operations.list_material(
@@ -213,8 +201,7 @@ async def school_material_options(
 ) -> MaterialOptionsOut:
     """The closed catalogs of the resources: types, areas and audiences.
 
-    The school does not invent a type or an area: it takes them from
-    here, the same way the platform does.
+    The school takes them from here, the same way the platform does.
     """
     _require_admin(context)
     return MaterialOptionsOut(
@@ -232,9 +219,8 @@ async def get_school_material(
 ) -> MaterialDetailOut:
     """One material of the school, with its access confirmed.
 
-    A material that is not enabled for this school answers 404: the
-    endpoint must not confirm that the material of another school
-    exists.
+    A material not enabled for this school answers 404: the endpoint
+    must not confirm that it exists.
     """
     membership = _require_admin(context)
     material = await operations.get_material(session, membership.school_id, material_id)
@@ -249,11 +235,7 @@ async def get_school_material_file(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    """The file of a resource of the school.
-
-    The file is served by the API and shown inside the platform: the
-    material is consulted, not downloaded.
-    """
+    """The file of a resource of the school: consulted inline, not downloaded."""
     membership = _require_admin(context)
     found = await operations.get_material_file(session, membership.school_id, material_id)
     if found is None:
@@ -281,8 +263,7 @@ async def upload_school_material_file(
 ) -> dict[str, object]:
     """Upload the file of a resource of the school.
 
-    The file waits in the pending folder until the piece that carries
-    it is created.
+    It waits in the pending folder until the piece that carries it is created.
     """
     _require_admin(context)
     file_name = file.filename or "archivo"
@@ -295,7 +276,11 @@ async def upload_school_material_file(
         )
 
     limit = catalog.size_limit_for(mime_type)
-    content = await file.read()
+    content = await read_upload(
+        file,
+        max_bytes=limit,
+        detail=f"El archivo supera el límite de {limit // (1024 * 1024)} MB de {mime_type}.",
+    )
     if len(content) > limit:
         raise ValidationError(
             f"El archivo supera el límite de {limit // (1024 * 1024)} MB de {mime_type}.",
@@ -327,8 +312,7 @@ async def create_school_material(
 ) -> MaterialDetailOut:
     """Create a resource of the school and enable it for the school.
 
-    The school decides who sees what it loads: everybody, the teachers,
-    the students or the administrators.
+    The school decides who sees what it loads.
     """
     membership = _require_admin(context)
     if body.type not in catalog.MATERIAL_TYPES:
@@ -377,9 +361,8 @@ async def update_school_material(
 ) -> MaterialDetailOut:
     """Change a resource of the school.
 
-    Only the pieces the school loaded can be changed: the ones of the
-    editorial team are not the school's to edit. The file stays the one
-    the school uploaded.
+    Only the pieces the school loaded: those of the editorial team are
+    not the school's to edit.
     """
     membership = _require_admin(context)
 
@@ -429,11 +412,7 @@ async def delete_school_material(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
-    """Remove a resource of the school.
-
-    Only the pieces the school loaded can be removed: the ones of the
-    editorial team are not the school's to delete.
-    """
+    """Remove a resource of the school: only the pieces it loaded."""
     membership = _require_admin(context)
     await operations.delete_school_material(session, membership.school_id, material_id)
 
@@ -442,10 +421,8 @@ async def delete_school_material(
 # The library that the roles read
 # ---------------------------------------------------------------------------
 #
-# The teacher and the student do not manage the library: they read it.
-# They get the pieces that the editorial team published for them and
-# that the platform enabled for the school, and the audience of the
-# piece is the gate: nobody sees what is not for them.
+# The teacher and the student read it: the audience of the piece is the
+# gate, and nobody sees what is not for them.
 
 
 @router.get("/library", response_model=MaterialPage)
@@ -459,9 +436,7 @@ async def list_school_library(
 ) -> MaterialPage:
     """The library, as the caller may read it.
 
-    Read only: the roles that read the library do not publish, they do
-    not decide who sees what and they do not choose the school. The
-    filters and the pagination run in the server.
+    Read only: the reader does not publish and does not choose the school.
     """
     membership = _require_reader(context)
     audiences = operations.library_audiences(membership.role)
@@ -485,8 +460,8 @@ async def get_school_library_material(
 ) -> MaterialDetailOut:
     """One piece of the library, with its access confirmed.
 
-    A piece that is not published for the caller answers 404: the
-    endpoint must not confirm that it exists.
+    A piece not published for the caller answers 404: the endpoint must
+    not confirm that it exists.
     """
     membership = _require_reader(context)
     audiences = operations.library_audiences(membership.role)
@@ -504,11 +479,7 @@ async def get_school_library_material_file(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    """The file of a piece of the library.
-
-    The file is served by the API and shown inside the platform: the
-    material is consulted, not downloaded.
-    """
+    """The file of a piece of the library: consulted inline, not downloaded."""
     membership = _require_reader(context)
     audiences = operations.library_audiences(membership.role)
     found = await operations.get_library_material_file(
@@ -538,12 +509,8 @@ async def school_overview(
 ) -> SchoolOverview:
     """Return the dashboard of the school in a single call.
 
-    The dashboard is the view that suffers the most in mobile, so it
-    asks for everything at once instead of four round trips: the
-    indicators, the material by area, the state of the school and the
-    recent activity.
-
-    Every number is counted from the rows of the caller's own school.
+    It asks for everything at once instead of four round trips, and
+    every number is counted from the rows of the caller's own school.
     """
     membership = _require_admin(context)
     overview = await operations.get_overview(session, membership.school_id)
@@ -562,9 +529,7 @@ async def list_school_teachers(
 ) -> MemberPage:
     """The teachers of the school, with their access to the content.
 
-    The search, the filters and the pagination run in the server: the
-    list of a school with hundreds of teachers is never pulled into the
-    browser to be filtered there.
+    The search, the filters and the pagination run in the server.
     """
     membership = _require_admin(context)
     page_data = await community.list_teachers(
@@ -591,8 +556,7 @@ async def list_school_students(
 ) -> MemberPage:
     """The students of the school, with their course and their average.
 
-    The average is `null` when the student has no grades: it is not a
-    zero.
+    The average is `null` when the student has no grades, not a zero.
     """
     membership = _require_admin(context)
     page_data = await community.list_students(
@@ -616,9 +580,7 @@ async def update_school_member(
 ) -> MemberEditOut:
     """Edit a teacher or a student of the school.
 
-    The form of the admin sends the name, the email and the courses (of a
-    student) or the course subjects (of a teacher). What is not sent is
-    left alone.
+    What the form does not send is left alone.
     """
     membership = _require_admin(context)
     updated = await community.update_member(
@@ -643,8 +605,7 @@ async def list_school_courses(
 ) -> CoursePageOut:
     """The courses of the school, with how much structure they hold.
 
-    The page is cut in the server: the browser only asks for the page it
-    is going to show.
+    The page is cut in the server.
     """
     membership = _require_admin(context)
     courses, total = await community.list_courses(
@@ -721,10 +682,6 @@ async def list_school_assignments(
 ) -> AssignmentPageOut:
     """The assignments of the school, with the material each one sees.
 
-    The count of visible material is computed in the server: it is the
-    published material of the area of the subject, enabled for the
-    school, that applies to the course of the assignment.
-
     The rows are the teachers: each one carries the subjects it teaches.
     """
     membership = _require_admin(context)
@@ -764,9 +721,8 @@ async def close_school_period(
 ) -> PeriodClosedOut:
     """Close a period of the school.
 
-    Only the principal does it: closing a period takes the material of
-    the cycle out of the active material, and that is a decision of the
-    school, not of its helper.
+    Only the principal does it: it takes the material of the cycle out
+    of the active material, and that is not its helper's decision.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.PERIODS_CLOSE)
@@ -782,8 +738,7 @@ async def set_current_school_period(
 ) -> PeriodCurrentOut:
     """Mark a period as the current one.
 
-    The previous current period is closed in the same transaction: a
-    school has one current period at a time.
+    The previous current period is closed in the same transaction.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.PERIODS_CLOSE)
@@ -813,9 +768,8 @@ async def update_school_identity(
 ) -> SchoolIdentityOut:
     """Change the name and the colour of the school.
 
-    The colour is validated in the backend: a colour below 4.5:1 of
-    contrast is refused, and the refusal carries the ratio so the
-    interface can say how far it is from the minimum.
+    A colour below 4.5:1 of contrast is refused, and the refusal carries
+    the ratio so the interface can say how far it is from the minimum.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.CUSTOMIZATION_WRITE)
@@ -842,10 +796,12 @@ async def upload_school_logo(
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.CUSTOMIZATION_WRITE)
 
-    content = await file.read()
+    content = await read_upload(
+        file,
+        max_bytes=storage.MAX_LOGO_BYTES,
+        detail="The image exceeds the 5 MB limit.",
+    )
     content_type = identity.validate_logo(content, file.content_type or "")
-
-    from app.core import storage
 
     logo_path = await storage.upload_school_logo(
         school_id=str(membership.school_id),
@@ -878,12 +834,8 @@ async def invite_school_admin(
 ) -> AdminInviteOut:
     """Invite an administrator to the team.
 
-    Only the principal does it: inviting a colleague is a decision of
-    the school, not of its helper.
-
-    The school has a single principal, so the invitation always
-    creates a secondary: the rank is handed over later, from the file
-    of the team.
+    Only the principal does it. The school has a single principal, so
+    the invitation creates a secondary: the rank is handed over later.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.ADMINS_MANAGE)
@@ -918,11 +870,9 @@ async def invite_school_admin(
             code="duplicate_email",
         ) from error
 
-    # The invitation chooses the rank: the school decides who runs it.
     admin_membership.admin_role = rank
 
-    # The activation link: there is no email provider yet, and the
-    # administrator passes it to the colleague.
+    # The activation link: there is no email provider yet, so the admin passes it on.
     activation_token, _expires_at = await issue_activation_token(session, user.id)
     await session.commit()
 
@@ -968,10 +918,8 @@ async def transfer_principal_role(
 ) -> AdminOut:
     """Hand the principal rank over to another administrator.
 
-    The school has a single principal: the rank moves from one person
-    to another in a single step, so the school is never left without
-    one. The administrator who gives it away stays in the team, as a
-    secondary.
+    It moves in a single step, so the school is never left without a
+    principal; the giver stays in the team as a secondary.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.ADMINS_MANAGE)
@@ -1010,8 +958,7 @@ async def list_school_simulators(
 ) -> IcfesSimulatorsOut:
     """The simulators the platform team enabled for the school.
 
-    The school sees only what it received: a simulator that is not
-    enabled for it does not exist here, not even as a draft.
+    One that is not enabled for it does not exist here, not even as a draft.
     """
     membership = _require_admin(context)
     data = await icfes.list_simulators(session, membership.school_id)
@@ -1027,9 +974,8 @@ async def activate_school_simulator(
 ) -> ActivationCreatedOut:
     """Activate a simulator in some courses of the school.
 
-    The school activates what the platform enabled: it cannot create,
-    edit or enable a simulator. The courses and the deadline are the
-    only things it decides.
+    The school cannot create, edit or enable a simulator: the courses
+    and the deadline are the only things it decides.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.ICFES_ACTIVATE)
@@ -1063,10 +1009,7 @@ async def list_school_support_cases(
     per_page: Annotated[int, Query(ge=1, le=50)] = 10,
     q: Annotated[str | None, Query(description="Título o código de la solicitud")] = None,
 ) -> SupportCasePage:
-    """The requests of the school to the support team.
-
-    The list is cut in the server, like the courses and the assignments.
-    """
+    """The requests of the school to the support team, cut in the server."""
     membership = _require_admin(context)
     page_data = await support.list_cases(
         session, membership.school_id, query=q, page=page, per_page=per_page
@@ -1081,8 +1024,8 @@ async def school_support_open_count(
 ) -> dict[str, int]:
     """How many requests of the school are still open.
 
-    The bell of the panel shows this number, and it counts every case of
-    the school: not only the ones of the first page.
+    The bell of the panel shows it: every case of the school, not only
+    the ones of the first page.
     """
     membership = _require_admin(context)
     count = await support.open_case_count(session, membership.school_id)
@@ -1097,8 +1040,7 @@ async def get_school_support_case(
 ) -> SupportCaseOut:
     """One request of the school, with its thread.
 
-    A case of another school answers 404: the endpoint must not confirm
-    that it exists.
+    A case of another school answers 404.
     """
     membership = _require_admin(context)
     case = await support.get_case(session, membership.school_id, case_id)
@@ -1113,8 +1055,7 @@ async def open_school_support_case(
 ) -> SupportCaseOut:
     """Open a request to the support team.
 
-    The thread starts with the message of the administrator. The school
-    does not resolve the case: that is the platform team's decision.
+    The school does not resolve the case: that is the platform team's.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.SUPPORT_WRITE)
@@ -1139,8 +1080,7 @@ async def add_school_support_message(
 ) -> SupportCaseOut:
     """Add information to the thread of a request.
 
-    The case has to belong to the school of the session: a school
-    never writes in the thread of another one.
+    A school never writes in the thread of another one.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.SUPPORT_WRITE)
@@ -1162,21 +1102,19 @@ async def upload_support_attachment(
 ) -> SupportAttachmentOut:
     """Upload a file to attach to a support request.
 
-    The file belongs to the school: it goes to the store under the id of
-    the school and only the members of the school read it. It is up to
-    10 MB.
+    It goes to the store under the id of the school, and only the
+    members of the school read it. Up to 10 MB.
     """
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.SUPPORT_WRITE)
 
-    content = await file.read()
-    if len(content) > storage.MAX_SUPPORT_ATTACHMENT_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="El archivo supera el límite de 10 MB.",
-        )
+    content = await read_upload(
+        file,
+        max_bytes=storage.MAX_SUPPORT_ATTACHMENT_BYTES,
+        detail="El archivo supera el límite de 10 MB.",
+    )
 
-    path = storage.upload_support_attachment(
+    path = await storage.upload_support_attachment(
         school_id=str(membership.school_id),
         filename=file.filename or "archivo",
         content=content,

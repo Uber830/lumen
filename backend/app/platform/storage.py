@@ -1,33 +1,22 @@
-"""Where the files of the catalog live.
-
-The platform team uploads the material to the storage of the platform
-and the catalog keeps the key of the object, never its public address:
-the file is served with a short-lived signed address, which is built
-when it is asked for.
-
-The adapter is behind a small interface, so the destination can change
-without touching the catalog. The implementation that ships today
-writes to the disk of the server: the files go to the folder named by
-`PLATFORM_STORAGE_DIR` (`backend/var/materiales` by default), which is
-where they stay until the project gets a bucket to put them in. When
-that happens, another adapter of the same interface takes its place and
-the catalog does not change.
-
-The original of every piece stays in the repository of the editorial
-house: what lives here is the copy the platform serves.
+"""Where the files of the catalog live: the catalog keeps the key of the object,
+never its address, and reads the file back through this adapter, which sits behind
+a small interface so the destination can change without touching the catalog.
+Today it is the folder named by `PLATFORM_STORAGE_DIR` (`backend/var/materiales` by
+default). What lives here is the copy the platform serves, not the original of the
+editorial house.
 """
 
 from __future__ import annotations
 
+import functools
 import uuid
 from pathlib import Path
 from typing import Protocol
 
+from anyio.to_thread import run_sync
+
 from app.config import Settings, get_settings
 from app.core.errors import ValidationError
-
-# How long the request to the storage may take.
-_TIMEOUT_SECONDS = 60.0
 
 
 class MaterialStorage(Protocol):
@@ -41,18 +30,16 @@ class MaterialStorage(Protocol):
 
     async def read(self, *, key: str) -> bytes:
         """Return the content of a file."""
+        ...
 
     async def move(self, *, key: str, new_key: str) -> None:
         """Move a file to another key."""
 
 
 def storage_root(settings: Settings | None = None) -> Path:
-    """The folder where the files of the catalog are written.
-
-    A relative path is resolved against the backend folder, so the
-    default (`var/materiales`) lands inside the project and not next
-    to wherever the process was started.
-    """
+    """The folder where the files of the catalog are written: a relative path is
+    resolved against the backend folder, so the default (`var/materiales`) lands
+    inside the project."""
     settings = settings or get_settings()
     configured = Path(settings.platform_storage_dir).expanduser()
     if configured.is_absolute():
@@ -62,12 +49,9 @@ def storage_root(settings: Settings | None = None) -> Path:
 
 
 def safe_key(key: str) -> str:
-    """The key of a file, checked before it touches the disk.
-
-    The key comes from the catalog, but it is still an input: a key
-    with `..` would let a file be written outside of the folder, or one
-    of the files of the server be read.
-    """
+    """The key of a file, checked before it touches the disk: the key comes from the
+    catalog, but it is still an input, and a `..` would let a file be written
+    outside of the folder or one of the files of the server be read."""
     cleaned = key.strip().replace("\\", "/")
     parts = [part for part in cleaned.split("/") if part not in ("", ".")]
     if not parts or any(part == ".." for part in parts):
@@ -82,9 +66,8 @@ def safe_key(key: str) -> str:
 class LocalMaterialStorage:
     """The files of the catalog, on the disk of the server.
 
-    The folder is created the first time a file is written. Every file
-    keeps the name it was uploaded with, inside a folder named after
-    the material it belongs to.
+    The folder is created on the first write; every file keeps the name it was
+    uploaded with, inside a folder named after its material.
     """
 
     def __init__(self, settings: Settings | None = None) -> None:
@@ -104,26 +87,25 @@ class LocalMaterialStorage:
             )
         return target
 
-    async def save(self, *, key: str, content: bytes, content_type: str) -> None:
-        """Write the file, creating the folders it needs."""
+    # The disk work runs in a worker thread: a catalog file can weigh hundreds of
+    # megabytes, and reading it inside the event loop would stall every other request
+    # of the process, the event stream included.
+
+    def _save(self, key: str, content: bytes) -> None:
         target = self._path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
 
-    async def delete(self, *, key: str) -> None:
-        """Remove the file. A file that is already gone is not an error."""
-        target = self._path(key)
-        target.unlink(missing_ok=True)
+    def _delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
 
-    async def read(self, *, key: str) -> bytes:
-        """Return the content of the file."""
+    def _read(self, key: str) -> bytes:
         target = self._path(key)
         if not target.is_file():
             raise FileNotFoundError(key)
         return target.read_bytes()
 
-    async def move(self, *, key: str, new_key: str) -> None:
-        """Move the file to the folder of its material."""
+    def _move(self, key: str, new_key: str) -> None:
         source = self._path(key)
         target = self._path(new_key)
         if not source.is_file():
@@ -138,6 +120,22 @@ class LocalMaterialStorage:
             if not folder.is_dir() or any(folder.iterdir()):
                 break
             folder.rmdir()
+
+    async def save(self, *, key: str, content: bytes, content_type: str) -> None:
+        """Write the file, creating the folders it needs."""
+        await run_sync(functools.partial(self._save, key, content))
+
+    async def delete(self, *, key: str) -> None:
+        """Remove the file. A file that is already gone is not an error."""
+        await run_sync(functools.partial(self._delete, key))
+
+    async def read(self, *, key: str) -> bytes:
+        """Return the content of the file."""
+        return await run_sync(functools.partial(self._read, key))
+
+    async def move(self, *, key: str, new_key: str) -> None:
+        """Move the file to the folder of its material."""
+        await run_sync(functools.partial(self._move, key, new_key))
 
 
 def build_storage_key(*, file_name: str, material_code: str | None = None) -> str:

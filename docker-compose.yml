@@ -25,7 +25,11 @@ services:
     ports:
       # Host port 55440 keeps Lumen clear of the EduSuite container,
       # which owns 55432. Both stacks can run at the same time.
-      - "55440:5432"
+      #
+      # The port is bound to the loopback interface: published on
+      # 0.0.0.0 the database would answer anyone on the same network,
+      # and its credentials are the well-known `postgres/postgres`.
+      - "127.0.0.1:55440:5432"
     volumes:
       - lumen-pgdata:/var/lib/postgresql/data
     healthcheck:

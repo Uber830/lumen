@@ -1,17 +1,11 @@
-"""Grade operations.
+"""Grade operations: a student's score for a course subject in a period.
 
-A grade is a student's score for a course subject in an academic
-period, on the 0-to-5 Colombian scale.
-
-The rules come from the RLS policies the migrations declared:
-
-- **reads**: a school admin, the teacher assigned to the course
-  subject, or the student the grade belongs to;
+- **reads**: a school admin, the assigned teacher, or the student the
+  grade belongs to;
 - **writes**: the assigned teacher.
 
-One grade per (student, course subject, period): the database has a
-unique constraint for it, and the write is an upsert so that recording
-a grade twice updates it.
+One grade per (student, course subject, period): the database enforces
+it with a unique constraint and the write is an upsert.
 """
 
 from __future__ import annotations
@@ -26,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import can_read_course_subject
 from app.core.context import RequestContext
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.db.enums import SchoolRole
 from app.db.models import (
     AcademicPeriod,
     Course,
@@ -56,21 +51,25 @@ async def list_grades(
     result = await session.execute(statement.order_by(Grade.recorded_at.desc()))
     rows = list(result.scalars().all())
 
+    if course_subject_id is not None and not await can_read_course_subject(
+        session,
+        context=context,
+        school_id=school_id,
+        course_subject_id=course_subject_id,
+    ):
+        raise ForbiddenError(
+            "You do not have access to this course subject.",
+            code="course_subject_forbidden",
+        )
+
+    # `can_read_course_subject` is true for every classmate: it must
+    # not open the grades of the others.
+    if context.role_in(school_id) == SchoolRole.STUDENT:
+        return [grade for grade in rows if grade.student_id == context.user_id]
+
     if course_subject_id is not None:
-        if not await can_read_course_subject(
-            session,
-            context=context,
-            school_id=school_id,
-            course_subject_id=course_subject_id,
-        ):
-            raise ForbiddenError(
-                "You do not have access to this course subject.",
-                code="course_subject_forbidden",
-            )
         return rows
 
-    # A student only ever sees their own grades. A teacher sees the
-    # ones of the course subjects they teach.
     visible: list[Grade] = []
     for grade in rows:
         if grade.student_id == context.user_id:
@@ -113,11 +112,7 @@ async def record_grade(
     score: Decimal,
     notes: str | None,
 ) -> Grade:
-    """Record a grade, replacing the previous one for the same key.
-
-    There is one grade per (student, course subject, period). Writing
-    the same one twice updates it instead of failing.
-    """
+    """Record a grade, replacing the previous one for the same key."""
     await _require_course_subject(session, school_id, course_subject_id)
     await _require_period(session, school_id, academic_period_id)
 
@@ -190,12 +185,7 @@ async def student_grade_sheet(
     school_id: uuid.UUID,
     student_id: uuid.UUID,
 ) -> dict[str, object]:
-    """Build the grade sheet of a student.
-
-    The frontend used to assemble this in the browser from two
-    PostgREST queries and a join. It is one server-side query now,
-    grouped by course subject.
-    """
+    """Build the grade sheet of a student, grouped by course subject."""
     # The periods, oldest first: they are the columns of the sheet.
     periods_result = await session.execute(
         select(AcademicPeriod)
@@ -205,7 +195,6 @@ async def student_grade_sheet(
     periods = list(periods_result.scalars().all())
     period_names = {period.id: period.name for period in periods}
 
-    # The grades, joined with the subject name.
     grades_result = await session.execute(
         select(Grade, CourseSubject, Course)
         .join(CourseSubject, CourseSubject.id == Grade.course_subject_id)

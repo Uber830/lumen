@@ -1,17 +1,9 @@
 """Application configuration loaded from environment variables.
 
-The Settings class is a single source of truth for everything the
-backend needs at runtime. It is created once via get_settings() and
-cached with functools.lru_cache so the FastAPI dependency injector
-returns the same instance across the lifetime of the process.
-
-Every secret is a SecretStr. The Settings class does no validation of
-the values themselves; pydantic-settings handles type coercion and
-trimming. Higher-level helpers (db/session.py, core/tokens.py) check
-that the values are usable for their specific purpose.
-
-The backend talks to Postgres directly (asyncpg) and keeps the files
-on its own disk: there is no third-party service in the middle.
+`Settings` is the single source of truth for what the backend needs at runtime: it
+is created once by `get_settings()` and cached with `functools.lru_cache`. Every
+secret is a `SecretStr`; the class does not validate the values, the helpers that
+use them (db/session.py, core/tokens.py) check that they are usable.
 """
 
 from __future__ import annotations
@@ -23,20 +15,13 @@ from typing import Annotated, Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-# The `.env` of the project lives next to the package, so it is found
-# wherever the process was started from: `uv run lumen-api` from the root
-# of the repository used to leave the settings empty, and the API answered
-# that the database was not configured.
-#
-# The second file is the one of the working directory. When it exists it
-# wins, so a developer can override a value without touching the file of
-# the project.
+# The `.env` of the project lives next to the package, so it is found wherever the
+# process was started from; the one of the working directory wins when it exists, so
+# a developer can override a value without touching the file of the project.
 ENV_FILE = (Path(__file__).resolve().parents[1] / ".env", ".env")
 
-# The backend has nowhere to store anything without a database. The
-# message is user-facing (a developer reading the 503), so it says
-# what to set. The error type lives in `app.core.errors`, which
-# imports this module, so the import is local to avoid a cycle.
+# A user-facing message (a developer reading the 503), so it says what to set.
+# `app.core.errors` imports this module, so the error type is imported locally.
 DATABASE_NOT_CONFIGURED_DETAIL = (
     "El servicio no está disponible: falta configurar la base de datos. "
     "Definí DATABASE_URL en backend/.env con la cadena de conexión de "
@@ -47,9 +32,8 @@ DATABASE_NOT_CONFIGURED_DETAIL = (
 class Settings(BaseSettings):
     """Runtime configuration for the Lumen backend.
 
-    Values are read from environment variables (or a .env file when
-    running locally). The variable names mirror the keys declared in
-    .env.example at the repository root.
+    Values come from the environment (or a .env file locally); the variable names
+    mirror the keys declared in `backend/.env.example`.
     """
 
     model_config = SettingsConfigDict(
@@ -68,14 +52,10 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------------
     # CORS
     # -----------------------------------------------------------------------
-    # Comma-separated list of allowed origins.
-    #
-    # 5174 is the port of the Lumen dev server (see frontend/vite.config.ts);
-    # 5175 is what Vite takes when 5174 is busy. 8080 and 5173 are kept for
-    # the tools that default to them.
-    #
-    # `NoDecode` stops pydantic-settings from trying to JSON-parse the
-    # environment variable; the validator below splits the raw string.
+    # Comma-separated list of allowed origins. 5174 is the port of the Lumen dev
+    # server (see frontend/vite.config.ts), 5175 what Vite takes when 5174 is busy;
+    # 8080 and 5173 are kept for the tools that default to them. `NoDecode` stops
+    # pydantic-settings from JSON-parsing the variable: the validator splits it.
     cors_allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:5174",
@@ -88,14 +68,12 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------------
     # Database (Postgres)
     # -----------------------------------------------------------------------
-    # Direct connection string. In production use a pooler (the one of
-    # the provider, or PgBouncer) because a direct host usually accepts
-    # a limited number of concurrent connections. The pooler is
-    # transaction-mode, which is what an async request/response backend
-    # wants.
+    # Direct connection string. In production use a transaction-mode pooler (the one
+    # of the provider, or PgBouncer): a direct host usually accepts a limited number
+    # of concurrent connections.
     database_url: str = ""
-    # Optional override; when set it wins over database_url. Useful for
-    # pointing tests at a throwaway database without rewriting the URL.
+    # Optional override; when set it wins over database_url (tests use it to point
+    # at a throwaway database).
     database_url_override: str | None = None
     database_pool_size: int = Field(default=10, ge=1, le=100)
     database_max_overflow: int = Field(default=10, ge=0, le=100)
@@ -105,52 +83,35 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------------
     # The files of the catalog
     # -----------------------------------------------------------------------
-    # Where the material lives while the platform has no object storage.
-    # The path is relative to the backend folder when it is not
-    # absolute: `var/materiales` keeps the files inside the project,
-    # out of the way of the code.
-    #
-    # The catalog only stores the key of a file, never its address, so
-    # moving the files to a bucket later is a matter of changing the
-    # adapter in `app/platform/storage.py` and pointing this setting at
-    # the new destination.
+    # Where the material lives while the platform has no object storage; a relative
+    # path is resolved against the backend folder. The catalog stores only the key of
+    # a file, so moving to a bucket later means changing the adapter in
+    # `app/platform/storage.py` and pointing this setting at the new destination.
     platform_storage_dir: str = "var/materiales"
 
     # -----------------------------------------------------------------------
     # The files of the app
     # -----------------------------------------------------------------------
-    # Where the files live: the disk of the server. A relative path is
-    # resolved against the backend folder, so the default keeps the
-    # files inside the project and out of the way of the code.
+    # Where the files live: the disk of the server. A relative path is resolved
+    # against the backend folder.
     uploads_dir: str = "var/archivos"
-    # The public address of the API. It is used to build the URL of the
-    # files the browser has to reach. Leave it empty when the API and
-    # the browser talk to the same host: the paths are relative then.
-    public_base_url: str = ""
 
     # -----------------------------------------------------------------------
     # Auth (Phase 1)
     # -----------------------------------------------------------------------
-    # Secret used to sign the JWTs issued by this backend. MUST be
-    # replaced in production; the default is only for local development.
-    # The secret that signs the access tokens the backend issues. It
-    # has to be the same in every process that verifies them: the API
-    # and the frontend's server, when it reads the cookie.
-    #
-    # The default is for local development only. The startup refuses
-    # to run in production with it.
+    # Signs the access tokens this backend issues; it has to be the same in every
+    # process that verifies them (the API and the frontend's server, when it reads the
+    # cookie). The default is for local development: the startup refuses it elsewhere.
     jwt_secret: SecretStr = SecretStr("dev-only-insecure-jwt-secret-change-me")
     jwt_algorithm: str = "HS256"
     jwt_issuer: str = "lumen-api"
     jwt_audience: str = "lumen-frontend"
     access_token_ttl_seconds: int = Field(default=900, ge=60)  # 15 minutes
     refresh_token_ttl_seconds: int = Field(default=2_592_000, ge=300)  # 30 days
-    # The domain the session cookies are set on. Leave it empty for a
-    # host-only cookie, which is right when the API and the frontend
-    # share a host (and in development, where cookies ignore the port
-    # so `localhost` covers both). Set it to ".example.com" when the
-    # frontend and the API live on different subdomains, so the
-    # frontend's server can read the cookie during SSR.
+    # The domain the session cookies are set on. Empty means a host-only cookie,
+    # right when the API and the frontend share a host (and in development, where
+    # cookies ignore the port). Set it to ".example.com" for different subdomains, so
+    # the frontend's server can read the cookie during SSR.
     cookie_domain: str = ""
     # Password hashing. Argon2id parameters; the defaults are tuned for
     # an interactive login on modest hardware.
@@ -161,9 +122,9 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------------
     # Sign-in protection
     # -----------------------------------------------------------------------
-    # How many failed attempts are allowed in the rate limit window,
-    # per email and per address. The window and the threshold are
-    # separate so the limit can be tuned without a redeploy.
+    # Failed attempts allowed in the rate limit window, per email and per address.
+    # The window and the threshold are separate so the limit can be tuned without a
+    # redeploy.
     login_rate_limit_attempts: int = Field(default=5, ge=1, le=100)
     login_rate_limit_window_seconds: int = Field(default=60, ge=10, le=3600)
     # How many failed attempts lock the account, and for how long.
@@ -181,18 +142,26 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def _refuse_the_wildcard(cls, value: list[str]) -> list[str]:
+        """Refuse a wildcard origin: with credentials, Starlette reflects the wildcard
+        back to whoever asked, and any site could read the authenticated responses
+        of a signed-in user. Every origin has to be named."""
+        if "*" in value:
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS cannot contain a wildcard: the API sends "
+                "credentials, so each allowed origin has to be named explicitly."
+            )
+        return value
+
     @property
     def effective_database_url(self) -> str:
         """The Postgres URL the engine should use.
 
-        Raises a 503 instead of letting asyncpg fail later with an
-        opaque message when the URL is missing: a server without a
-        database is unavailable, not broken, and the message says what
-        to configure.
-
-        A bare `postgresql://` URL gets the async driver. SQLAlchemy
-        would default to psycopg2, which is not installed. The
-        application is async, so asyncpg is the right driver.
+        Raises a 503 when the URL is missing, instead of letting asyncpg fail later
+        with an opaque message. A bare `postgresql://` URL gets the async driver:
+        SQLAlchemy would default to psycopg2, which is not installed.
         """
         url = self.database_url_override or self.database_url
         if not url:
@@ -212,28 +181,27 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
     def assert_production_secrets(self) -> None:
-        """Fail fast if production is running with development defaults.
+        """Fail fast if a deployment is running with weak secrets.
 
-        Called from the application lifespan. It is a cheap guard that
-        catches the most common deployment mistake: shipping the
-        example env file.
+        Called from the application lifespan. It covers staging too: a staging
+        deployment holds real accounts, and a token forged with the shipped default
+        would be accepted there as well. The check is on the length, not only on the
+        default prefix: a short custom secret is just as forgeable as the example one.
         """
-        if not self.is_production:
+        if self.environment == "development":
             return
-        if self.jwt_secret.get_secret_value().startswith("dev-only-insecure"):
+        secret = self.jwt_secret.get_secret_value()
+        if secret.startswith("dev-only-insecure") or len(secret) < 32:
             raise RuntimeError(
-                "JWT_SECRET still holds the development default. Set a "
-                "strong random value before running in production."
+                "JWT_SECRET is missing, still holds the development default or is "
+                "shorter than 32 characters. Set a strong random value before "
+                f"running in {self.environment}."
             )
         if not self.database_url and not self.database_url_override:
-            raise RuntimeError("DATABASE_URL is required in production.")
+            raise RuntimeError(f"DATABASE_URL is required in {self.environment}.")
 
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Return the cached Settings instance.
-
-    lru_cache guarantees that the .env file is read only once per
-    process even when get_settings is called from many places.
-    """
+    """Return the cached Settings instance: the .env file is read once per process."""
     return Settings()

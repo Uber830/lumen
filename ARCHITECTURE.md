@@ -525,8 +525,6 @@ Variables privadas del backend:
   catálogo mientras vive en el disco; por defecto `backend/var/materiales`)
 - `UPLOADS_DIR` (la carpeta de los archivos de la aplicación; por defecto
   `backend/var/archivos`)
-- `PUBLIC_BASE_URL` (la dirección pública del API, para armar las URLs de los
-  archivos)
 - `COOKIE_DOMAIN` (opcional; hace falta si el frontend y la API viven
   en subdominios distintos, para que el servidor del frontend pueda
   leer la cookie durante el SSR)

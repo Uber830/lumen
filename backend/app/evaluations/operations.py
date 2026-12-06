@@ -1,23 +1,13 @@
-"""Evaluation operations.
+"""Evaluation operations: questions, answer keys and the attempts on them.
 
-An evaluation is an authored assessment attached to a course subject.
-It has questions, answer keys, and the attempts students make on it.
+The answer keys never leave the server for a student: that is why the
+attempt lifecycle lives in the backend and the scoring happens here.
 
-The answer keys never leave the server for a student. That is the
-whole reason the attempt lifecycle lives in the backend rather than in
-the browser: the scoring happens here, where the keys are.
-
-The rules come from the RLS policies the migrations declared:
-
-- **evaluations**: read by a school admin, the assigned teacher, or an
-  enrolled student when the evaluation is published; written by the
-  assigned teacher.
-- **questions**: the same, but a student only sees the questions of a
-  published evaluation.
-- **answer keys**: read and written by the assigned teacher and the
-  admins only.
-- **attempts**: read by the teacher, the admins and the student who
-  made it.
+- **evaluations** and **questions**: read by a school admin, the
+  assigned teacher, or an enrolled student when published; written by
+  the assigned teacher.
+- **answer keys**: the assigned teacher and the admins only.
+- **attempts**: the teacher, the admins and the student who made it.
 """
 
 from __future__ import annotations
@@ -61,10 +51,7 @@ async def list_evaluations(
     school_id: uuid.UUID,
     course_subject_id: uuid.UUID | None = None,
 ) -> list[Evaluation]:
-    """List the evaluations the caller may read.
-
-    A student only sees the published ones.
-    """
+    """List the evaluations the caller may read; a student only sees the published ones."""
     statement = select(Evaluation).where(Evaluation.school_id == school_id)
     if course_subject_id is not None:
         statement = statement.where(Evaluation.course_subject_id == course_subject_id)
@@ -81,7 +68,6 @@ async def list_evaluations(
             course_subject_id=evaluation.course_subject_id,
         ):
             if not evaluation.is_published and context.role_in(school_id) == "student":
-                # A student does not see a draft.
                 continue
             visible.append(evaluation)
     return visible
@@ -195,10 +181,7 @@ async def create_question(
     options: list[str] | None,
     points: Decimal,
 ) -> EvaluationQuestion:
-    """Add a question to an evaluation.
-
-    The position is the next free one, so the order is stable.
-    """
+    """Add a question to an evaluation, at the next free position."""
     next_position = await _next_position(session, evaluation_id=evaluation_id)
 
     question = EvaluationQuestion(
@@ -312,10 +295,7 @@ async def set_answer_key(
     closed_options: list[int] | None = None,
     explanation: str | None = None,
 ) -> EvaluationAnswerKey:
-    """Set the answer key of a question, replacing the previous one.
-
-    There is one key per question.
-    """
+    """Set the answer key of a question: there is one key per question."""
     existing = await session.execute(
         select(EvaluationAnswerKey).where(EvaluationAnswerKey.question_id == question_id)
     )
@@ -384,10 +364,7 @@ async def start_attempt(
     evaluation_id: uuid.UUID,
     student_id: uuid.UUID,
 ) -> EvaluationAttempt:
-    """Start an attempt, or return the existing one.
-
-    Idempotent: a student has at most one attempt per evaluation.
-    """
+    """Start an attempt, or return the existing one: one per student and evaluation."""
     existing = await session.execute(
         select(EvaluationAttempt).where(
             EvaluationAttempt.evaluation_id == evaluation_id,
@@ -409,10 +386,8 @@ async def start_attempt(
     try:
         await session.flush()
     except IntegrityError as exc:
-        # Two requests at the same time (the student opened the
-        # evaluation twice) reach the insert and only one of them
-        # wins. The other one is not a refusal: it is the same
-        # attempt, and the student keeps it.
+        # Two requests race on the insert: the loser is not a refusal,
+        # it is the same attempt and the student keeps it.
         await session.rollback()
         existing = await session.execute(
             select(EvaluationAttempt).where(
@@ -471,12 +446,7 @@ async def delete_answer(
     attempt_id: uuid.UUID,
     question_id: uuid.UUID,
 ) -> bool:
-    """Clear one answer of an attempt.
-
-    The student may change their mind about a question, so the answer
-    has to be removable and not only replaceable. Returns True when a
-    row was removed.
-    """
+    """Clear one answer of an attempt. Returns True when a row was removed."""
     result = await session.execute(
         delete(EvaluationAnswer).where(
             EvaluationAnswer.school_id == school_id,
@@ -557,9 +527,8 @@ async def attempt_review(
 ) -> list[tuple[EvaluationQuestion, EvaluationAnswer | None, EvaluationAnswerKey | None]]:
     """The sheet of an attempt as the student answered it.
 
-    Every question of the evaluation comes with the answer of the
-    student (when there is one) and, when the truth may be shown, with
-    the key of the evaluation.
+    Every question comes with the answer of the student, and with the
+    key when it may be shown.
     """
     questions = await list_questions(session, evaluation_id=attempt.evaluation_id)
     answers = await list_answers(session, attempt_id=attempt.id)
@@ -600,6 +569,17 @@ async def grade_answer(
     if row is None:
         raise NotFoundError("Answer not found.")
 
+    # An answer cannot be worth more than its question, or the score of
+    # the attempt ends up above its own maximum.
+    question_result = await session.execute(
+        select(EvaluationQuestion).where(EvaluationQuestion.id == row.question_id)
+    )
+    question = question_result.scalar_one_or_none()
+    if question is not None and points_awarded > question.points:
+        raise ValidationError(
+            "The points of an answer cannot be more than the points of its question."
+        )
+
     row.points_awarded = points_awarded
     row.feedback = feedback
     row.graded_by = graded_by
@@ -618,12 +598,9 @@ async def grade_attempt(
 ) -> EvaluationAttempt:
     """Grade the open answers of an attempt and close it.
 
-    The closed questions are scored by the server against the answer
-    keys. The open ones are the teacher's: this sets the points of each
-    of them, recomputes the score of the attempt with everything (the
-    closed ones and the open ones) and moves the attempt to `graded`,
-    so the student sees the note and the activity stops waiting for the
-    teacher.
+    The closed questions are scored by the server against the keys; the
+    open ones are the teacher's. The score is recomputed with both and
+    the attempt moves to `graded`.
     """
     attempt = await get_attempt(session, attempt_id=attempt_id, school_id=school_id)
 
@@ -664,6 +641,26 @@ async def grade_attempt(
 
     await session.flush()
 
+    # An open answer left ungraded would count as zero, and the student
+    # would see a final score the teacher never awarded.
+    keys_result = await session.execute(
+        select(EvaluationAnswerKey).where(
+            EvaluationAnswerKey.question_id.in_([q.id for q in questions.values()])
+        )
+    )
+    open_question_ids = {
+        key.question_id for key in keys_result.scalars().all() if key.model_answer is not None
+    }
+    ungraded = [
+        row
+        for row in rows.values()
+        if row.question_id in open_question_ids and row.points_awarded is None
+    ]
+    if ungraded:
+        raise ValidationError(
+            "Faltan respuestas abiertas por calificar: el intento no se puede cerrar."
+        )
+
     score, max_score = await score_attempt(session, attempt_id=attempt_id, school_id=school_id)
     attempt.status = EvaluationAttemptStatus.GRADED
     attempt.graded_at = datetime.now(UTC)
@@ -681,8 +678,8 @@ async def score_attempt(
 ) -> tuple[Decimal, Decimal]:
     """The score of an attempt, with the open answers included.
 
-    The closed questions are worth their points when the answer agrees
-    with the key; the open ones are worth the points the teacher gave.
+    A closed question is worth its points when the answer agrees with
+    the key; an open one is worth what the teacher gave.
     """
     attempt = await get_attempt(session, attempt_id=attempt_id, school_id=school_id)
 
@@ -711,13 +708,11 @@ async def score_attempt(
             continue
 
         if key.model_answer is not None:
-            # An open question: the points are the ones the teacher gave.
             score += answer.points_awarded or Decimal("0")
             continue
 
         if key.closed_options is not None:
-            # A question with several correct answers: the answer is
-            # right when the student marked exactly the same options.
+            # Right when the student marked exactly the same options.
             marked = set(answer.closed_options or [])
             right = set(key.closed_options)
             if marked == right:
@@ -738,13 +733,10 @@ async def score_closed_attempt(
     attempt_id: uuid.UUID,
     school_id: uuid.UUID,
 ) -> tuple[Decimal, Decimal]:
-    """Score an attempt against the answer keys.
+    """Score an attempt against the answer keys: returns `(score, max_score)`.
 
-    Only the closed questions (multiple choice and true/false) can be
-    scored automatically. An open question needs a teacher, so it
-    counts as zero until it is graded.
-
-    Returns `(score, max_score)`.
+    Only the closed questions are scored automatically; an open one
+    needs a teacher, so it counts as zero until it is graded.
     """
     attempt = await get_attempt(session, attempt_id=attempt_id, school_id=school_id)
 
@@ -768,7 +760,6 @@ async def score_closed_attempt(
 
     for question_id, key in keys.items():
         if key.model_answer is not None:
-            # An open question: the teacher grades it.
             max_score += key.points
             continue
 
@@ -778,8 +769,7 @@ async def score_closed_attempt(
             continue
 
         if key.closed_options is not None:
-            # A question with several correct answers: the answer is
-            # right when the student marked exactly the same options.
+            # Right when the student marked exactly the same options.
             marked = set(answer.closed_options or [])
             right = set(key.closed_options)
             if marked == right:

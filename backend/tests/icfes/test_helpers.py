@@ -1,8 +1,7 @@
 """Tests for the ICFES entitlement check and the school resolution.
 
-Phase 2 moved both of them onto the request context: the school comes
-from the caller's own membership, and the entitlement is read through
-the permission layer.
+The school comes from the caller's own membership, and the entitlement
+is read through the permission layer.
 """
 
 from __future__ import annotations
@@ -21,6 +20,9 @@ from app.core.permissions import school_has_icfes
 from app.db.enums import SchoolRole
 from app.db.models import Entitlement, School, SchoolMembership, User
 from app.icfes.router import _require_icfes_entitlement
+
+# The rows these tests commit are removed by the shared fixture between runs.
+pytestmark = pytest.mark.usefixtures("cleanup_users")
 
 
 async def _seed_school(engine, user_id: uuid.UUID) -> uuid.UUID:
@@ -111,8 +113,7 @@ async def test_require_icfes_entitlement_passes_when_active(engine):
 async def test_school_has_icfes_ignores_a_cancelled_subscription(engine):
     """A cancelled subscription does not entitle the school to ICFES.
 
-    This is the subtle part of the SQL helper: the entitlement counts
-    only when the status is active or trial.
+    The entitlement counts only when the status is active or trial.
     """
     user_id = uuid.uuid4()
     school_id = await _seed_school(engine, user_id)
@@ -210,9 +211,8 @@ async def test_load_context_reads_the_platform_role(engine):
 def test_require_membership_refuses_a_school_the_caller_does_not_belong_to():
     """A caller cannot reach a school they are not a member of.
 
-    The error is a 404, not a 403: a 403 would confirm that the
-    school exists, so the endpoint could be used to probe for other
-    tenants' ids.
+    The error is a 404, not a 403: a 403 would confirm the school
+    exists, so the endpoint could probe for other tenants' ids.
     """
     context = RequestContext(user_id=uuid.uuid4(), email="a@example.com")
 
@@ -223,8 +223,8 @@ def test_require_membership_refuses_a_school_the_caller_does_not_belong_to():
 def test_require_role_refuses_the_wrong_role():
     """A member of the school without the right role gets a 403.
 
-    Unlike the "not a member" case, the caller knows the school
-    exists, so there is nothing to hide.
+    Unlike the "not a member" case, the caller already knows the
+    school exists.
     """
     school_id = uuid.uuid4()
     membership = Membership(
@@ -243,6 +243,4 @@ def test_require_role_refuses_the_wrong_role():
 
     with pytest.raises(ForbiddenError):
         context.require_role(school_id, SchoolRole.SCHOOL_ADMIN)
-
-    # The right role passes.
     assert context.require_role(school_id, SchoolRole.STUDENT) is membership

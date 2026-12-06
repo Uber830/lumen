@@ -1,18 +1,15 @@
 """Tasks router: the assignments and their submissions.
 
-The authorization is per course subject, and the submissions have
-their own rules on top:
-
-- **tasks**: read by a school admin, the assigned teacher or an
-  enrolled student; written by the assigned teacher.
-- **submissions**: read by a school admin, the assigned teacher or the
-  student who made it. A student writes their own; a teacher grades
-  them.
+Tasks are read by a school admin, the assigned teacher or an enrolled
+student, and written by the assigned teacher. Submissions are read by
+the admin, that teacher or their author; a student writes their own and
+the teacher grades them.
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response, status
@@ -25,8 +22,8 @@ from app.core.access import (
     can_write_course_subject,
 )
 from app.core.context import RequestContext
-from app.core.errors import ForbiddenError
-from app.db.enums import SchoolRole
+from app.core.errors import ForbiddenError, ValidationError
+from app.db.enums import SchoolRole, TaskSubmissionStatus
 from app.db.models import Task
 from app.db.session import get_db
 from app.deps import get_context
@@ -160,9 +157,8 @@ def _check_attachment(
 ) -> str | None:
     """The file of a task has to be a file of that course subject.
 
-    The path of a file says who owns it: the material of a class lives
-    under its school and its course subject. A task may only carry a
-    file of the matter it belongs to.
+    The path of a file says who owns it: a task may only carry a file
+    of the matter it belongs to.
     """
     if path is None:
         return None
@@ -174,6 +170,43 @@ def _check_attachment(
             code="attachment_forbidden",
         )
     return path
+
+
+def _check_submission_file(
+    school_id: uuid.UUID,
+    task_id: uuid.UUID,
+    student_id: uuid.UUID,
+    path: str | None,
+) -> str | None:
+    """The file of a delivery has to be the file that was uploaded for it.
+
+    Without the check a student could point a delivery at the file of a
+    classmate.
+    """
+    if path is None:
+        return None
+
+    prefix = f"task-submissions/{school_id}/{task_id}/{student_id}/"
+    if not path.startswith(prefix):
+        raise ForbiddenError(
+            "El archivo de la entrega no es tuyo.",
+            code="submission_file_forbidden",
+        )
+    return path
+
+
+def _assert_open(task: Task) -> None:
+    """A task whose deadline has passed no longer takes deliveries."""
+    due = task.due_at
+    if due is None:
+        return
+    if due.tzinfo is None:
+        due = due.replace(tzinfo=UTC)
+    if due < datetime.now(UTC):
+        raise ValidationError(
+            "La fecha límite de la tarea ya pasó.",
+            code="task_closed",
+        )
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
@@ -201,9 +234,8 @@ async def update_task(
 
     changes = _changes(body)
 
-    # A task may move to another course subject, but the teacher has to
-    # be able to write in the destination too: otherwise a task of one
-    # class would end up in another one without permission.
+    # Moving a task needs write access to the destination too: otherwise
+    # a task of one class ends up in another one without permission.
     destination = task.course_subject_id
     requested = changes.get("course_subject_id")
     if requested is not None and requested != task.course_subject_id:
@@ -219,8 +251,7 @@ async def update_task(
                 code="course_subject_forbidden",
             )
 
-    # The file of the task has to be a file of the course subject the
-    # task ends up in, not of the one it came from.
+    # The file has to belong to the destination course subject, not the origin.
     if changes.get("attachment_path") is not None:
         changes["attachment_path"] = _check_attachment(
             school_id, destination, str(changes["attachment_path"])
@@ -274,16 +305,11 @@ async def list_submissions(
     session: Annotated[AsyncSession, Depends(get_db)],
     task_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> list[SubmissionOut]:
-    """List the submissions the caller may read.
-
-    A teacher sees the submissions of their course subjects; a school
-    admin sees all of them; a student sees only their own.
-    """
+    """List the submissions the caller may read."""
     school_id = context.require_any_membership().school_id
     role = context.role_in(school_id)
 
     if role == SchoolRole.STUDENT:
-        # A student only ever sees their own submissions.
         rows = await operations.list_submissions(
             session,
             school_id=school_id,
@@ -296,7 +322,6 @@ async def list_submissions(
         rows = await operations.list_submissions(session, school_id=school_id, task_id=task_id)
         return [SubmissionOut.model_validate(r, from_attributes=True) for r in rows]
 
-    # A teacher: the submissions of the course subjects they teach.
     candidate = await operations.list_submissions(session, school_id=school_id, task_id=task_id)
     visible: list[SubmissionOut] = []
     for submission in candidate:
@@ -322,7 +347,11 @@ async def create_submission(
     session: Annotated[AsyncSession, Depends(get_db)],
     task_id: Annotated[uuid.UUID, Query()],
 ) -> SubmissionOut:
-    """Submit an answer for a task."""
+    """Submit an answer for a task.
+
+    Only draft or submitted can be set here, and a task whose deadline
+    has passed takes nothing.
+    """
     school_id = context.require_any_membership().school_id
 
     task = await operations.get_task(session, task_id=task_id, school_id=school_id)
@@ -338,13 +367,20 @@ async def create_submission(
             code="course_subject_forbidden",
         )
 
+    if body.status not in (TaskSubmissionStatus.DRAFT, TaskSubmissionStatus.SUBMITTED):
+        raise ForbiddenError(
+            "Una entrega solo puede crearse como borrador o enviada.",
+            code="submission_status_forbidden",
+        )
+    _assert_open(task)
+
     submission = await operations.create_submission(
         session,
         school_id=school_id,
         task_id=task_id,
         student_id=context.user_id,
         body=body.body,
-        file_path=body.file_path,
+        file_path=_check_submission_file(school_id, task_id, context.user_id, body.file_path),
         status=body.status,
     )
     await session.commit()
@@ -360,9 +396,9 @@ async def update_submission(
 ) -> SubmissionOut:
     """Edit a submission, or grade it.
 
-    A student edits their own. A teacher of the course subject grades
-    it. The two actions touch different fields, and the route keeps
-    them apart: a student cannot set their own grade.
+    A student edits their own and a teacher of the course subject
+    grades it: the route keeps the two apart, so a student cannot set
+    their own grade.
     """
     school_id = context.require_any_membership().school_id
 
@@ -387,13 +423,30 @@ async def update_submission(
 
     changes = _changes(body)
     if not is_teacher:
-        # A student cannot grade their own work.
+        # Setting it back to `draft` would wipe the grade the teacher gave.
         forbidden = {"grade", "feedback", "graded_by", "graded_at"}
         if forbidden & set(changes):
             raise ForbiddenError(
                 "Only the teacher can grade a submission.",
                 code="grading_forbidden",
             )
+        new_status = changes.get("status")
+        if new_status is not None and new_status not in (
+            TaskSubmissionStatus.DRAFT,
+            TaskSubmissionStatus.SUBMITTED,
+        ):
+            raise ForbiddenError(
+                "Only the teacher can grade or return a submission.",
+                code="grading_forbidden",
+            )
+        if submission.status == TaskSubmissionStatus.GRADED:
+            raise ForbiddenError(
+                "Una entrega calificada ya no se puede editar.",
+                code="submission_locked",
+            )
+        _assert_open(task)
+        if "file_path" in changes:
+            _check_submission_file(school_id, submission.task_id, context.user_id, body.file_path)
 
     updated = await operations.update_submission(
         session,

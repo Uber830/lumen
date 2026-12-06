@@ -1,19 +1,10 @@
 """The event hub: what the browser is told without asking.
 
-One connection per browser tab carries the events of the user: a new
-notification, a new chat message. The client reacts by asking the API
-for what changed, so the payload of an event is small: it says **what
-happened**, not what it is. The data always comes from the API, which
-means a lost event costs a refetch and never an inconsistency.
-
-The hub lives in the process. With more than one worker the events have
-to travel between them: Postgres ``LISTEN/NOTIFY`` is the next step, and
-the interface of the hub does not change when it arrives.
-
-**The events leave after the commit.** A transaction that rolls back
-does not leave a notification behind, so it must not leave an event
-behind either. The events are queued in the session and published by
-the listener of ``after_commit`` (see ``app/db/session.py``).
+The events leave after the commit: they are queued in the session and published
+by the ``after_commit`` listener (``app/db/session.py``), because a transaction
+that rolls back must not leave an event behind. The hub lives in the process;
+with more than one worker the events need Postgres ``LISTEN/NOTIFY``, and the
+interface of the hub does not change when it arrives.
 """
 
 from __future__ import annotations
@@ -32,6 +23,10 @@ MAX_QUEUE_SIZE = 64
 
 # The key the pending events are kept under in the session.
 PENDING_EVENTS_KEY = "pending_events"
+
+# How many streams one user may keep open: a browser opens one per tab, and
+# every open stream is a queue the process has to keep.
+MAX_STREAMS_PER_USER = 6
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,9 +61,8 @@ class Hub:
     def publish(self, user_ids: list[uuid.UUID], event: Event) -> int:
         """Tell an event to the subscribers of these users.
 
-        Returns how many subscribers received it. A subscriber whose
-        queue is full does not receive it: it is behind, and it will
-        resync when it reconnects.
+        Returns how many received it; a subscriber whose queue is full is behind
+        and resyncs when it reconnects.
         """
         delivered = 0
         for user_id in user_ids:
@@ -95,12 +89,7 @@ def queue_events(
     event: Event,
     user_ids: list[uuid.UUID],
 ) -> None:
-    """Hold an event until the transaction of the session commits.
-
-    The event is published by the listener of ``after_commit``: a
-    transaction that rolls back leaves no notification behind, so it must
-    not leave an event behind either.
-    """
+    """Hold an event until the transaction of the session commits."""
     pending: list[tuple[list[uuid.UUID], Event]] = session.info.setdefault(PENDING_EVENTS_KEY, [])
     pending.append((list(user_ids), event))
 
@@ -113,6 +102,8 @@ def publish_pending(session: Session) -> None:
 
 
 __all__ = [
+    "MAX_QUEUE_SIZE",
+    "MAX_STREAMS_PER_USER",
     "Event",
     "Hub",
     "hub",

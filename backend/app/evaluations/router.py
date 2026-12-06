@@ -1,12 +1,9 @@
 """Evaluations router: the authored assessments and their attempts.
 
 The answer keys are the sensitive part: only the teacher of the course
-subject and the school admins can read them. A student receives the
-questions and their own answers, and the keys only in the review of an
-attempt that is already graded.
-
-The attempt lifecycle is here rather than in the browser because the
-scoring needs the keys.
+subject and the school admins read them. A student gets the questions
+and their own answers, and the keys only in the review of an attempt
+that is already graded.
 """
 
 from __future__ import annotations
@@ -86,9 +83,8 @@ async def _is_staff(
 ) -> bool:
     """True when the caller reads the evaluation as the school does.
 
-    The teacher of the course subject and the admins of the school. A
-    student never is, even when they take the subject: the truth of an
-    evaluation belongs to the school, not to the student.
+    The teacher of the course subject and the admins. A student never
+    is, even when they take the subject.
     """
     if context.role_in(school_id) == SchoolRole.SCHOOL_ADMIN:
         return True
@@ -107,10 +103,7 @@ async def _require_admin_access(
     school_id: uuid.UUID,
     course_subject_id: uuid.UUID,
 ) -> None:
-    """Require the caller to be a teacher of it or a school admin.
-
-    The answer keys are readable by the teacher and the admins.
-    """
+    """Require the caller to be a teacher of the course subject or a school admin."""
     if await _is_staff(
         session,
         context=context,
@@ -135,10 +128,7 @@ async def list_evaluations(
     session: Annotated[AsyncSession, Depends(get_db)],
     course_subject_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> list[EvaluationOut]:
-    """List the evaluations the caller may read.
-
-    A student only sees the published ones.
-    """
+    """List the evaluations the caller may read; a student only sees the published ones."""
     school_id = context.require_any_membership().school_id
     evaluations = await operations.list_evaluations(
         session,
@@ -242,10 +232,7 @@ async def list_questions(
     session: Annotated[AsyncSession, Depends(get_db)],
     evaluation_id: Annotated[uuid.UUID, Path()],
 ) -> list[QuestionOut]:
-    """List the questions of an evaluation.
-
-    A student only sees the questions of a published evaluation.
-    """
+    """List the questions of an evaluation; a student only sees those of a published one."""
     school_id = context.require_any_membership().school_id
     evaluation = await operations.get_evaluation(
         session, evaluation_id=evaluation_id, school_id=school_id
@@ -379,11 +366,7 @@ async def list_answer_keys(
     session: Annotated[AsyncSession, Depends(get_db)],
     evaluation_id: Annotated[uuid.UUID, Path()],
 ) -> list[AnswerKeyOut]:
-    """List the answer keys of an evaluation.
-
-    Only the teacher of the course subject and the school admins can
-    read them. A student gets a 403.
-    """
+    """List the answer keys of an evaluation; a student gets a 403."""
     school_id = context.require_any_membership().school_id
     evaluation = await operations.get_evaluation(
         session, evaluation_id=evaluation_id, school_id=school_id
@@ -495,10 +478,7 @@ async def start_attempt(
     session: Annotated[AsyncSession, Depends(get_db)],
     evaluation_id: Annotated[uuid.UUID, Path()],
 ) -> AttemptOut:
-    """Start an attempt at an evaluation.
-
-    Idempotent: calling it twice returns the same attempt.
-    """
+    """Start an attempt at an evaluation; calling it twice returns the same attempt."""
     school_id = context.require_any_membership().school_id
     evaluation = await operations.get_evaluation(
         session, evaluation_id=evaluation_id, school_id=school_id
@@ -565,10 +545,7 @@ async def save_answer(
     session: Annotated[AsyncSession, Depends(get_db)],
     attempt_id: Annotated[uuid.UUID, Path()],
 ) -> AnswerOut:
-    """Record an answer of the caller.
-
-    Only the student who owns the attempt can answer it.
-    """
+    """Record an answer of the caller: only the owner of the attempt can answer it."""
     school_id = context.require_any_membership().school_id
     attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
 
@@ -583,6 +560,18 @@ async def save_answer(
             "This attempt is no longer open.",
             code="attempt_closed",
         )
+
+    # Without the check an answer could be recorded against a question of
+    # another exam: the review would show it and the score would ignore it.
+    question_result = await session.execute(
+        select(EvaluationQuestion).where(
+            EvaluationQuestion.id == body.question_id,
+            EvaluationQuestion.school_id == school_id,
+        )
+    )
+    question = question_result.scalar_one_or_none()
+    if question is None or question.evaluation_id != attempt.evaluation_id:
+        raise NotFoundError("Question not found.")
 
     answer = await operations.save_answer(
         session,
@@ -606,10 +595,9 @@ async def submit_attempt(
 ) -> AttemptOut:
     """Submit an attempt.
 
-    The closed questions are scored against the answer keys here, on
-    the server: the keys never reach the student. An open question
-    still needs a teacher, so the attempt stays in the `submitted`
-    state until it is graded.
+    The closed questions are scored here, so the keys never reach the
+    student. An open question still needs a teacher: the attempt stays
+    `submitted` until it is graded.
     """
     school_id = context.require_any_membership().school_id
     attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
@@ -620,8 +608,12 @@ async def submit_attempt(
             code="attempt_forbidden",
         )
 
-    if attempt.status == EvaluationAttemptStatus.GRADED:
-        # Already graded: return the stored score.
+    if attempt.status in (
+        EvaluationAttemptStatus.SUBMITTED,
+        EvaluationAttemptStatus.GRADED,
+    ):
+        # Already sent: scoring it again would re-grade the student against
+        # whatever the keys say today, which is not the exam they sat.
         return AttemptOut.model_validate(attempt, from_attributes=True)
 
     score, max_score = await operations.score_closed_attempt(
@@ -646,7 +638,9 @@ async def list_answers(
     school_id = context.require_any_membership().school_id
     attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
 
-    if attempt.student_id != context.user_id and not await can_read_course_subject(
+    # Being enrolled in the same course subject is not enough: only the
+    # school reads the answers of another student.
+    if attempt.student_id != context.user_id and not await _is_staff(
         session,
         context=context,
         school_id=school_id,
@@ -675,10 +669,8 @@ async def review_attempt(
 ) -> AttemptReviewOut:
     """The review of an attempt: the questions, the answers and the truth.
 
-    The student reads the review of their own attempt. The key of the
-    evaluation is the truth of the exam, and it reaches the student only
-    when the attempt is graded: an evaluation the teacher has not
-    reviewed yet has no truth to show, the same way it has no score.
+    The student reads the review of their own attempt, and the key
+    reaches them only once the attempt is graded.
     """
     school_id = context.require_any_membership().school_id
     attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
@@ -704,8 +696,7 @@ async def review_attempt(
         session,
         attempt=attempt,
         school_id=school_id,
-        # The student sees the truth when the teacher closed the
-        # evaluation. The teacher always sees it.
+        # The student sees the truth once the attempt is graded; the staff always.
         include_key=graded or is_staff,
     )
 
@@ -735,10 +726,7 @@ async def delete_answer(
 ) -> Response:
     """Clear one answer of the caller's attempt.
 
-    A student who picks the wrong option has to be able to undo it,
-    and an open answer that is not wanted anymore has to be removable
-    too. Only the owner of the attempt can change it, and only while
-    the attempt is open.
+    Only the owner of the attempt, and only while the attempt is open.
     """
     school_id = context.require_any_membership().school_id
     attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)
@@ -826,9 +814,9 @@ async def grade_attempt(
 ) -> AttemptOut:
     """Grade an attempt and close it.
 
-    The closed questions are scored by the server against the answer
-    keys; the open ones are the ones the teacher grades here. The
-    attempt ends as `graded` and keeps the score of everything.
+    The closed questions are scored by the server; the open ones are
+    graded here. The attempt ends as `graded` with the score of
+    everything.
     """
     school_id = context.require_any_membership().school_id
     attempt = await operations.get_attempt(session, attempt_id=attempt_id, school_id=school_id)

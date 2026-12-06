@@ -1,0 +1,23 @@
+# Dependency updates for the three ecosystems the repository uses.
+# The backend is uv-managed, so the `uv` ecosystem is the one that
+# keeps `backend/uv.lock` in sync with `backend/pyproject.toml`; the
+# `pip` ecosystem would bump the manifest and leave the lock behind,
+# and CI installs with `--frozen`.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

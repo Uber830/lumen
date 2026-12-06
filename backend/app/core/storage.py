@@ -1,32 +1,25 @@
-"""The file store of the application.
+"""The file store of the application: the files live on the disk of the server.
 
-The files live on the disk of the server: there is no third-party
-storage in the middle. The backend writes them, the backend serves them
-back and the rows of the database point to its own URLs.
-
-The paths keep the conventions of the buckets the app used to have
-(``avatars``, ``school-logos``, ``class-content``,
-``task-submissions``), so the rows that are already in the database
-keep their meaning: the bucket is the first segment of the path and
-the rest is the name of the object.
-
-A path is always relative to the root of the store (``avatars/<user>/
-avatar.png``) and never absolute: the reader of the row builds the URL
-against the base of the API.
+A path is relative to the root of the store (``avatars/<user>/avatar.png``) and
+its first segment is the bucket the app used to have, so the rows already in the
+database keep their meaning. The synchronous helpers are for the tests and the
+scripts; the asynchronous ones are what the request handlers call, so a large read
+or write does not block the event loop.
 """
 
 from __future__ import annotations
 
+import functools
 import re
-import shutil
-import time
 import unicodedata
+import uuid
 from pathlib import Path
+
+from anyio.to_thread import run_sync
 
 from app.config import Settings, get_settings
 from app.core.errors import ServiceUnavailableError, ValidationError
 
-# The buckets of the store. They are the segments the paths start with.
 BUCKETS = (
     "avatars",
     "school-logos",
@@ -35,7 +28,6 @@ BUCKETS = (
     "support-attachments",
 )
 
-# The limits of each kind of file.
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
 MAX_LOGO_BYTES = 5 * 1024 * 1024
 # The file a school attaches to a support request.
@@ -53,7 +45,6 @@ _LOGO_MIME_EXT = {
     "image/svg+xml": "svg",
 }
 
-# The content type the browser gets for each extension.
 _EXT_CONTENT_TYPE = {
     "png": "image/png",
     "jpg": "image/jpeg",
@@ -74,17 +65,9 @@ _EXT_CONTENT_TYPE = {
 }
 
 
-class StorageError(RuntimeError):
-    """A file could not be written or read."""
-
-
 def storage_root(settings: Settings | None = None) -> Path:
-    """The directory where the files live.
-
-    A relative path is resolved against the backend folder, so the
-    default (`var/archivos`) lands inside the project and not next to
-    wherever the process was started.
-    """
+    """The directory where the files live: a relative path is resolved against the
+    backend folder, so the default (`var/archivos`) lands inside the project."""
     cfg = settings or get_settings()
     configured = Path(cfg.uploads_dir).expanduser()
     if configured.is_absolute():
@@ -96,10 +79,9 @@ def storage_root(settings: Settings | None = None) -> Path:
 def safe_name(name: str) -> str:
     """The name of a file, cleaned before it touches the disk.
 
-    The browser sends the name the person gave the file: it can have
-    spaces, accents or characters the file system does not like. The
-    name keeps its extension, because the reader of the row uses it to
-    know the type of the file.
+    The browser sends the name the person gave the file, with spaces, accents or
+    characters the file system does not like. The extension is kept: the reader of
+    the row uses it to know the type of the file.
     """
     cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", unicodedata.normalize("NFD", name))
     cleaned = re.sub(r"-+", "-", cleaned).strip("-. ")[:120]
@@ -121,11 +103,8 @@ def write_file(
     content_type: str | None = None,
     settings: Settings | None = None,
 ) -> str:
-    """Write a file in the store and return its relative path.
-
-    The path is created if it does not exist, and the file replaces
-    whatever was there with the same name.
-    """
+    """Write a file in the store and return its relative path, creating the path and
+    replacing whatever was there under the same name."""
     root = storage_root(settings)
     target = _safe_path(root, relative)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -142,12 +121,24 @@ def read_file(relative: str, *, settings: Settings | None = None) -> bytes:
     return target.read_bytes()
 
 
-def delete_file(relative: str, *, settings: Settings | None = None) -> None:
-    """Remove a file of the store. A missing file is not an error."""
-    root = storage_root(settings)
-    target = _safe_path(root, relative)
-    if target.is_file():
-        target.unlink()
+async def write_file_async(
+    relative: str,
+    content: bytes,
+    *,
+    content_type: str | None = None,
+    settings: Settings | None = None,
+) -> str:
+    """`write_file` off the event loop."""
+    return await run_sync(
+        functools.partial(
+            write_file, relative, content, content_type=content_type, settings=settings
+        )
+    )
+
+
+async def read_file_async(relative: str, *, settings: Settings | None = None) -> bytes:
+    """`read_file` off the event loop."""
+    return await run_sync(functools.partial(read_file, relative, settings=settings))
 
 
 def content_type_for(relative: str) -> str:
@@ -161,13 +152,6 @@ def public_path(relative: str) -> str:
     return f"/v1/files/{relative.lstrip('/')}"
 
 
-def public_url(relative: str, *, settings: Settings | None = None) -> str:
-    """The absolute URL of a file, when the API knows its own address."""
-    cfg = settings or get_settings()
-    base = (cfg.public_base_url or "").rstrip("/")
-    return f"{base}{public_path(relative)}"
-
-
 async def upload_avatar(
     *,
     user_id: str,
@@ -177,9 +161,9 @@ async def upload_avatar(
 ) -> str:
     """Store an avatar image and return the path of the file.
 
-    Validates the MIME type and the size, then writes the image to
-    ``avatars/{user_id}/avatar.{ext}``. The name carries the moment of
-    the upload, so a replaced photo is never the cached one.
+    Validates the MIME type and the size, then writes to
+    ``avatars/{user_id}/avatar.{ext}`` with a random suffix, so a replaced photo is
+    never the cached one.
     """
     ext = _AVATAR_MIME_EXT.get(content_type)
     if ext is None:
@@ -190,9 +174,9 @@ async def upload_avatar(
     if len(content) > MAX_AVATAR_BYTES:
         raise ValidationError("The image exceeds the 5 MB limit.", code="image_too_large")
 
-    relative = f"avatars/{user_id}/avatar-{int(time.time())}.{ext}"
+    relative = f"avatars/{user_id}/avatar-{uuid.uuid4().hex}.{ext}"
     try:
-        write_file(relative, content, content_type=content_type, settings=settings)
+        await write_file_async(relative, content, content_type=content_type, settings=settings)
     except OSError as exc:
         raise ServiceUnavailableError("The file store is not available.") from exc
     return relative
@@ -205,10 +189,9 @@ async def upload_school_logo(
     content_type: str,
     settings: Settings | None = None,
 ) -> str:
-    """Store the logo of a school and return the path of the file.
+    """Store the logo of a school in ``school-logos/{school_id}/logo.{ext}``.
 
-    Writes to ``school-logos/{school_id}/logo.{ext}``. The logo
-    accepts PNG, JPEG and SVG up to 5 MB.
+    Accepts PNG, JPEG and SVG up to 5 MB.
     """
     ext = _LOGO_MIME_EXT.get(content_type)
     if ext is None:
@@ -219,9 +202,9 @@ async def upload_school_logo(
     if len(content) > MAX_LOGO_BYTES:
         raise ValidationError("The image exceeds the 5 MB limit.", code="image_too_large")
 
-    relative = f"school-logos/{school_id}/logo-{int(time.time())}.{ext}"
+    relative = f"school-logos/{school_id}/logo-{uuid.uuid4().hex}.{ext}"
     try:
-        write_file(relative, content, content_type=content_type, settings=settings)
+        await write_file_async(relative, content, content_type=content_type, settings=settings)
     except OSError as exc:
         raise ServiceUnavailableError("The file store is not available.") from exc
     return relative
@@ -236,10 +219,8 @@ def replace_file(
     content_type: str | None = None,
     settings: Settings | None = None,
 ) -> str:
-    """Write a file that belongs to a school or a user.
-
-    The old file with the same name is removed, so the store does not
-    grow with every version of the same document.
+    """Write a file that belongs to a school or a user: a name that already exists is
+    replaced, so the store does not grow with every version of the same document.
     """
     root = storage_root(settings)
     relative = f"{bucket}/{owner}/{filename}"
@@ -249,7 +230,30 @@ def replace_file(
     return relative
 
 
-def upload_support_attachment(
+async def replace_file_async(
+    *,
+    bucket: str,
+    owner: str,
+    filename: str,
+    content: bytes,
+    content_type: str | None = None,
+    settings: Settings | None = None,
+) -> str:
+    """`replace_file` off the event loop."""
+    return await run_sync(
+        functools.partial(
+            replace_file,
+            bucket=bucket,
+            owner=owner,
+            filename=filename,
+            content=content,
+            content_type=content_type,
+            settings=settings,
+        )
+    )
+
+
+async def upload_support_attachment(
     *,
     school_id: str,
     filename: str,
@@ -259,9 +263,8 @@ def upload_support_attachment(
 ) -> str:
     """Store a file a school attaches to a support request.
 
-    The file goes to ``support-attachments/{school_id}/{name}``: it
-    belongs to the school, so only the members of the school (and the
-    support team) read it.
+    It goes to ``support-attachments/{school_id}/{name}``: only the members of the
+    school (and the support team) read it.
     """
     if len(content) > MAX_SUPPORT_ATTACHMENT_BYTES:
         raise ValidationError(
@@ -270,17 +273,9 @@ def upload_support_attachment(
         )
 
     name = safe_name(filename)
-    relative = f"support-attachments/{school_id}/{int(time.time())}-{name}"
+    relative = f"support-attachments/{school_id}/{uuid.uuid4().hex}-{name}"
     try:
-        write_file(relative, content, content_type=content_type, settings=settings)
+        await write_file_async(relative, content, content_type=content_type, settings=settings)
     except OSError as exc:
         raise ServiceUnavailableError("The file store is not available.") from exc
     return relative
-
-
-def clear_bucket(bucket: str, *, settings: Settings | None = None) -> None:
-    """Remove every file of a bucket. Used by the tests."""
-    root = storage_root(settings)
-    target = _safe_path(root, bucket)
-    if target.is_dir():
-        shutil.rmtree(target)

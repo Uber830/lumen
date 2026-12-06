@@ -1,31 +1,11 @@
-"""ICFES attempts router.
+"""ICFES attempts router: start an attempt and finalize it.
 
-Routes
-------
+Scoring happens server-side because the answer keys must never reach
+the student. Finalization is atomic and idempotent: a second call
+updates the existing rows instead of duplicating them.
 
-- POST /v1/icfes/simulations/{simulation_id}/attempts: start an attempt.
-  Returns { attempt_id, questions: [{ id, prompt, options, reading }] }
-  (NO answer keys).
-
-- POST /v1/icfes/attempts/{attempt_id}/finalize: submit answers and score.
-  Body: { answers: [{ question_id, chosen_index }] }
-  Returns the IcfesAttemptScore plus the per-area breakdown.
-
-The scoring happens server-side because the answer keys must never
-reach the student: `icfes_answer_keys` is restricted to admins and
-teachers. The finalization is atomic: the backend validates
-ownership, sets the status to 'graded', and writes the score and the
-per-area rows in the same transaction.
-
-The school must have the ICFES entitlement; otherwise the backend
-returns 403 even if the caller is a valid member.
-
-Idempotency: calling finalize twice with the same answers is safe; the
-second call updates existing rows instead of duplicating them.
-
-Phase 2: the school is resolved from the request context, and the
-attempt is checked against the caller's own membership before it is
-read. A caller from another school cannot even reach the attempt.
+The school must have the ICFES entitlement (403 otherwise), and the
+attempt is always scoped to the caller's own school.
 """
 
 from __future__ import annotations
@@ -111,9 +91,7 @@ async def start_attempt(
             detail="Simulation not found or not published.",
         )
 
-    # Idempotent: if the student already has an attempt for this
-    # simulation, return the existing one instead of creating a
-    # duplicate.
+    # Idempotent: return the existing attempt instead of creating a duplicate.
     existing_result = await session.execute(
         select(IcfesAttempt).where(
             IcfesAttempt.simulation_id == simulation_id,
@@ -136,7 +114,7 @@ async def start_attempt(
         attempt_id = attempt.id
         await session.commit()
 
-    # Load the questions for this simulation. Position is preserved.
+    # Position is preserved.
     questions_result = await session.execute(
         select(
             IcfesSimulationQuestion.position,
@@ -179,9 +157,8 @@ async def finalize_attempt(
 ) -> dict[str, Any]:
     """Submit answers and score the attempt server-side.
 
-    Returns the IcfesAttemptScore as JSON: global_score, max_score,
-    percent, puntaje_global (0-500), by_area, correct_count,
-    question_count.
+    Returns global_score, max_score, percent, puntaje_global (0-500),
+    by_area, correct_count and question_count.
     """
     school_id = _resolve_school_id(context)
     await _require_icfes_entitlement(session, school_id)
@@ -204,11 +181,9 @@ async def finalize_attempt(
             detail="Attempt does not belong to the caller.",
         )
     if attempt.status == IcfesAttemptStatus.GRADED:
-        # Already graded: return the prior score so retries are
-        # idempotent.
+        # Already graded: return the prior score, so retries are idempotent.
         return await _existing_score_response(session, attempt_id)
 
-    # Load the questions and the answer keys for this simulation.
     questions_result = await session.execute(
         select(
             IcfesSimulationQuestion.position,
@@ -244,7 +219,6 @@ async def finalize_attempt(
     q_inputs = [IcfesQuestionInput(**q) for q in questions]
     result = score_attempt(q_inputs, chosen, correct)
 
-    # Persist answers (upsert) and the attempt score + status.
     if body.answers:
         await session.execute(
             pg_insert(IcfesAnswer)
@@ -273,7 +247,6 @@ async def finalize_attempt(
     attempt.max_score = Decimal(str(result.max_score))
     attempt.percent = Decimal(str(result.percent))
 
-    # Write per-area scores.
     if result.by_area:
         await session.execute(
             pg_insert(IcfesScore)
@@ -353,6 +326,8 @@ async def _existing_score_response(
             }
             for score in scores
         ],
-        "correct_count": 0,
-        "question_count": 0,
+        # The totals come from the stored per-area scores, so a retry
+        # answers exactly what the first call answered.
+        "correct_count": sum(int(score.correct or 0) for score in scores),
+        "question_count": sum(int(score.total or 0) for score in scores),
     }

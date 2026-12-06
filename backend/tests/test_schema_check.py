@@ -64,7 +64,7 @@ def test_the_columns_come_from_the_models() -> None:
     assert "display_name" in REQUIRED_COLUMNS["schools"]
     assert "city" in REQUIRED_COLUMNS["schools"]
     assert "support_cases" in REQUIRED_COLUMNS
-    assert REQUIRED_TABLES
+    assert "users" in REQUIRED_TABLES
 
 
 def test_the_message_says_what_to_do() -> None:

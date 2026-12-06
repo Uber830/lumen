@@ -1,16 +1,11 @@
-"""ICFES authoring router: the question bank and the simulations.
-
-The attempt lifecycle (start, submit, score) is in `app/icfes/router.py`.
-This router is about authoring: the bank, the answer keys and the
+"""ICFES authoring router: the question bank, the answer keys and the
 simulations.
 
-The rules from the RLS policies:
-
-- the question bank and its answer keys are for the school admins and
-  the assigned teachers;
-- a simulation is read by the admins, the assigned teacher, or an
-  enrolled student when it is published;
-- writing is for the assigned teacher.
+The attempt lifecycle (start, submit, score) is in `app/icfes/router.py`.
+Following the RLS policies: the bank and its keys are for school admins
+and assigned teachers; a simulation is read by the admins, the assigned
+teacher or an enrolled student when published, and written by the
+assigned teacher.
 """
 
 from __future__ import annotations
@@ -45,33 +40,6 @@ router = APIRouter(prefix="/v1/icfes", tags=["icfes-authoring"])
 
 def _changes(body: BaseModel) -> dict[str, object]:
     return body.model_dump(exclude_unset=True)
-
-
-async def _require_author_access(
-    session: AsyncSession,
-    *,
-    context: RequestContext,
-    school_id: uuid.UUID,
-    course_subject_id: uuid.UUID,
-) -> None:
-    """Require the caller to be a school admin or the assigned teacher.
-
-    The question bank is not readable by the students: they get the
-    questions of a simulation through the attempt endpoint.
-    """
-    if context.role_in(school_id) == SchoolRole.SCHOOL_ADMIN:
-        return
-    if await can_write_course_subject(
-        session,
-        context=context,
-        school_id=school_id,
-        course_subject_id=course_subject_id,
-    ):
-        return
-    raise ForbiddenError(
-        "You do not have access to the ICFES question bank.",
-        code="icfes_forbidden",
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -131,8 +99,7 @@ async def update_question(
 ) -> QuestionOut:
     """Update a question of the bank."""
     school_id = context.require_any_membership().school_id
-    # The question has to exist and belong to the school. The call is
-    # the check; the row itself is not needed here.
+    # The call is the check: the question must exist and belong to the school.
     await authoring.get_question(session, question_id=question_id, school_id=school_id)
 
     if context.role_in(school_id) != SchoolRole.SCHOOL_ADMIN:
@@ -213,9 +180,7 @@ async def list_answer_keys(
 ) -> list[AnswerKeyOut]:
     """List the answer keys.
 
-    Only a school administrator reaches them. The students get the
-    questions of a simulation through the attempt endpoint, which never
-    includes the keys.
+    Students never get them: the attempt endpoint excludes the keys.
     """
     school_id = context.require_any_membership().school_id
     if context.role_in(school_id) != SchoolRole.SCHOOL_ADMIN:

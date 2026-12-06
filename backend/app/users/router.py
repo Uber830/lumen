@@ -1,19 +1,13 @@
 """Users router: privileged operations on identities and memberships.
 
-Routes in this module assume the requester has already authenticated
-(Authorization: Bearer <token>) and that the backend has identified
-their school_id and role. The auth dependency verifies the token; the
-route itself verifies that the requester is authorised to act on
-that school.
-
-Phase 2: the membership lookup goes through the request context, which
-loads the caller's memberships once per request. The school is always
-derived from the caller's own memberships, never from the request
-body.
+The route verifies that the authenticated requester is authorised to
+act on the school, which is always derived from the caller's own
+memberships, never from the request body.
 """
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Annotated
 
@@ -22,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.academics.operations import create_student_enrollment, create_teacher_assignment
 from app.auth.operations import issue_activation_token
+from app.core.admin_permissions import SchoolPermission, require_permission
 from app.core.context import RequestContext
 from app.core.errors import ConflictError, NotFoundError
 from app.db.enums import EnrollmentStatus
@@ -37,6 +32,7 @@ from app.users.operations import (
 )
 from app.users.schemas import (
     ActivationLinkResponse,
+    BulkInvitationFailure,
     BulkInvitationsRequest,
     BulkInvitationsResponse,
     MembershipResponse,
@@ -45,13 +41,13 @@ from app.users.schemas import (
     UserInvitationResponse,
 )
 
+logger = logging.getLogger("lumen.users")
+
 router = APIRouter(prefix="/v1/users", tags=["users"])
 
-# How many invitations share a single database transaction. One commit
-# per batch instead of one per row turns N round-trips to the database
-# into N / _BULK_BATCH_SIZE, which is what made large CSV uploads slow.
-# Each row still runs inside its own SAVEPOINT, so a single bad row is
-# rolled back on its own without losing the rest of the batch.
+# How many invitations share one commit: one commit per batch instead
+# of one per row cuts the round-trips of a large CSV upload. Each row
+# still runs in its own SAVEPOINT, so a bad row is rolled back alone.
 _BULK_BATCH_SIZE = 50
 
 
@@ -70,6 +66,20 @@ def _require_school_admin(context: RequestContext) -> uuid.UUID:
     return membership.school_id
 
 
+def _require_admin_invite(context: RequestContext, role: object) -> None:
+    """Inviting an administrator is the principal's job.
+
+    Only the principal holds `admins.manage`: without this a secondary
+    administrator could mint administrators and hand itself the rank.
+    """
+    if getattr(role, "value", role) != SchoolRoleEnum.SCHOOL_ADMIN.value:
+        return
+    require_permission(
+        context.require_any_membership().admin_role,
+        SchoolPermission.ADMINS_MANAGE,
+    )
+
+
 @router.post("/bulk-upload", status_code=status.HTTP_201_CREATED)
 async def bulk_invite(
     body: BulkInvitationsRequest,
@@ -78,17 +88,9 @@ async def bulk_invite(
 ) -> BulkInvitationsResponse:
     """Create N users in a single call (CSV bulk upload).
 
-    The frontend parses the CSV and posts an array of
-    `{email, full_name, role}` records. Each invitation is processed
-    independently; a failure on one row does not abort the rest of
-    the batch. Caller must be school_admin of the target school.
-
-    Performance: rows are grouped into batches of ``_BULK_BATCH_SIZE``
-    that share one COMMIT. Within a batch each row runs inside its own
-    SAVEPOINT, so a bad row is rolled back to the savepoint and the
-    other rows in the batch still commit. This keeps the per-row error
-    isolation the frontend relies on while cutting the number of
-    commits (and their network round-trips) by the batch size.
+    Caller must be school_admin of the target school. Each invitation
+    is processed independently: a failure on one row does not abort the
+    rest of the batch.
     """
     school_id = _require_school_admin(context)
     if not body.invitations:
@@ -96,13 +98,13 @@ async def bulk_invite(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="invitations must be a non-empty array.",
         )
+    for row in body.invitations:
+        _require_admin_invite(context, row.role)
 
     created: list[UserInvitationResponse] = []
-    failures: list[dict[str, str | None]] = []
-    # Catch duplicates that appear within the CSV itself, before they
-    # reach the database. Two rows with the same email would otherwise
-    # make the second one fail on the unique constraint; rejecting it
-    # here keeps the error message clear and avoids a wasted round-trip.
+    failures: list[BulkInvitationFailure] = []
+    # Duplicates within the CSV itself, caught before the database: the
+    # unique constraint would fail with a message the admin cannot read.
     seen_emails: set[str] = set()
 
     rows = list(enumerate(body.invitations))
@@ -125,14 +127,13 @@ async def _process_batch(
     school_id: uuid.UUID,
     batch: list[tuple[int, UserInvitationRequest]],
     seen_emails: set[str],
-    failures: list[dict[str, str | None]],
+    failures: list[BulkInvitationFailure],
 ) -> list[UserInvitationResponse]:
     """Process one batch of invitations under a single commit.
 
-    Each row runs in a SAVEPOINT so its failure is isolated; the whole
-    batch is committed once at the end. If the final commit itself
-    fails (a connection drop, say), every row in the batch is reported
-    as failed rather than silently lost.
+    Each row runs in a SAVEPOINT so its failure is isolated. If the
+    final commit fails, every row of the batch is reported as failed
+    rather than silently lost.
     """
     created: list[UserInvitationResponse] = []
     staged: list[tuple[int, UserInvitationRequest]] = []
@@ -141,56 +142,58 @@ async def _process_batch(
         normalized_email = (row.email or "").strip().lower()
         if normalized_email in seen_emails:
             failures.append(
-                {
-                    "index": str(index),
-                    "email": row.email,
-                    "error": "Duplicate email within the uploaded file.",
-                }
+                BulkInvitationFailure(
+                    index=str(index),
+                    email=row.email,
+                    error="Duplicate email within the uploaded file.",
+                )
             )
             continue
 
         try:
-            # create_invited_user wraps its writes in a SAVEPOINT, so a
-            # conflicting row rolls back to that savepoint on its own
-            # and the rest of the batch (committed together below) is
-            # unaffected. The duplicate check before it is read-only.
-            result = await _create_one_invitation(session, school_id, row)
+            # A row that fails after the user was inserted has to leave
+            # nothing behind: otherwise the answer reports a failure the
+            # database contradicts and the member is in the roster anyway.
+            async with session.begin_nested():
+                result = await _create_one_invitation(session, school_id, row)
             created.append(result)
             staged.append((index, row))
             seen_emails.add(normalized_email)
         except HTTPException as exc:
             failures.append(
-                {
-                    "index": str(index),
-                    "email": row.email,
-                    "error": exc.detail if isinstance(exc.detail, str) else str(exc.detail),
-                }
+                BulkInvitationFailure(
+                    index=str(index),
+                    email=row.email,
+                    error=exc.detail if isinstance(exc.detail, str) else str(exc.detail),
+                )
             )
-        except Exception as exc:
+        except Exception:
+            # The text of a database error carries table and column
+            # names: the cause goes to the log, the admin gets a message.
+            logger.exception("An invitation could not be created")
             failures.append(
-                {
-                    "index": str(index),
-                    "email": row.email,
-                    "error": str(exc),
-                }
+                BulkInvitationFailure(
+                    index=str(index),
+                    email=row.email,
+                    error="No se pudo crear la invitación.",
+                )
             )
 
     try:
         await session.commit()
     except Exception as exc:
-        # The batch commit failed as a whole: nothing in it persisted.
-        # Move its successes into the failure list and undo the emails
-        # we optimistically marked as seen.
+        # Nothing in the batch persisted: move its successes into the
+        # failure list and undo the emails marked as seen.
         await session.rollback()
         created = []
         for index, row in staged:
             seen_emails.discard((row.email or "").strip().lower())
             failures.append(
-                {
-                    "index": str(index),
-                    "email": row.email,
-                    "error": f"Batch commit failed: {exc}",
-                }
+                BulkInvitationFailure(
+                    index=str(index),
+                    email=row.email,
+                    error=f"Batch commit failed: {exc}",
+                )
             )
 
     return created
@@ -204,11 +207,11 @@ async def create_invitation(
 ) -> UserInvitationResponse:
     """Create a user, a profile row, and a school_memberships row.
 
-    Caller must be a school_admin of the target school. The created
-    user has no password yet: they set one through the password-reset
-    flow.
+    Caller must be a school_admin. The user has no password yet: they
+    set one through the password-reset flow.
     """
     school_id = _require_school_admin(context)
+    _require_admin_invite(context, body.role)
     result = await _create_one_invitation(session, school_id, body)
     await session.commit()
     return result
@@ -218,11 +221,7 @@ async def create_invitation(
 async def list_my_memberships(
     context: Annotated[RequestContext, Depends(get_context)],
 ) -> list[dict[str, object]]:
-    """Return the caller's active memberships.
-
-    The frontend uses this to pick the active school and to render the
-    role switcher.
-    """
+    """Return the caller's active memberships (the school and role switcher)."""
     return [
         {
             "id": str(membership.id),
@@ -244,10 +243,9 @@ async def update_membership(
 ) -> MembershipResponse:
     """Deactivate or reactivate a member of the school.
 
-    Caller must be a school_admin. Deactivating sets the membership's
-    ``revoked_at`` (a soft-revoke that keeps the history); reactivating
-    clears it. An admin cannot deactivate themselves, and the last
-    active admin of a school cannot be deactivated.
+    Caller must be a school_admin. Deactivating sets ``revoked_at``
+    (a soft revoke that keeps the history). An admin cannot deactivate
+    themselves, nor the last active admin of a school.
     """
     school_id = _require_school_admin(context)
     try:
@@ -274,7 +272,7 @@ async def update_membership(
         membership_id=membership.id,
         school_id=membership.school_id,
         user_id=membership.user_id,
-        role=SchoolRoleEnum(membership.role.value),
+        role=membership.role,
         revoked=membership.revoked_at is not None,
     )
 
@@ -291,8 +289,7 @@ async def create_activation_link(
 ) -> ActivationLinkResponse:
     """Issue a fresh activation link for a member who has not activated yet.
 
-    The admin shares it from the member's "Gestionar" card. A member
-    whose account is already active has no link to share.
+    A member whose account is already active has no link to share.
     """
     school_id = _require_school_admin(context)
     membership = await get_membership(session, membership_id=membership_id, school_id=school_id)
@@ -351,7 +348,7 @@ async def _create_one_invitation(
             session,
             email=body.email,
             full_name=body.full_name,
-            role=SchoolRoleEnum(body.role.value),
+            role=body.role,
             school_id=school_id,
             is_primary=body.is_primary,
         )
@@ -361,18 +358,14 @@ async def _create_one_invitation(
             detail=exc.detail,
         ) from exc
 
-    # Issue a single-use activation token so the new user can set their
-    # first password. Without an email provider, it is returned to the
-    # admin, who passes the activation link to the user. It is not
-    # stored: the admin asks for a new one when they need it, and the
-    # previous link stops working.
+    # Single-use token for the first password, returned to the admin
+    # because there is no email provider. It is not stored: a new one
+    # invalidates the previous link.
     activation_token, _expires_at = await issue_activation_token(session, user.id)
     await session.flush()
 
-    # A student is created in a course: the admin picks it in the form,
-    # and a student without a course has no material to see. A student is
-    # in **one** course: two courses would leave him without an average
-    # and without tasks.
+    # A student without a course has no material to see, and two courses
+    # would leave him without an average and without tasks.
     if body.course_ids:
         if body.role.value != SchoolRoleEnum.STUDENT.value:
             raise HTTPException(
@@ -393,9 +386,8 @@ async def _create_one_invitation(
                 status=EnrollmentStatus.ACTIVE,
             )
 
-    # A teacher is assigned to a course subject: that assignment is what
-    # gives them access to the material of the subject. A teacher without
-    # an assignment waits with the access pending.
+    # The assignment is what gives the teacher access to the material;
+    # without one, the access stays pending.
     if body.course_subject_ids:
         if body.role.value != SchoolRoleEnum.TEACHER.value:
             raise HTTPException(

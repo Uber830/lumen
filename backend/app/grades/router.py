@@ -1,11 +1,11 @@
 """Grades router: the scores a teacher records and a student reads.
 
-- **reads**: a school admin, the teacher assigned to the course
-  subject, or the student the grade belongs to;
+- **reads**: a school admin, the assigned teacher, or the student the
+  grade belongs to;
 - **writes**: the assigned teacher.
 
-Recording a grade twice for the same student, course subject and
-period updates it: there is one grade per that key.
+One grade per student, course subject and period: recording it twice
+updates it.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import can_write_course_subject
 from app.core.context import RequestContext
 from app.core.errors import ForbiddenError
+from app.db.enums import SchoolRole
 from app.db.session import get_db
 from app.deps import get_context
 from app.grades import operations
@@ -77,11 +78,7 @@ async def record_grade(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> GradeOut:
-    """Record a grade.
-
-    Writing a grade that already exists for the same student, course
-    subject and period updates it.
-    """
+    """Record a grade."""
     school_id = context.require_any_membership().school_id
 
     if not await can_write_course_subject(
@@ -175,11 +172,7 @@ async def student_grade_sheet(
     session: Annotated[AsyncSession, Depends(get_db)],
     student_id: Annotated[uuid.UUID, Path()],
 ) -> StudentGradesOut:
-    """The grade sheet of a student.
-
-    The frontend used to assemble this in the browser from two
-    PostgREST queries and a join. It is one server-side query now.
-    """
+    """The grade sheet of a student."""
     school_id = context.require_any_membership().school_id
 
     if student_id != context.user_id and not await _can_read_student_grades(
@@ -205,9 +198,13 @@ async def _can_read_student_grades(
 ) -> bool:
     """True when the caller may read a student's grades.
 
-    A school admin can. A teacher can, for the course subjects they
-    teach. The student can read their own.
+    Admins and the teachers of the student's course subjects can. A
+    student reads only their own sheet: sharing a course is not a
+    reason to read somebody else's grades.
     """
+    if context.role_in(school_id) == SchoolRole.STUDENT:
+        return False
+
     from app.core.access import can_read_course_subject
     from app.db.models import Grade
 
