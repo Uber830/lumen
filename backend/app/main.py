@@ -1,9 +1,7 @@
 """FastAPI application entrypoint.
 
-The app is registered with uvicorn via the entry in pyproject.toml:
-    lumen-api = "app.main:run"
-or directly via:
-    uvicorn app.main:app --host 0.0.0.0 --port 8010
+Registered with uvicorn via the `lumen-api = "app.main:run"` entry in
+pyproject.toml, or directly with `uvicorn app.main:app`.
 """
 
 from __future__ import annotations
@@ -24,6 +22,7 @@ from app.chat.router import router as chat_router
 from app.config import get_settings
 from app.content.router import router as content_router
 from app.core.errors import AppError, ServiceUnavailableError
+from app.core.middleware import SecurityHeadersMiddleware
 from app.db.schema_check import SchemaOutOfDateError, verify_schema
 from app.db.session import dispose_engine, get_sessionmaker
 from app.evaluations.router import router as evaluations_router
@@ -53,13 +52,9 @@ logger = logging.getLogger("lumen")
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown hooks.
 
-    On startup the settings are validated (a production deployment
-    with the development JWT secret fails fast) and the schema is
-    checked. A missing migration stops the process: it is a
-    deployment problem, and failing every request with a 500 hides
-    it.
-
-    On shutdown the connection pool is closed.
+    On startup the settings are validated (a production deployment with the
+    development JWT secret fails fast) and the schema is checked; a missing
+    migration stops the process. On shutdown the connection pool is closed.
     """
     settings = get_settings()
     settings.assert_production_secrets()
@@ -96,14 +91,19 @@ async def _check_schema() -> None:
         # request that needs the database answers 503 until then.
         logger.error("%s", exc.detail)
     except Exception:
-        # The database being unreachable is not fatal at startup: the
-        # readiness probe reports it, and a database that comes back
-        # should not require a restart.
+        # The database being unreachable is not fatal at startup: the readiness
+        # probe reports it, and a database that comes back needs no restart.
         logger.warning("Could not verify the database schema at startup", exc_info=True)
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
+
+    # The interactive documentation is a development tool: in production it would
+    # publish the whole surface of the API, hidden endpoints included.
+    docs_url = None if settings.is_production else "/docs"
+    redoc_url = None if settings.is_production else "/redoc"
+    openapi_url = None if settings.is_production else "/openapi.json"
 
     app = FastAPI(
         title="Lumen API",
@@ -112,23 +112,44 @@ def create_app() -> FastAPI:
             "Backend for Lumen. Owns authentication, authorization "
             "and every business operation; the browser talks only to "
             "this API. Postgres is the datastore, the files live on "
-            "the disk of the server and the chat refreshes with "
-            "periodic queries."
+            "the disk of the server and the chat streams over "
+            "server-sent events."
         ),
         lifespan=lifespan,
+        docs_url=docs_url,
+        redoc_url=redoc_url,
+        openapi_url=openapi_url,
     )
 
+    # The methods and the headers the frontend actually sends, not "*": a wildcard
+    # would let any page of an allowed origin issue any credentialed request.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Accept", "Authorization", "Content-Type"],
+        max_age=600,
     )
 
+    # Added last, so it is the outermost middleware: the headers also
+    # travel on the answers CORS produces (the preflight, the errors).
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
+
     @app.exception_handler(AppError)
-    async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
-        """Map domain errors to their HTTP representation."""
+    async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+        """Map domain errors to their HTTP representation.
+
+        A refused request is logged with what was asked and why it was refused;
+        the answer itself stays as terse as the error is.
+        """
+        if exc.status_code in (401, 403, 423, 429):
+            logger.warning(
+                "Request refused: %s %s -> %s",
+                request.method,
+                request.url.path,
+                exc.code,
+            )
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.to_payload(),
@@ -137,12 +158,8 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(OperationalError)
     async def handle_database_unavailable(_: Request, exc: OperationalError) -> JSONResponse:
-        """Turn "Postgres is not answering" into a 503, not a 500.
-
-        A paused database, an exhausted connection pool or a network
-        hiccup is an availability problem; the client should retry
-        later instead of treating the request as a bug.
-        """
+        """Turn "Postgres is not answering" into a 503, not a 500: an availability
+        problem the client should retry later, not a bug."""
         logger.error("The database is unavailable", exc_info=exc)
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

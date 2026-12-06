@@ -1,23 +1,13 @@
 """The community of the school: its teachers, its students, its courses
 and its subjects.
 
-The four lists are read from the school of the caller and from nothing
-else. The search, the filters and the pagination run in the database:
-the panel of a school with two hundred students does not pull the whole
-list into the browser to filter it there.
+The four lists are read from the school of the caller, and the search,
+the filters and the pagination run in the database.
 
-Two signals describe a member of the community, and they say different
-things:
-
-- **status**   whether the member belongs to the school right now
-               (`activo` or `inactivo`, a revoked membership).
-- **access**   whether the member can reach the content of the school
-               (`activado` or `pendiente`). A teacher without an
-               assignment has no course, and a course without an
-               assignment has no content to see.
-
-The access carries the reason when it is pending: the person administering
-the school reads why the account cannot be used yet.
+Two signals describe a member: **status** says whether they belong to
+the school right now (`activo` or `inactivo`), and **access** whether
+they can reach its content (`activado` or `pendiente`, with the
+reason when it is pending).
 """
 
 from __future__ import annotations
@@ -44,8 +34,7 @@ from app.db.models import (
     User,
 )
 
-# The rows a page brings by default. The content list shows six; the
-# community lists are longer, so they bring ten.
+# The rows a page brings by default; MAX_PER_PAGE caps what a caller may ask for.
 DEFAULT_PER_PAGE = 10
 MAX_PER_PAGE = 50
 
@@ -62,9 +51,7 @@ def _member_rows(
         select(
             SchoolMembership.id,
             SchoolMembership.user_id,
-            # The name lives in the profile when the account has one,
-            # and in the user otherwise: a member invited by the
-            # platform has a user row but no profile yet.
+            # A member invited by the platform has a user row but no profile yet.
             func.coalesce(Profile.full_name, User.full_name),
             User.email,
             User.password_hash,
@@ -109,9 +96,8 @@ def _access(
 ) -> tuple[str, str | None]:
     """The access of a member, and why it is pending when it is.
 
-    A teacher reaches the content through an assignment: without one
-    there is no course, and without a course there is nothing to see. A
-    student reaches it through the enrollment in a course.
+    Content is reached through an assignment (teacher) or an enrollment
+    (student): without one there is nothing to see.
     """
     if revoked:
         return (
@@ -147,7 +133,6 @@ async def list_teachers(
     statement = _member_rows(school_id, SchoolRole.TEACHER, query=query, status=status)
 
     if course_id is not None:
-        # Only the teachers who teach in that course.
         statement = statement.where(
             SchoolMembership.user_id.in_(
                 select(TeacherAssignment.teacher_id)
@@ -258,11 +243,7 @@ async def _assignment_ids_of(
     school_id: uuid.UUID,
     teacher_ids: list[uuid.UUID],
 ) -> dict[uuid.UUID, list[str]]:
-    """The course subjects each teacher is assigned to.
-
-    The edit form needs the ids, not the names: it works with the
-    course subjects the school offers.
-    """
+    """The course subjects each teacher is assigned to, by id (the edit form needs them)."""
     if not teacher_ids:
         return {}
 
@@ -393,10 +374,7 @@ async def _course_ids_of(
     school_id: uuid.UUID,
     student_ids: list[uuid.UUID],
 ) -> dict[uuid.UUID, list[str]]:
-    """The courses each student is enrolled in, by id.
-
-    The edit form needs the ids, not the names.
-    """
+    """The courses each student is enrolled in, by id (the edit form needs them)."""
     if not student_ids:
         return {}
 
@@ -425,11 +403,8 @@ async def _averages_of(
 ) -> dict[uuid.UUID, Decimal]:
     """The average of each student, over the grades of the school.
 
-    When the list is filtered by course, the average is the one of that
-    course: the number on the screen has to answer the filter that is
-    on the screen.
-
-    A student without grades has no average: it is `null`, not a zero.
+    Filtered by course, it is the average of that course. A student
+    without grades has no average: `null`, not a zero.
     """
     if not student_ids:
         return {}
@@ -460,11 +435,8 @@ async def list_courses(
 ) -> tuple[list[dict[str, Any]], int]:
     """The courses of the school, with how much of the structure they hold.
 
-    A course is active when it has students enrolled in it: a course
-    without students is a course that is not running.
-
-    When a page is asked for, only that page comes back, with the total
-    count of courses: the cut is made here, not in the browser.
+    A course is active when it has students enrolled in it. When a page
+    is asked for, only that page comes back, with the total count.
     """
     subject_count = (
         select(func.count(distinct(CourseSubject.id)))
@@ -536,9 +508,8 @@ async def list_subjects(
 ) -> tuple[list[dict[str, Any]], int]:
     """The subjects of the school, with the courses they are taught in.
 
-    `offered` says which ones come back: the ones that are taught in
-    some course, the ones that are in no course, or all of them. When a
-    page is asked for, only that page comes back, with the total count.
+    `offered` filters on the ones taught in some course, the ones in no
+    course, or all of them. A page comes back with the total count.
     """
     statement = (
         select(
@@ -621,17 +592,10 @@ async def update_member(
 ) -> dict[str, Any]:
     """Edit a teacher or a student of the school.
 
-    The name and the email are the person's. The courses (of a student) or
-    the course subjects (of a teacher) are what the admin edits from the
-    form: the list is replaced by the one that comes in, so what the form
-    shows is what the member has.
-
-    A student is in **one** course: more than one is refused, because a
-    student in two courses has no average and no tasks. A teacher can
-    teach many course subjects.
-
-    The membership has to belong to the school: an admin of another school
-    does not get to edit this one.
+    The list of courses (student) or course subjects (teacher) is
+    replaced by the one that comes in. A student is in **one** course:
+    more is refused, because a student in two courses has no average and
+    no tasks. The membership has to belong to the school.
     """
     result = await session.execute(
         select(SchoolMembership, User)
@@ -655,24 +619,25 @@ async def update_member(
             profile = Profile(id=user.id, full_name=name)
             session.add(profile)
         profile.full_name = name
-        # The name lives in the profile, but the user row keeps it too
-        # for the moments before the profile exists.
+        # The user row keeps the name too, for before the profile exists.
         user.full_name = name
 
     if email is not None:
         new_email = email.strip().lower()
         if new_email and new_email != user.email:
+            # A row a legacy import left with mixed case would otherwise be
+            # missed, and the school would end up with two accounts for one person.
             existing = await session.execute(
-                select(User.id).where(User.email == new_email, User.id != user.id)
+                select(User.id).where(
+                    func.lower(User.email) == new_email,
+                    User.id != user.id,
+                )
             )
             if existing.scalar_one_or_none() is not None:
                 raise ConflictError("A user with that email already exists.")
             user.email = new_email
 
     if membership.role == SchoolRole.STUDENT and course_ids is not None:
-        # A student is in **one** course: the school has one grade per
-        # student, and a student in two courses has no average, no tasks
-        # and no idea of what he is studying.
         if len(course_ids) > 1:
             raise ValidationError("A student belongs to one course.")
         await _sync_enrollments(session, school_id, user.id, course_ids)

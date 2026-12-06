@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ValidationError
+from app.core.storage import MAX_LOGO_BYTES
 from app.db.models import School
 
 # The colours of the panel, as the stylesheet declares them. The
@@ -36,8 +37,8 @@ PANEL_SURFACE = "#FFFFFF"
 # The minimum ratio a text colour needs to be readable (WCAG 2.1 AA).
 MINIMUM_CONTRAST = 4.5
 
-# The shield of the school: PNG, SVG or JPEG, and no more than 2 MB.
-MAX_LOGO_BYTES = 2 * 1024 * 1024
+# The shield of the school: PNG, SVG or JPEG. The limit is the one the
+# store enforces (`app.core.storage.MAX_LOGO_BYTES`, 2 MB).
 LOGO_MIME_TYPES = {
     "image/png": ".png",
     "image/svg+xml": ".svg",

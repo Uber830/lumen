@@ -1,12 +1,8 @@
 """Auth router: login, refresh, logout and the password flows.
 
-These endpoints own the identity of the application. The frontend
-talks to them and
-`app.auth.verify_access_token` accepts both kinds of token.
-
-The response shape is the one the frontend's `SessionContext` already
-expects, so the frontend migration is a matter of swapping the
-transport, not the contract.
+These endpoints own the identity of the application. The response shape is the one
+the frontend's `SessionContext` already expects, so the frontend migration is a
+matter of swapping the transport, not the contract.
 """
 
 from __future__ import annotations
@@ -24,6 +20,7 @@ from app.auth.attempts import (
     OUTCOME_LOCKED,
     OUTCOME_SUCCESS,
     count_failures,
+    count_failures_by_email,
     hash_email,
     is_locked,
     lock_account,
@@ -48,9 +45,12 @@ from app.auth.schemas import (
     ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
+    MembershipInfo,
     MessageResponse,
+    ProfileInfo,
     RefreshRequest,
     ResetPasswordRequest,
+    SchoolBranding,
     SessionInfo,
     TokenPair,
     UpdateProfileRequest,
@@ -64,6 +64,7 @@ from app.core.errors import (
     AuthenticationError,
     RateLimitedError,
 )
+from app.core.uploads import read_upload
 from app.db.enums import SchoolRole
 from app.db.models import SchoolMembership
 from app.db.session import get_db
@@ -75,19 +76,20 @@ router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
 
 def _client_context(request: Request) -> tuple[str | None, str | None]:
-    """Extract the user agent and IP address of the caller."""
+    """Extract the user agent and IP address of the caller.
+
+    The address comes from the connection, never from a header: a client-written
+    `X-Forwarded-For` would let a guesser walk away from the rate limit (uvicorn
+    rewrites the peer address from that header only behind a trusted proxy).
+    """
     user_agent = request.headers.get("user-agent")
-    forwarded = request.headers.get("x-forwarded-for")
-    ip_address = forwarded.split(",")[0].strip() if forwarded else None
-    return user_agent, ip_address
+    client = request.client
+    return user_agent, client.host if client is not None else None
 
 
 def _permissions_of(memberships: list[SchoolMembership]) -> list[str]:
-    """The permissions of the caller's rank in its primary school.
-
-    A teacher or a student gets an empty list: the panel of the school
-    is not theirs.
-    """
+    """The permissions of the caller's rank in its primary school: a teacher or a
+    student gets an empty list."""
     if not memberships:
         return []
     primary = next((m for m in memberships if m.is_primary), None)
@@ -100,51 +102,50 @@ def _permissions_of(memberships: list[SchoolMembership]) -> list[str]:
 def _session_info(context: UserSession) -> SessionInfo:
     """Turn the operation-level context into the API response shape."""
     profile = context.profile
+    school = context.school
     return SessionInfo(
         user={"id": str(context.user_id), "email": context.email},
         profile=(
-            {
-                "id": profile.id,
-                "full_name": profile.full_name,
-                "given_name": profile.given_name,
-                "family_name": profile.family_name,
-                "phone": profile.phone,
-                "locale": profile.locale,
-                "avatar_url": profile.avatar_url,
-            }
+            ProfileInfo(
+                id=profile.id,
+                full_name=profile.full_name,
+                given_name=profile.given_name,
+                family_name=profile.family_name,
+                phone=profile.phone,
+                locale=profile.locale,
+                avatar_url=profile.avatar_url,
+            )
             if profile is not None
             else None
         ),
         memberships=[
-            {
-                "id": membership.id,
-                "school_id": membership.school_id,
-                "role": membership.role.value,
-                "admin_role": membership.admin_role.value if membership.admin_role else None,
-                "is_primary": membership.is_primary,
-                "joined_at": membership.joined_at,
-            }
+            MembershipInfo(
+                id=membership.id,
+                school_id=membership.school_id,
+                role=membership.role.value,
+                admin_role=membership.admin_role.value if membership.admin_role else None,
+                is_primary=membership.is_primary,
+                joined_at=membership.joined_at,
+            )
             for membership in context.memberships
         ],
         platform_role=context.platform_role,
         primary_school_id=context.primary_school_id,
-        # The school's branding travels with the session: the app paints
-        # itself with it on the first frame, with no flash of the default
-        # theme.
+        # The school's branding travels with the session: the app paints itself with
+        # it on the first frame, with no flash of the default theme.
         school=(
-            {
-                "id": context.school.id,
-                "name": context.school.name,
-                "display_name": context.school.display_name,
-                "logo_url": context.school.logo_url,
-                "primary_color": context.school.primary_color,
-            }
-            if context.school is not None
+            SchoolBranding(
+                id=school.id,
+                name=school.name,
+                display_name=school.display_name,
+                logo_url=school.logo_url,
+                primary_color=school.primary_color,
+            )
+            if school is not None
             else None
         ),
-        # The permissions travel with the session: the panel shows and
-        # disables what the rank may and may not do. A caller that is
-        # not an administrator of its school gets none.
+        # The permissions travel with the session: the panel shows and disables what
+        # the rank may do. A caller that is not an administrator of its school gets none.
         permissions=_permissions_of(context.memberships),
         current_period=context.current_period,
     )
@@ -174,13 +175,10 @@ async def login(
 ) -> AuthResponse:
     """Exchange a password for a session.
 
-    The response carries the access token, the refresh token and the
-    session context (profile, memberships, platform role).
-
-    Three things guard the door: the rate limit, the lock of the
-    account and the message. The message is the same for a wrong
-    password and for an email that does not exist, so this endpoint
-    cannot be used to find out who has an account.
+    The response carries the access token, the refresh token and the session context
+    (profile, memberships, platform role). The rate limit and the lock guard the
+    door, and the message is the same for a wrong password and for an email that
+    does not exist, so this endpoint cannot be used to find out who has an account.
     """
     settings = get_settings()
     user_agent, ip_address = _client_context(request)
@@ -281,10 +279,9 @@ async def _lock_if_needed(
     if user is None or is_locked(user):
         return
 
-    failures = await count_failures(
+    failures = await count_failures_by_email(
         session,
         email_hash=email_hash,
-        ip_address=ip_address,
         window=timedelta(minutes=settings.login_lock_minutes),
     )
     if failures >= settings.login_lock_threshold:
@@ -300,12 +297,9 @@ async def refresh(
 ) -> AuthResponse:
     """Exchange a refresh token for a new pair.
 
-    The old token is revoked. A revoked token presented again revokes
-    every session of that user, because it means either a stale
-    client or a replayed stolen token.
-
-    The token comes from the body, or from the refresh cookie when the
-    body is empty. The browser uses the cookie: it cannot read it.
+    The old token is revoked; presenting a revoked one again revokes every session
+    of that user, because it means a stale client or a replayed stolen token. The
+    token comes from the body, or from the refresh cookie when the body is empty.
     """
     token = body.refresh_token or request.cookies.get(REFRESH_COOKIE) or ""
     if not token:
@@ -320,10 +314,9 @@ async def refresh(
             ip_address=ip_address,
         )
     except AuthenticationError:
-        # `rotate_refresh_token` revokes every session of the user
-        # when it sees a replayed token. That revocation has to be
-        # committed: rolling it back would leave the stolen token
-        # usable.
+        # `rotate_refresh_token` revokes every session of the user when it sees a
+        # replayed token, and that revocation has to be committed: rolling it back
+        # would leave the stolen token usable.
         await session.commit()
         raise
 
@@ -345,16 +338,19 @@ async def refresh(
 @router.post("/logout")
 async def logout(
     body: LogoutRequest,
+    request: Request,
     response: Response,
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
     """Revoke a refresh token.
 
-    Logging out without a valid token is not an error: the goal is
-    that the token stops working, and it already does.
+    The browser cannot read the refresh cookie, so it posts an empty body: the token
+    to revoke is the one the cookie carries. Logging out without a valid token is not
+    an error: it already does not work.
     """
-    if body.refresh_token:
-        await revoke_refresh_token(session, body.refresh_token)
+    token = body.refresh_token or request.cookies.get(REFRESH_COOKIE) or ""
+    if token:
+        await revoke_refresh_token(session, token)
         await session.commit()
     clear_auth_cookies(response)
     return MessageResponse(message="Sesion cerrada.")
@@ -365,11 +361,8 @@ async def me(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> SessionInfo:
-    """Return the session context of the caller.
-
-    The frontend calls this on every page load to rebuild the signed-in
-    state: the profile, the memberships and the platform role.
-    """
+    """Return the session context of the caller: the frontend calls this on every
+    page load to rebuild the signed-in state."""
     return _session_info(
         await load_session_context(session, context.user_id),
     )
@@ -383,9 +376,8 @@ async def update_me(
 ) -> SessionInfo:
     """Update the caller's profile (and optionally their email).
 
-    Only the fields sent are changed. Changing the email to one that
-    another account already uses returns 409 (the frontend turns that
-    into "Ya existe una cuenta con ese correo").
+    Only the fields sent are changed; an email another account already uses returns
+    409.
     """
     changes = body.model_dump(exclude_unset=True)
     await operations.update_profile(session, context.user_id, changes)
@@ -403,11 +395,14 @@ async def upload_avatar_me(
 ) -> SessionInfo:
     """Upload the caller's profile photo and store its path.
 
-    The browser posts the image here (multipart) and the backend writes
-    it to the file store of the server, then records the path of the
-    file on the profile. The browser asks the API for the file itself.
+    The browser posts the image here; the backend writes it to the file store and
+    records the path on the profile.
     """
-    content = await file.read()
+    content = await read_upload(
+        file,
+        max_bytes=storage.MAX_AVATAR_BYTES,
+        detail="The image exceeds the 5 MB limit.",
+    )
     if not content:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -432,16 +427,16 @@ async def forgot_password(
 ) -> MessageResponse:
     """Start the password-reset flow.
 
-    The response is the same whether or not the email is registered:
-    revealing that would turn this endpoint into an account
-    enumerator.
+    The response is the same whether or not the email is registered: revealing that
+    would turn this endpoint into an account enumerator.
     """
     user = await find_user_by_email(session, body.email)
     if user is not None:
         await issue_password_reset_token(session, user.id)
         await session.commit()
-        # A deployment with an email provider sends the token here.
-        logger.info("Password reset requested for %s", user.email)
+        # A deployment with an email provider sends the token here. The log carries the
+        # id, not the address: the logs are not a list of the people who use the platform.
+        logger.info("Password reset requested for user %s", user.id)
 
     return MessageResponse(
         message=(
@@ -455,11 +450,8 @@ async def reset_password_endpoint(
     body: ResetPasswordRequest,
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
-    """Set a new password with a reset token.
-
-    Every session of the user is revoked, so a reset really does lock
-    out whoever held the old password.
-    """
+    """Set a new password with a reset token: every session of the user is revoked,
+    so a reset locks out whoever held the old password."""
     await reset_password(session, body.token, body.password)
     await session.commit()
     return MessageResponse(message="Contrasena actualizada.")

@@ -1,25 +1,17 @@
 """pytest fixtures for the Lumen backend.
 
-The tests run against a real Postgres through the `db_session`
-fixture: there is no client of a hosted service to mock.
-
-The database used by the test suite is configured by TEST_DATABASE_URL
-(or DATABASE_URL). When it is not set, the tests that need it are
-skipped rather than failing, so `pytest` stays useful for the
-pure-logic tests (scoring, token issuance, schema drift).
-
-To run the full suite against a real database:
+The tests run against a real Postgres: the database comes from
+TEST_DATABASE_URL (or DATABASE_URL), and the tests that need it are
+skipped when neither is set.
 
     createdb lumen_test
     TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/lumen_test \\
         uv run pytest
 
-Isolation model: the whole session-scoped schema is created once, and
-each test runs inside a transaction that is rolled back at the end.
-The HTTP client, however, uses its own connection pool, so writes it
-performs are committed and survive the rollback. Tests that call the
-API therefore use unique values (emails, short codes) so they do not
-collide with each other.
+Isolation: the schema is created once and kept, so the suite does not
+depend on file order. `db_session` rolls back at the end of the test,
+but the HTTP client commits for real: endpoint tests clean up with
+`cleanup_users` and use unique values so they do not collide.
 """
 
 from __future__ import annotations
@@ -43,17 +35,14 @@ from sqlalchemy.pool import NullPool
 os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:8080")
 os.environ.setdefault("JWT_SECRET", "test-jwt-secret-with-enough-entropy-for-hs256")
 
-# The application builds its own engine from DATABASE_URL at startup
-# (the schema check). Point it at the same database the fixtures use,
-# so the startup check exercises the real path instead of logging a
-# "not configured" warning on every TestClient boot.
+# The app builds its own engine from DATABASE_URL at startup: point it at
+# the same database, so the schema check exercises the real path.
 if "DATABASE_URL" not in os.environ and os.environ.get("TEST_DATABASE_URL"):
     os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 
 TEST_JWT_SECRET = os.environ["JWT_SECRET"]
 TEST_USER_ID = "11111111-1111-1111-1111-111111111111"
 TEST_USER_EMAIL = "admin@example.com"
-TEST_SCHOOL_ID = "22222222-2222-2222-2222-222222222222"
 
 
 def mint_token(
@@ -67,9 +56,8 @@ def mint_token(
 ) -> str:
     """Create an access token signed the way the backend signs them.
 
-    The keyword arguments make it possible to mint a token that is
-    wrong in one specific way, which is what the rejection tests
-    need.
+    The keyword arguments mint a token that is wrong in one specific
+    way, which is what the rejection tests need.
     """
     now = int(time.time())
     return jwt.encode(
@@ -87,15 +75,6 @@ def mint_token(
     )
 
 
-def mint_backend_token(
-    user_id: str = TEST_USER_ID,
-    email: str = TEST_USER_EMAIL,
-    **kwargs: object,
-) -> str:
-    """Create an access token issued by the backend itself."""
-    return mint_token(user_id, email, **kwargs)  # type: ignore[arg-type]
-
-
 @pytest.fixture
 def settings():
     """A real Settings instance from the env vars set above."""
@@ -107,15 +86,23 @@ def settings():
 
 @pytest.fixture(scope="session")
 def database_url() -> str:
-    """The Postgres URL the test suite runs against.
-
-    Overridable with the TEST_DATABASE_URL environment variable.
-    """
+    """The Postgres URL the test suite runs against (TEST_DATABASE_URL)."""
     url = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL")
     if not url:
         pytest.skip(
             "No database configured. Set TEST_DATABASE_URL (or DATABASE_URL) to "
             "run the database-backed tests."
+        )
+    # The fixtures delete rows (`cleanup_users` wipes the sign-in trail and
+    # every `@example.com` account): the database name has to say it is a
+    # test one.
+    database_name = url.rsplit("/", 1)[-1].split("?", 1)[0]
+    if "test" not in database_name.lower():
+        pytest.exit(
+            f"Refusing to run against the database {database_name!r}: the suite "
+            "deletes rows. Point TEST_DATABASE_URL at a database whose name "
+            "contains 'test'.",
+            returncode=1,
         )
     # The engine is created with the asyncpg driver; a bare
     # postgresql:// URL would select the sync driver.
@@ -128,18 +115,10 @@ def database_url() -> str:
 def engine(database_url: str):
     """A session-scoped async engine bound to the test database.
 
-    The engine is created without a pool: every session gets its own
-    connection. That matters because the suite runs the HTTP client
-    (a sync TestClient, driven from its own thread and event loop)
-    and the async fixtures (pytest-asyncio's loop) against the same
-    database. Sharing pooled connections across event loops makes
-    asyncpg raise "another operation is in progress".
-
-    The schema is created once and kept. Dropping it at the end of
-    the run would leave the database empty for the next one, which
-    makes the suite depend on the order in which the test files are
-    run. The rows the tests create are removed by the fixtures that
-    own them.
+    Without a pool: the sync TestClient and the async fixtures run on
+    different event loops, and sharing pooled connections makes asyncpg
+    raise "another operation is in progress". The schema is created
+    once and kept, so the suite does not depend on file order.
     """
     import asyncio
 
@@ -174,11 +153,7 @@ def session_factory(engine) -> async_sessionmaker[AsyncSession]:
 
 @pytest.fixture
 async def db_session(session_factory) -> AsyncIterator[AsyncSession]:
-    """A database session for direct assertions in a test.
-
-    Rows written through this session are rolled back at the end of
-    the test, so they never leak into other tests.
-    """
+    """A database session for direct assertions, rolled back at the end of the test."""
     async with session_factory() as session:
         transaction = await session.begin()
         try:
@@ -191,9 +166,8 @@ async def db_session(session_factory) -> AsyncIterator[AsyncSession]:
 async def seeded_school(engine) -> AsyncIterator[UUID]:
     """A school plus a school_admin membership for the test user.
 
-    The rows are committed, because the HTTP client reads through its
-    own connection: a fixture-scoped transaction would be invisible to
-    it. They are removed at the end of the test.
+    The rows are committed: the HTTP client reads through its own
+    connection, so a fixture-scoped transaction would be invisible.
     """
     from app.db.enums import SchoolAdminRole, SchoolRole
     from app.db.models import School, SchoolMembership, User
@@ -210,9 +184,8 @@ async def seeded_school(engine) -> AsyncIterator[UUID]:
                 status="active",
             )
         )
-        # The test user is shared across tests, so it is created once
-        # and reused. `on_conflict_do_nothing` keeps the fixture
-        # idempotent when several tests run in sequence.
+        # The test user is shared across tests: `on_conflict_do_nothing`
+        # keeps the fixture idempotent.
         await session.execute(
             pg_insert(User)
             .values(
@@ -238,8 +211,7 @@ async def seeded_school(engine) -> AsyncIterator[UUID]:
 
     yield school_id
 
-    # Clean up: the membership and the user are shared across tests,
-    # so only the school-scoped rows are removed here.
+    # The user is shared across tests: only the school-scoped rows are removed here.
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         await session.execute(
             delete(SchoolMembership).where(SchoolMembership.school_id == school_id)
@@ -252,15 +224,9 @@ async def seeded_school(engine) -> AsyncIterator[UUID]:
 def test_app(engine):
     """A FastAPI app whose database dependency yields the test engine.
 
-    The routes open their own connections from the engine, so writes
-    are committed for real. That mirrors production behaviour and is
-    what the endpoint tests exercise.
-
-    The engine uses a NullPool, so each request gets its own
-    connection. That is required because the sync TestClient runs the
-    app in its own thread and event loop, while the async fixtures
-    run in pytest-asyncio's loop; a shared pooled connection would
-    be used concurrently by two event loops.
+    The routes open their own connections, so writes are committed for
+    real: that mirrors production and is what the endpoint tests
+    exercise.
     """
     from app.db.session import get_db
     from app.main import create_app
@@ -279,24 +245,16 @@ def test_app(engine):
 def cleanup_users(engine):
     """A fixture that removes the rows the API endpoints create.
 
-    The endpoints commit their writes, which is the production
-    behaviour. Without this cleanup the rows leak from one test to the
-    next and collide on the unique constraints.
-
-    The cleanup runs both before and after the test: before, so that
-    rows left by a previous run do not break the test; after, so that
-    the next test starts clean.
-
-    Only rows the tests created are removed. The tests use the
-    `@example.com` domain for their email addresses, and the schools
-    they create carry a name that starts with a known prefix.
+    The endpoints commit their writes, so without this cleanup the rows
+    leak from one test to the next. It runs before and after the test,
+    and only removes rows the tests created: `@example.com` accounts
+    and schools with a known name prefix.
     """
     from app.db.models import LoginAttempt, Plan, School, User
 
     async def _delete() -> None:
         async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-            # The schools first: they own the memberships, the
-            # subscriptions and the entitlements.
+            # The schools first: they own the memberships, subscriptions and entitlements.
             school_ids = (
                 (
                     await session.execute(
@@ -323,11 +281,9 @@ def cleanup_users(engine):
                 await session.execute(delete(School).where(School.id.in_(school_ids)))
 
             await session.execute(delete(User).where(User.email.like("%@example.com")))
-            # The trail of the sign-ins: the rows of one test would
-            # rate-limit the next one.
+            # The sign-in trail: the rows of one test would rate-limit the next one.
             await session.execute(delete(LoginAttempt))
-            # The plan catalog is reference data the tests seed
-            # themselves.
+            # Reference data the tests seed themselves.
             await session.execute(delete(Plan).where(Plan.code.like("p-%")))
             await session.commit()
 
@@ -356,10 +312,9 @@ def client(test_app) -> Iterator[Any]:
 def make_user(engine):
     """Create a user with a password, straight in the database.
 
-    Nobody signs up on their own anymore, so the tests do not go
-    through an endpoint that would create accounts.
+    There is no sign-up endpoint to go through.
     """
-    from tests.support import create_test_user
+    from tests.support.users import create_test_user
 
     def _create(
         email: str,
@@ -380,14 +335,13 @@ def make_user(engine):
 def platform_admin(engine) -> dict[str, str]:
     """An Authorization header for a platform admin.
 
-    The platform team is the one that creates the schools, so the tests
-    of that flow need a caller with the platform role.
+    The platform team creates the schools, so those tests need this role.
     """
     import asyncio
 
     from app.db.enums import PlatformRoleKind
     from app.db.models import PlatformRole
-    from tests.support import create_test_user
+    from tests.support.users import create_test_user
 
     email = "platform@example.com"
     user_id = create_test_user(
@@ -420,21 +374,3 @@ def platform_admin(engine) -> dict[str, str]:
 def auth_header() -> dict[str, str]:
     """A valid Authorization header for the test user."""
     return {"Authorization": f"Bearer {mint_token()}"}
-
-
-@pytest.fixture
-def backend_auth_header() -> dict[str, str]:
-    """A valid Authorization header carrying a backend-issued token."""
-    return {"Authorization": f"Bearer {mint_backend_token()}"}
-
-
-@pytest.fixture
-def test_user_id() -> UUID:
-    """The uuid of the test user."""
-    return UUID(TEST_USER_ID)
-
-
-@pytest.fixture
-def test_school_id() -> UUID:
-    """The uuid of the test school."""
-    return UUID(TEST_SCHOOL_ID)

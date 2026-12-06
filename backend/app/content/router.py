@@ -1,12 +1,9 @@
 """Content router: the material a teacher posts to a course subject.
 
-The authorization is per course subject, not per school:
-
-- **reads**: a school admin, the teacher assigned to the course
-  subject, or a student enrolled in the course it belongs to;
-- **writes**: the assigned teacher, or a school admin for deletion;
-- **progress**: the student marks their own, the teacher reads who
-  finished.
+Authorization is per course subject, not per school: reads are for a
+school admin, the assigned teacher or an enrolled student; writes for
+the assigned teacher (a school admin can also delete). The student
+marks their own progress; the teacher reads who finished.
 """
 
 from __future__ import annotations
@@ -111,11 +108,9 @@ async def update_content_item(
         session, content_item_id=content_item_id, school_id=school_id
     )
 
-    # The author can update their own item, as long as they are still
-    # the assigned teacher. The policy allows either; requiring both
-    # would lock an author out when they are reassigned.
-    is_author = item.posted_by == context.user_id
-    if not is_author and not await can_write_course_subject(
+    # Authorship is not a permission: a teacher who left the course
+    # subject must not keep writing to the material they left behind.
+    if not await can_write_course_subject(
         session,
         context=context,
         school_id=school_id,
@@ -172,12 +167,7 @@ async def list_my_progress(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[ContentProgressOut]:
-    """The caller's own progress rows.
-
-    A student reads here the material they already completed. The rows
-    of the other students are only visible to the teacher of the course
-    subject and to the school admins.
-    """
+    """The caller's own progress rows; the rows of other students are not visible here."""
     school_id = context.require_any_membership().school_id
 
     rows = await operations.list_progress_for_student(
@@ -194,9 +184,8 @@ async def list_progress(
 ) -> list[ContentProgressOut]:
     """List who completed a content item.
 
-    Only the teacher assigned to the course subject and the school
-    admins can see this. A student reads their own progress through
-    the `/v1/content/progress` endpoint.
+    Only the assigned teacher and the school admins; a student reads
+    their own through `/v1/content/progress`.
     """
     school_id = context.require_any_membership().school_id
 

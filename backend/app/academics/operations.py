@@ -1,25 +1,17 @@
-"""Academic operations.
+"""Academic operations: periods, courses, subjects, the course-subject
+join, teacher assignments and student enrollments.
 
-The business logic behind the academic router: periods, courses,
-subjects, the course-subject join, teacher assignments and student
-enrollments.
-
-Two rules run through all of it:
-
-- **Every query is scoped to a school.** The school comes from the
-  request context, never from the request body.
-
-- **Every referenced row must belong to the same school.** Creating a
-  course subject that points at another school's course would be a
-  way to leak data across the tenant boundary, so the referenced rows
-  are looked up with the school filter applied.
+Two rules run through all of it: every query is scoped to a school (the
+school comes from the request context, never from the body), and every
+referenced row must belong to the same school, or it would be a way to
+leak data across the tenant boundary.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
-from typing import Any, Protocol, cast
+from typing import Any, cast
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
@@ -40,19 +32,6 @@ from app.db.models import (
     TeacherAssignment,
     User,
 )
-
-
-class _ScopedRow(Protocol):
-    """A row with an id and a school_id.
-
-    The academic models all have those two columns, and the lookup
-    helper needs both. The protocol keeps the helper generic without
-    losing the type of the row it returns.
-    """
-
-    id: uuid.UUID
-    school_id: uuid.UUID
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -81,11 +60,9 @@ async def _get_scoped(
     """Load a row by id, scoped to the school.
 
     Raises NotFoundError when the row does not exist *or* belongs to
-    another school. The two cases are deliberately indistinguishable.
-
-    The model is typed loosely because SQLAlchemy's mapped attributes
-    are not visible to the type checker through a generic parameter.
-    The callers annotate their own return types.
+    another school: the two cases are deliberately indistinguishable.
+    The model is typed loosely because the callers annotate their own
+    return types.
     """
     result = await session.execute(
         select(model).where(model.id == row_id, model.school_id == school_id)
@@ -99,8 +76,7 @@ async def _get_scoped(
 def _scoped[T](row: Any, _expected: type[T]) -> T:
     """Narrow the loosely-typed row the lookup helper returns.
 
-    The second argument is the expected model class; it is only there
-    to give the type checker something to bind `T` to.
+    The second argument only gives the type checker something to bind `T` to.
     """
     return cast(T, row)
 
@@ -149,10 +125,9 @@ async def create_period(
 ) -> AcademicPeriod:
     """Create a period.
 
-    Only one period per school can be the current one, which the
-    database enforces with a partial unique index. Marking a period
-    as current clears the flag on the others first, so the write
-    succeeds instead of failing on the constraint.
+    Only one period per school can be current (a partial unique index).
+    Marking one as current clears the flag on the others first, so the
+    write succeeds instead of failing on the constraint.
     """
     if end_date < start_date:
         raise ValidationError("end_date must be on or after start_date.")
@@ -754,21 +729,12 @@ async def list_members(
 ) -> list[tuple[SchoolMembership, Profile | None, str | None, bool, str | None]]:
     """List the school's members, joined with their profile.
 
-    The frontend used to build this with a PostgREST join. Doing it
-    server-side means one request instead of two, and the join is
-    scoped to the school in SQL rather than in the browser.
-
     Returns, per member, the membership, the profile, the email and
-    whether the account has a password yet (so the UI can show who
-    still needs to activate). Revoked memberships are excluded unless
-    ``include_revoked`` is set, which the admin management view uses to
-    show deactivated members too.
+    whether the account has a password yet. Revoked memberships are
+    excluded unless ``include_revoked`` is set.
     """
-    # The profile is joined on the left: a member without a profile
-    # still is a member of the school, and the name it has is in the
-    # account. With an inner join the members without a profile were
-    # missing from the directory, and the forms that offer a choice of
-    # teacher came out empty.
+    # A member without a profile is still a member: with an inner join they
+    # were missing from the directory and the teacher pickers came out empty.
     statement = (
         select(
             SchoolMembership,
@@ -803,12 +769,9 @@ async def list_teachers_for_student(
     Only the teachers of the student's own courses: a student does not
     get the staff directory of the school. Each teacher comes with the
     subjects they teach that student.
-
-    The profile is joined on the left: a teacher without a profile is
-    still a teacher, and the name it has is in the account. With an inner
-    join the teachers without a profile disappeared and the list came out
-    empty, so the student saw no teacher in their own subjects.
     """
+    # The profile is joined on the left: a teacher without a profile is
+    # still a teacher, and their name is in the account.
     result = await session.execute(
         select(
             TeacherAssignment.teacher_id,
@@ -859,13 +822,10 @@ async def list_classmates_for_student(
 ) -> list[tuple[uuid.UUID, str, str | None, list[str]]]:
     """The classmates of the student: the students of their own courses.
 
-    Only the classmates they actually have: a student does not get the
-    student directory of the school. Each one comes with the courses
-    they share with the student.
+    A student does not get the student directory of the school. Each
+    one comes with the courses they share with the student.
     """
-    # The enrollments of the student are one side of the join, and the
-    # ones of the classmate are the other: the same table twice, so it
-    # is aliased.
+    # The same table twice, once per side of the join, so it is aliased.
     mine = aliased(StudentEnrollment)
     theirs = aliased(StudentEnrollment)
 
@@ -898,8 +858,7 @@ async def list_classmates_for_student(
         names.setdefault(classmate_id, full_name)
         emails.setdefault(classmate_id, email)
         course_list = courses.setdefault(classmate_id, [])
-        # The courses are ids: they travel as text, the way the API
-        # sends them.
+        # The courses travel as text, the way the API sends ids.
         course_text = str(course_id)
         if course_text not in course_list:
             course_list.append(course_text)
@@ -959,9 +918,8 @@ async def list_study_plans(
 ) -> list[dict[str, Any]]:
     """The study plan, with what the school already has of it.
 
-    Each plan says whether its course exists already and how many
-    students are enrolled in it, so the admin sees what the import
-    would add before picking it.
+    Each plan says whether its course exists and how many students are
+    enrolled in it, so the admin sees what the import would add.
     """
     courses = {course.name: course for course in await list_courses(session, school_id=school_id)}
 
@@ -1000,9 +958,8 @@ async def import_study_plans(
 ) -> dict[str, Any]:
     """Create the courses of the picked plans, with their subjects.
 
-    The import is idempotent: a course that already exists is left
-    alone, and the subjects that the school already has are reused
-    instead of duplicated.
+    Idempotent: an existing course is left alone and the subjects the
+    school already has are reused instead of duplicated.
     """
     created_courses: list[str] = []
     skipped_courses: list[str] = []

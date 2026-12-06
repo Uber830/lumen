@@ -1,24 +1,9 @@
 """Domain exceptions and their HTTP mapping.
 
-The routers raise these instead of `HTTPException` so that the domain
-layer stays independent of FastAPI. A single exception handler
-registered in `main.py` translates them into responses, which keeps
-the error format consistent across every endpoint.
-
-Status code conventions:
-
-- 400 — the request is malformed in a way Pydantic could not catch.
-- 401 — the caller is not authenticated (no token, expired token).
-- 403 — the caller is authenticated but not allowed to do this.
-- 404 — the resource does not exist, or the caller may not know that
-  it exists (both cases are deliberately indistinguishable, so that
-  probing for other tenants' ids returns 404 rather than 403).
-- 409 — the request conflicts with the current state (duplicate email,
-  short code already taken).
-- 422 — the payload failed validation.
-- 502 — an upstream provider failed.
-- 503 — the service is unavailable: missing configuration, or the
-  database is not answering. Retrying may work.
+Routers raise these instead of `HTTPException`; the handler in `main.py` turns
+them into responses, so the error format is the same everywhere. 404 covers a
+missing resource and one the caller may not know about alike, so probing another
+tenant's ids returns 404 rather than 403.
 """
 
 from __future__ import annotations
@@ -48,7 +33,6 @@ class AppError(Exception):
         if status_code is not None:
             self.status_code = status_code
         self.extra = extra or {}
-        # Headers the response must carry, such as `Retry-After`.
         self.headers = headers or {}
 
     def to_payload(self) -> dict[str, Any]:
@@ -68,9 +52,8 @@ class AuthenticationError(AppError):
 class AccountLockedError(AppError):
     """The account exists but is locked.
 
-    It is only raised once the password has been verified: answering
-    "this account is locked" to a wrong password would tell whoever is
-    guessing that the email belongs to a real account.
+    Only raised once the password has been verified: "locked" as an answer to a
+    wrong password would confirm that the account exists.
     """
 
     status_code = 423
@@ -78,11 +61,7 @@ class AccountLockedError(AppError):
 
 
 class RateLimitedError(AppError):
-    """Too many attempts.
-
-    The response carries `Retry-After`, so the caller knows how long
-    to wait without guessing.
-    """
+    """Too many attempts. The response carries `Retry-After`."""
 
     status_code = 429
     code = "rate_limited"
@@ -95,9 +74,7 @@ class PermissionError_(AppError):
     code = "forbidden"
 
 
-# Exported under a non-conflicting name: `PermissionError` shadows the
-# builtin, and `from app.core.errors import PermissionError` would be a
-# footgun.
+# Exported under a non-conflicting name: `PermissionError` shadows the builtin.
 ForbiddenError = PermissionError_
 
 
@@ -115,6 +92,13 @@ class ConflictError(AppError):
     code = "conflict"
 
 
+class PayloadTooLargeError(AppError):
+    """The request body is larger than the endpoint accepts."""
+
+    status_code = 413
+    code = "payload_too_large"
+
+
 class ValidationError(AppError):
     """The payload is semantically invalid."""
 
@@ -122,20 +106,9 @@ class ValidationError(AppError):
     code = "unprocessable_entity"
 
 
-class UpstreamError(AppError):
-    """An external provider failed."""
-
-    status_code = 502
-    code = "bad_gateway"
-
-
 class ServiceUnavailableError(AppError):
-    """The service cannot serve the request right now.
-
-    Configuration and infrastructure, not the caller: a missing
-    database URL, or Postgres refusing connections. The caller is not
-    at fault and a retry may work once the service recovers.
-    """
+    """The service cannot serve the request: configuration or infrastructure, not
+    the caller. A retry may work."""
 
     status_code = 503
     code = "service_unavailable"
@@ -148,9 +121,9 @@ __all__ = [
     "ConflictError",
     "ForbiddenError",
     "NotFoundError",
+    "PayloadTooLargeError",
     "PermissionError_",
     "RateLimitedError",
     "ServiceUnavailableError",
-    "UpstreamError",
     "ValidationError",
 ]

@@ -3,28 +3,19 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-
-class SchoolRole(str, Enum):
-    school_admin = "school_admin"
-    teacher = "teacher"
-    student = "student"
-
-    # ruff: noqa: UP042 — SchoolRole is serialized as a string by FastAPI
-    # and the str base keeps JSON encoders portable. Switch to StrEnum once
-    # we drop Python 3.10/3.11 support.
+# The role of a member: the same enum the models and the database use.
+from app.db.enums import SchoolRole
 
 
 class UserInvitationRequest(BaseModel):
     """Body for POST /v1/users/invitations.
 
-    The school_id is optional: when omitted, the invitation is created
-    against the requester's primary school. The requester must be a
-    school_admin of that school.
+    ``school_id`` is optional: it defaults to the requester's primary
+    school, where the requester must be a school_admin.
     """
 
     email: EmailStr
@@ -32,12 +23,9 @@ class UserInvitationRequest(BaseModel):
     role: SchoolRole
     school_id: UUID | None = None
     is_primary: bool = True
-    # The courses a new student is enrolled in. A student without a
-    # course has no material to see: the admin picks the course when it
-    # creates the student.
+    # A student without a course has no material to see.
     course_ids: list[UUID] | None = None
-    # The course subjects a new teacher is assigned to. The assignment is
-    # what gives the teacher access to the material of the subject.
+    # The assignment gives the teacher access to the subject's material.
     course_subject_ids: list[UUID] | None = None
 
     @field_validator("full_name")
@@ -55,19 +43,15 @@ class UserInvitationResponse(BaseModel):
     role: SchoolRole
     school_id: UUID
     membership_id: UUID
-    # A single-use token the invited user redeems to set their first
-    # password and activate the account. There is no email provider yet,
-    # so the token is returned to the admin, who shares the activation
-    # link with the new user. None when the user already had a password
-    # (e.g. re-inviting someone who already activated).
+    # Single-use token to set a first password. There is no email
+    # provider yet, so the admin shares the link. None when the user
+    # already had a password.
     activation_token: str | None = None
 
 
 class BulkInvitationsRequest(BaseModel):
-    """Body for POST /v1/users/bulk-upload.
+    """Body for POST /v1/users/bulk-upload: one Auth user per row.
 
-    The frontend parses a CSV file and posts the resulting rows as a
-    single JSON array. The backend creates one Auth user per row.
     Failures are reported per row; the rest of the batch still runs.
     """
 
@@ -88,8 +72,7 @@ class BulkInvitationsResponse(BaseModel):
 class MembershipUpdate(BaseModel):
     """Body for PATCH /v1/users/memberships/{membership_id}.
 
-    Only ``revoked`` is supported for now: true deactivates the
-    membership, false reactivates it.
+    Only ``revoked`` is supported: true deactivates, false reactivates.
     """
 
     revoked: bool

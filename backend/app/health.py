@@ -1,13 +1,9 @@
 """Liveness and readiness probes.
 
-`/health` is a liveness probe: it never touches the database, so it
-always answers 200 while the process is alive.
-
-`/ready` is a readiness probe: it pings the database and checks that
-the schema is the one the backend expects. It answers 503 when
-Postgres is unreachable or when a migration was not applied, and it
-says which tables are missing. It never answers 500: a probe that
-raises is a probe that cannot tell an orchestrator what to do.
+`/health` never touches the database and answers 200 while the process is alive.
+`/ready` pings the database and checks the schema: it answers 503 when Postgres
+is unreachable or a migration is missing, and never 500 — a probe that raises
+cannot tell an orchestrator what to do.
 """
 
 from __future__ import annotations
@@ -17,6 +13,7 @@ import logging
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
 
+from app.config import get_settings
 from app.db import session as db_session
 from app.db.schema_check import SchemaStatus, schema_status
 
@@ -32,16 +29,21 @@ def _degraded(
     missing: tuple[str, ...] = (),
     missing_columns: tuple[str, ...] = (),
 ) -> JSONResponse:
-    """A 503 with the same shape every failure uses."""
+    """A 503 with the same shape every failure uses.
+
+    The names of the missing tables and columns map the schema, so they only travel
+    outside production: the probe is unauthenticated and the detail belongs in the logs.
+    """
     content: dict[str, object] = {
         "status": "degraded",
         "database": database,
         "detail": detail,
     }
-    if missing:
-        content["missing_tables"] = list(missing)
-    if missing_columns:
-        content["missing_columns"] = list(missing_columns)
+    if not get_settings().is_production:
+        if missing:
+            content["missing_tables"] = list(missing)
+        if missing_columns:
+            content["missing_columns"] = list(missing_columns)
     return JSONResponse(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         content=content,
@@ -63,11 +65,7 @@ def health() -> dict[str, str]:
 
 @router.get("/ready", status_code=status.HTTP_200_OK)
 async def ready() -> JSONResponse:
-    """Readiness probe.
-
-    Answers 503 when the database is unreachable or when its schema
-    is out of date, with a message that says what to do about it.
-    """
+    """Readiness probe: 503 when the database or its schema is not usable."""
     database_ok = await db_session.check_database()
 
     if not database_ok:
@@ -76,7 +74,6 @@ async def ready() -> JSONResponse:
             database=False,
         )
 
-    # The database answers; is its schema the one we expect?
     try:
         schema = await _check_schema()
     except Exception:

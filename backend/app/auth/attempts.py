@@ -1,14 +1,7 @@
-"""The trail of the sign-in attempts.
+"""The trail of the sign-in attempts: the rate limit and the account lock.
 
-Two jobs live here:
-
-- the **rate limit**: five failed attempts per minute, counted per
-  email and per address;
-- the **lock**: an account that fails too many times stops signing in
-  until the lock expires.
-
-The email is never stored. Only its HMAC is, so the table is safe to
-read when the sign-ins are audited: it is not a list of customers.
+The email is never stored, only its HMAC, so the table is safe to read when
+the sign-ins are audited: it is not a list of customers.
 """
 
 from __future__ import annotations
@@ -23,18 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import LoginAttempt, User
 
-# The outcome recorded for each kind of attempt.
 OUTCOME_SUCCESS = "success"
 OUTCOME_INVALID = "invalid_credentials"
 OUTCOME_LOCKED = "locked"
 
 
 def hash_email(email: str, secret: str) -> str:
-    """The HMAC of an email, as a hex digest.
-
-    It is keyed, so the hash of an email cannot be matched against a
-    table of known hashes without the secret.
-    """
+    """Keyed HMAC of an email, as a hex digest: without the secret it cannot
+    be matched against a table of known hashes."""
     normalized = email.strip().lower().encode()
     return hmac.new(secret.encode(), normalized, hashlib.sha256).hexdigest()
 
@@ -65,12 +54,10 @@ async def count_failures(
     ip_address: str | None,
     window: timedelta,
 ) -> int:
-    """How many failed attempts happened in the window.
+    """Failed attempts in the window, for the email and the address.
 
-    The pair counts: the same email from the same address. Counting
-    the address alone would punish a school behind a single NAT, where
-    every teacher shares one address; counting the email alone would
-    let a guesser walk away from the limit by changing the address.
+    Counting the address alone punishes a school behind a single NAT; counting
+    the email alone lets a guesser walk away from the limit by changing address.
     """
     since = datetime.now(UTC) - window
     conditions = [LoginAttempt.email_hash == email_hash]
@@ -86,6 +73,27 @@ async def count_failures(
             LoginAttempt.created_at >= since,
             LoginAttempt.outcome != OUTCOME_SUCCESS,
             and_(*conditions),
+        )
+    )
+    return int(result.scalar_one())
+
+
+async def count_failures_by_email(
+    session: AsyncSession,
+    *,
+    email_hash: str,
+    window: timedelta,
+) -> int:
+    """Failed attempts of an email in the window: the lock counts the email alone,
+    so a guesser who changes address on every attempt never reaches the threshold."""
+    since = datetime.now(UTC) - window
+    result = await session.execute(
+        select(func.count())
+        .select_from(LoginAttempt)
+        .where(
+            LoginAttempt.created_at >= since,
+            LoginAttempt.outcome != OUTCOME_SUCCESS,
+            LoginAttempt.email_hash == email_hash,
         )
     )
     return int(result.scalar_one())
@@ -109,6 +117,7 @@ __all__ = [
     "OUTCOME_LOCKED",
     "OUTCOME_SUCCESS",
     "count_failures",
+    "count_failures_by_email",
     "hash_email",
     "is_locked",
     "lock_account",

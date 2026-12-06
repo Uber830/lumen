@@ -345,8 +345,8 @@ El criterio central es probar tanto accesos permitidos como denegados.
 Una fase no se considera terminada si solo funciona la ruta feliz.
 
 Las pruebas de aislamiento entre tenants viven en
-`backend/tests/test_tenant_isolation.py`. Las de permisos, en
-`backend/tests/test_permissions.py`.
+`backend/tests/api/test_tenant_isolation.py`. Las de permisos, en
+`backend/tests/api/core/test_permissions.py`.
 
 Referencia oficial consultada para las políticas que siguen en la base:
 
@@ -525,8 +525,6 @@ Variables privadas del backend:
   catálogo mientras vive en el disco; por defecto `backend/var/materiales`)
 - `UPLOADS_DIR` (la carpeta de los archivos de la aplicación; por defecto
   `backend/var/archivos`)
-- `PUBLIC_BASE_URL` (la dirección pública del API, para armar las URLs de los
-  archivos)
 - `COOKIE_DOMAIN` (opcional; hace falta si el frontend y la API viven
   en subdominios distintos, para que el servidor del frontend pueda
   leer la cookie durante el SSR)

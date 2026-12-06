@@ -1,16 +1,9 @@
 """The team of administrators of the school.
 
-Two ranks live inside the school, and the difference has to be visible
-in the interface and not only in the backend:
-
-- **principal**: runs the school. It closes the academic periods,
-  invites the rest of the team and changes the identity of the school.
-- **secundario**: helps with the community and the academic structure.
-
-The school always keeps **one principal**: the rank is handed over from
-one person to another, and the team cannot demote or remove the last
-one, because then nobody would be able to close a period, invite a
-colleague or change the identity.
+Two ranks: **principal** (closes the periods, invites the team, changes
+the identity of the school) and **secundario**. The school always keeps
+one principal: the rank is handed over, never duplicated, and the last
+one cannot be demoted or removed.
 """
 
 from __future__ import annotations
@@ -28,11 +21,7 @@ from app.db.models import Profile, SchoolMembership, User
 
 
 async def list_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dict[str, Any]]:
-    """The administrators of the school, with their rank.
-
-    Each one carries the permissions of its rank, so the detail can
-    show what the rank can do instead of leaving it implicit.
-    """
+    """The administrators of the school, with their rank and its permissions."""
     result = await session.execute(
         select(
             SchoolMembership.id,
@@ -76,9 +65,8 @@ async def list_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dict[
                 "admin_role": rank.value,
                 "status": "inactivo" if revoked_at is not None else "activo",
                 "account_activated": bool(password_hash),
-                # What this rank may do, spelled out for the detail:
-                # the string is the contract with the interface, and
-                # the label is what the person reads.
+                # The string is the contract with the interface; the
+                # label is what the person reads.
                 "permissions": [
                     {
                         "permission": permission,
@@ -113,11 +101,8 @@ async def set_rank(
 ) -> dict[str, Any]:
     """Change the rank of an administrator.
 
-    The school has **one** principal: the rank is handed over, never
-    duplicated, so promoting somebody while there is already a
-    principal is refused. The last principal cannot be demoted either:
-    the school would be left without anyone able to close a period or
-    invite a colleague.
+    Promoting a second principal is refused, and so is demoting the
+    last one: the rank is handed over with ``transfer_principal``.
     """
     membership = await _membership_of(session, school_id, membership_id)
 
@@ -155,9 +140,8 @@ async def transfer_principal(
 ) -> dict[str, Any]:
     """Hand the principal rank over to another administrator.
 
-    The rank moves from one person to another in a single step, so the
-    school is never left without a principal. The administrator who
-    gives it away stays in the team, as a secondary.
+    It moves in a single step, so the school is never left without one;
+    the giver stays in the team as a secondary.
     """
     giver = await _membership_of(session, school_id, giver_membership_id)
     target = await _membership_of(session, school_id, target_membership_id)
@@ -181,7 +165,7 @@ async def transfer_principal(
     target.admin_role = SchoolAdminRole.PRINCIPAL
     giver.admin_role = SchoolAdminRole.SECUNDARIO
     await session.commit()
-    return {"membership_id": str(target.id), "admin_role": target.admin_role.value}
+    return {"membership_id": str(target.id), "admin_role": SchoolAdminRole.PRINCIPAL.value}
 
 
 async def remove(
@@ -189,11 +173,7 @@ async def remove(
     school_id: uuid.UUID,
     membership_id: uuid.UUID,
 ) -> None:
-    """Remove an administrator from the team.
-
-    The last principal cannot be removed: the school would be left
-    without anyone able to close a period or invite a colleague.
-    """
+    """Remove an administrator from the team; the last principal cannot be removed."""
     membership = await _membership_of(session, school_id, membership_id)
 
     if membership.admin_role == SchoolAdminRole.PRINCIPAL:
