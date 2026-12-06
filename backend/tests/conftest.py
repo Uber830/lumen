@@ -314,7 +314,7 @@ def make_user(engine):
 
     There is no sign-up endpoint to go through.
     """
-    from tests.support import create_test_user
+    from tests.support.users import create_test_user
 
     def _create(
         email: str,
@@ -341,7 +341,7 @@ def platform_admin(engine) -> dict[str, str]:
 
     from app.db.enums import PlatformRoleKind
     from app.db.models import PlatformRole
-    from tests.support import create_test_user
+    from tests.support.users import create_test_user
 
     email = "platform@example.com"
     user_id = create_test_user(

@@ -1,7 +1,7 @@
 """ICFES scoring module.
 
 Pure functions: no I/O, no calls to the database. These are exercised against
-fixtures by tests/test_icfes_scoring.py.
+fixtures by tests/unit/icfes/test_scoring.py.
 
 The scoring rules:
 

@@ -345,8 +345,8 @@ El criterio central es probar tanto accesos permitidos como denegados.
 Una fase no se considera terminada si solo funciona la ruta feliz.
 
 Las pruebas de aislamiento entre tenants viven en
-`backend/tests/test_tenant_isolation.py`. Las de permisos, en
-`backend/tests/test_permissions.py`.
+`backend/tests/api/test_tenant_isolation.py`. Las de permisos, en
+`backend/tests/api/core/test_permissions.py`.
 
 Referencia oficial consultada para las políticas que siguen en la base:
 

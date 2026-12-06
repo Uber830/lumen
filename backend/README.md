@@ -119,7 +119,7 @@ app/
 migrations/          migraciones SQL de este proyecto
 seeds/               datos semilla de este proyecto
 alembic/             andamiaje para el diff de esquema (el esquema vive en SQL)
-tests/               la suite de pytest
+tests/               la suite de pytest (support/, unit/ y api/)
 Dockerfile           imagen de producción multi-etapa
 ```
 
@@ -398,9 +398,9 @@ Para escribir una migración nueva:
 1. se escribe el SQL en `backend/migrations/<fecha>_<qué>.sql`;
 2. se corre `./scripts/dev-db.sh migrate` desde la raíz (o `reset` si la
    base de desarrollo se puede perder);
-3. `backend/tests/test_schema_drift.py` compara los modelos con las
-   migraciones y `backend/tests/test_migrations.py` las aplica en una base
-   limpia: un desajuste rompe el build en vez de aparecer en runtime.
+3. `backend/tests/unit/db/test_schema_drift.py` compara los modelos con
+   las migraciones y `backend/tests/api/db/test_migrations.py` las aplica en
+   una base limpia: un desajuste rompe el build en vez de aparecer en runtime.
 
 Alembic no es una segunda fuente de migraciones. `backend/alembic/` es
 andamiaje para `alembic revision --autogenerate`, que contrasta los modelos
@@ -442,6 +442,22 @@ uv run mypy                            # tipos
 Los correos de las pruebas usan el dominio `@example.com`: el fixture
 `cleanup_users` borra esas filas entre pruebas.
 
+### Layout
+
+Las pruebas espejean `app/`: cada módulo tiene su carpeta, y el nivel
+superior dice qué necesita la prueba.
+
+```
+tests/
+  conftest.py        los fixtures (sesión, engine, cliente, limpieza)
+  support/           lo compartido: academics.py (colegios de prueba) y
+                     users.py (cuentas y sign-in)
+  unit/<módulo>/     sin app ni base de datos: lógica pura y chequeos
+                     estáticos (core/, db/, icfes/)
+  api/<módulo>/      con la app y un Postgres real; los archivos sueltos
+                     de `api/` son los que cruzan varios módulos
+```
+
 ---
 
 ## Permisos
@@ -461,7 +477,7 @@ Dos reglas que sigue el código:
   sondear los ids de otros tenants. Si sí pertenece pero con otro rol, ahí
   sí es un 403: ya sabe que existe.
 
-`tests/test_tenant_isolation.py` cubre los escenarios entre tenants.
+`tests/api/test_tenant_isolation.py` cubre los escenarios entre tenants.
 
 ---
 
