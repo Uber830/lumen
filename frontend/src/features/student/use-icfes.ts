@@ -1,7 +1,6 @@
-// The student's ICFES attempts.
-// A simulation is a set of questions published by the school: the student starts
-// an attempt, answers and finalizes it. The answer keys stay in the backend,
-// which scores it, so the browser cannot be manipulated.
+// A simulation is a set of questions published by the school: the student starts an attempt,
+// answers and finalizes it. The answer keys stay in the backend, which scores it, so the browser
+// cannot be manipulated.
 
 import {
   useMutation,
@@ -18,7 +17,7 @@ const icfesKeys = {
 };
 
 /** The simulations the student may take: the API scopes the list to the caller's school and the
- *  drafts are filtered out here. */
+ * drafts are filtered out here. */
 export function useIcfesSimulations(
   schoolId: string | null,
 ): UseQueryResult<IcfesSimulation[], Error> {
@@ -32,8 +31,8 @@ export function useIcfesSimulations(
   });
 }
 
-/** Start an attempt at a simulation: the response carries the attempt id and the questions, without
- *  the answer keys. */
+/** Start an attempt at a simulation: the response carries the attempt id and the questions,
+ * without the answer keys. */
 export function useStartIcfesAttempt(): UseMutationResult<IcfesAttemptStart, Error, string> {
   return useMutation({
     mutationFn: (simulationId: string) =>

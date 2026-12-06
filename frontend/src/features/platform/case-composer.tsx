@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
 import type { PickedAttachment } from "@/features/admin/support-attachments";
@@ -10,7 +10,7 @@ import { CaseMessageForm } from "@/features/support/case-message-form";
 import { useAnswerCase, useUploadCaseAttachment } from "@/lib/platform/hooks";
 import type { CaseSummary } from "@/lib/platform/types";
 
-/** The answer of the platform team: one or several cases at once, the same body, one turn each. */
+/** One or several cases at once, the same body, one turn each. */
 export function CaseComposer({
   open,
   cases,
@@ -27,11 +27,9 @@ export function CaseComposer({
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const pendingRef = useRef(0);
 
   const recipients = cases.map((item) => item.school_name ?? item.opened_by_name);
-  // A file lives in the store of the school: a case that does not
-  // belong to one has nowhere to keep it.
+  // A file lives in the store of the school: a case without one has nowhere to keep it.
   const canAttach = cases.length > 0 && cases.every((item) => item.school_id);
 
   async function onSubmit() {
@@ -41,8 +39,7 @@ export function CaseComposer({
     }
     setProblem(null);
     try {
-      // One copy of the files per school: the cases of the same school
-      // share it, the ones of another school get their own.
+      // One copy of the files per school: the cases of the same school share it.
       const copies = planAttachmentCopies(cases, attachments);
       const paths = new Map<string, string[]>();
       for (const copy of copies) {

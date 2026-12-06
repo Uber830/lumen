@@ -1,7 +1,5 @@
-// The landing of the public site.
-// A fixed set of blocks filled with the content the API serves; the ones that
-// are not published are simply not in the copy. The skip link is the first
-// element of the page, so it is the first thing a keyboard reaches.
+// A fixed set of blocks filled with the content the API serves; the ones that are not
+// published are not in the copy. The skip link is the first element a keyboard reaches.
 
 import { useSiteContent } from "../use-site-content";
 import { CatalogIndex } from "./catalog-index";
@@ -58,7 +56,6 @@ export function LandingPage() {
   );
 }
 
-/** While the content is on its way, the page keeps its shape. */
 function LandingSkeleton() {
   return (
     <div className="idx-site min-h-screen">
@@ -72,7 +69,6 @@ function LandingSkeleton() {
   );
 }
 
-/** When the content does not arrive, the page says so and offers a retry. */
 function LandingError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="idx-site flex min-h-screen items-center justify-center px-5">

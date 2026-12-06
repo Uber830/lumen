@@ -83,17 +83,15 @@ function PeriodosPage() {
   const [end, setEnd] = useState("");
   const [dateError, setDateError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  // The period the admin is about to close.
   const [toClose, setToClose] = useState<SchoolPeriod | null>(null);
 
-  // The frontend does not decide what the rank may do: it receives the
-  // list from the API. A closed action is disabled **with the reason**,
-  // not invisible.
+  // The frontend does not decide what the rank may do: it receives the list from the API. A closed
+  // action is disabled **with the reason**, not invisible.
   const canClose = session.permissions.includes("periods.close");
   const current = (periods.data ?? []).find((period) => period.status === "vigente") ?? null;
 
-  // The reason of a control that does not work is read by the screen
-  // reader, not only by the mouse that rests on it.
+  // The reason of a control that does not work is read by the screen reader, not only by the mouse
+  // that rests on it.
   const closeReason = !canClose
     ? "Cerrar un periodo lo hace el administrador principal del colegio."
     : !current
@@ -110,8 +108,7 @@ function PeriodosPage() {
     event.preventDefault();
     if (!name.trim() || !start || !end) return;
     if (start > end) {
-      // Say it instead of failing silently: the admin would think the
-      // button is broken.
+      // Say it instead of failing silently: the admin would think the button is broken.
       setDateError("La fecha de fin no puede ser anterior a la de inicio.");
       return;
     }

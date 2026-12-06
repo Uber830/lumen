@@ -5,9 +5,7 @@ import { answerFromRow, answerPayload } from "@/features/student/use-evaluations
 import type { EvaluationAnswer } from "@/lib/api/types";
 import { safeFileName } from "@/lib/storage/files";
 
-/**
- * The contract with the API: one shape per answer; two or none is rejected.
- */
+/** The contract with the API: one shape per answer; two or none is rejected. */
 describe("the answer payload", () => {
   it("sends only the index of the chosen option", () => {
     expect(answerPayload("q1", { kind: "multiple_choice", index: 2 })).toEqual({
@@ -38,7 +36,6 @@ describe("the answer payload", () => {
   });
 });
 
-/** A stored answer, as the API returns it. */
 function storedAnswer(changes: Partial<EvaluationAnswer>): EvaluationAnswer {
   return {
     id: "a1",

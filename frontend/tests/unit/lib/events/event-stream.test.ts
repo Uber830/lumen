@@ -8,9 +8,8 @@ const mocks = vi.hoisted(() => ({
   refreshSession: vi.fn(async () => true),
 }));
 
-// Only the session refresh is faked: the address of the API comes from
-// the real module, so a change in its shape (a string that becomes a
-// function, say) breaks this test instead of the app.
+// Only the session refresh is faked: the address of the API comes from the real module,
+// so a change in its shape breaks this test instead of the app.
 vi.mock("@/lib/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/client")>();
   return { ...actual, refreshSession: mocks.refreshSession };
@@ -18,8 +17,7 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
 
 type StreamModule = typeof import("@/lib/events/event-stream");
 
-// The module keeps its state (the connection, the handlers) in itself,
-// so it is reloaded before each test to start from a clean sheet.
+// The module keeps its state in itself, so it is reloaded before each test.
 let stream: StreamModule;
 const mounted: (() => Promise<void>)[] = [];
 
@@ -36,7 +34,6 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-/** Mount a tree and return the way to take it down. */
 async function open(node: ReactNode) {
   const { cleanup } = await mount(node);
   mounted.push(cleanup);

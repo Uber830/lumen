@@ -1,7 +1,6 @@
-// The login of the public site.
-// Same visual direction as the landing. The miniature of the index in the left
-// column is illustrative: a public screen cannot publish the client schools.
-// The form has six states and each one reads without relying on the colour.
+// Same visual direction as the landing. The miniature of the index in the left column is
+// illustrative: a public screen cannot publish the client schools. The form has six states and
+// each one reads without relying on the colour.
 
 import { useEffect, useId, useMemo, useState } from "react";
 
@@ -87,7 +86,6 @@ export function LoginPage({
   return (
     <div className="idx-site min-h-screen">
       <div className="grid min-h-screen lg:grid-cols-[42fr_58fr]">
-        {/* --- The left column: what is waiting for you --- */}
         <aside className="flex flex-col justify-between border-b border-line bg-paper px-5 py-10 sm:px-10 lg:border-r lg:border-b-0 lg:py-14">
           <div>
             <div className="flex items-center justify-between gap-4">
@@ -111,7 +109,6 @@ export function LoginPage({
               Todo el material habilitado para su institución, en el mismo lugar.
             </p>
 
-            {/* A miniature of the index. The rows are illustrative. */}
             <div className="mt-10">
               <table className="w-full max-w-[420px] border-collapse text-left">
                 <caption className="sr-only">
@@ -162,7 +159,6 @@ export function LoginPage({
           </p>
         </aside>
 
-        {/* --- The right column: the form --- */}
         <main className="relative z-10 flex items-center justify-center px-5 py-14 sm:px-10">
           <div className="w-full max-w-[420px]">
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-3">Acceso</p>
@@ -322,7 +318,7 @@ export function LoginPage({
 }
 
 /** The state a failed sign-in leaves the form in. The message never says whether the email exists:
- *  that answer is an account enumerator. */
+ * that answer is an account enumerator. */
 function toFormState(error: unknown): FormState {
   const apiError = error instanceof ApiError ? error : findApiError(error);
 
@@ -372,7 +368,6 @@ function toFormState(error: unknown): FormState {
   };
 }
 
-/** The API error, even when it arrives wrapped in another error. */
 function findApiError(error: unknown): ApiError | null {
   if (error instanceof ApiError) return error;
   if (error instanceof Error && error.cause instanceof ApiError) return error.cause;
@@ -386,7 +381,6 @@ function readRetryAfter(error: ApiError): number {
   return 60;
 }
 
-/** Seconds, as minutes and seconds. */
 function formatSeconds(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
@@ -394,7 +388,6 @@ function formatSeconds(seconds: number): string {
   return `${minutes} min ${rest.toString().padStart(2, "0")} s`;
 }
 
-/** The eye of the password field. */
 function EyeIcon({ visible }: { visible: boolean }) {
   return (
     <svg

@@ -1,7 +1,5 @@
-// The student's ICFES runner.
-// A simulation is a set of published questions: the student answers them and
-// finalizes the attempt. The backend scores it against the answer keys, which
-// never reach the browser; this one only sends the chosen options.
+// The backend scores the attempt against the answer keys, which never reach the
+// browser: this one only sends the chosen options.
 
 import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, Send, Target } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -28,8 +26,7 @@ export function IcfesRunner({
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState<IcfesAttemptScore | null>(null);
-  // The attempt starts now: the backend does not expose when an
-  // attempt was opened, so the clock is anchored to this screen.
+  // The backend does not expose when an attempt was opened, so the clock starts here.
   const [startedAt] = useState(() => new Date().toISOString());
 
   const { mutate: startAttempt } = start;

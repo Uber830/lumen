@@ -1,4 +1,3 @@
-// The types of the editorial catalog, as the API answers them.
 // They mirror `backend/app/platform/catalog_schemas.py`. The closed catalogs (types, areas,
 // grades) are never hardcoded here: they come from `GET /v1/platform/catalog-options`.
 
@@ -121,7 +120,6 @@ export interface SchoolSummary {
   total: number;
 }
 
-/** One material of the catalog, as the sheet of a school shows it. */
 interface SchoolCatalogItem {
   id: string;
   code: string;
@@ -129,11 +127,9 @@ interface SchoolCatalogItem {
   type: string;
   area: string;
   status: MaterialStatus;
-  /** Whether the school can see it right now. */
   enabled: boolean;
 }
 
-/** One school with its figures and its coverage of the catalog. */
 export interface SchoolDetail {
   id: string;
   name: string;
@@ -147,7 +143,6 @@ export interface SchoolDetail {
   catalog: SchoolCatalogItem[];
 }
 
-/** The school and the administrator that are registered. */
 export interface RegisteredSchool {
   school_id: string;
   admin_user_id: string;
@@ -202,7 +197,7 @@ export interface UploadResult {
   duplicate_of: { id: string; code: string } | null;
 }
 
-/** The lifecycle, as the panel shows it. The backend decides the moves. */
+/** The lifecycle as the panel shows it; the backend decides the moves. */
 export const MATERIAL_STATUS_LABEL: Record<MaterialStatus, string> = {
   draft: "Borrador",
   review: "En revisión",
@@ -221,8 +216,8 @@ export const MATERIAL_STATUS_TONE: Record<
   archived: "danger",
 };
 
-/** What each state means for the school that gets the piece: the names say where the piece
- *  is, these lines say what the school can expect from it. */
+/** What each state means for the school that gets the piece: the names say where the piece is,
+ * these lines say what the school can expect from it. */
 export const MATERIAL_STATUS_HINT: Record<MaterialStatus, string> = {
   draft: "Se puede seguir completando",
   review: "Pendiente de visto bueno",
@@ -230,7 +225,6 @@ export const MATERIAL_STATUS_HINT: Record<MaterialStatus, string> = {
   archived: "Retirado del catálogo",
 };
 
-// The support desk
 // The levels, the states and the channels come from the API (`GET /v1/platform/case-options`):
 // the frontend never hardcodes them.
 
@@ -260,7 +254,6 @@ interface CaseMessage {
   created_at: string;
 }
 
-/** One movement of the platform, shown inside a case. */
 interface CaseAuditEvent {
   id: string;
   event_type: string;
@@ -290,7 +283,6 @@ export interface CaseSummary {
 export interface CaseDetail extends CaseSummary {
   messages: CaseMessage[];
   audit: CaseAuditEvent[];
-  /** Whether the case can still be closed. */
   can_resolve: boolean;
 }
 
@@ -301,7 +293,6 @@ export interface CaseOptions {
   categories: string[];
 }
 
-/** How urgent a case is, as the panel shows it. */
 export const CASE_LEVEL_LABEL: Record<CaseLevel, string> = {
   info: "Info",
   aviso: "Aviso",
@@ -314,7 +305,6 @@ export const CASE_LEVEL_TONE: Record<CaseLevel, "info" | "warning" | "danger"> =
   urgente: "danger",
 };
 
-/** The state of a case, as the panel shows it. */
 export const CASE_STATUS_LABEL: Record<CaseStatus, string> = {
   abierto: "Abierto",
   en_espera: "En espera",
@@ -344,8 +334,8 @@ export const CASE_CATEGORY_LABEL: Record<CaseCategory, string> = {
   otro: "Otro",
 };
 
-/** The movements of the platform, as the panel reads them. The backend writes the type of
- *  the event; the label is the one the platform team reads. */
+/** The movements of the platform as the panel reads them. The backend writes the type of the
+ * event; the label is the one the platform team reads. */
 const AUDIT_EVENT_LABEL: Record<string, string> = {
   "material.created": "Material creado en el catálogo",
   "material.updated": "Metadatos del material editados",
@@ -357,7 +347,6 @@ const AUDIT_EVENT_LABEL: Record<string, string> = {
   "support.case_resolved": "Caso cerrado",
 };
 
-/** The label of a movement, or its own name when it is not known. */
 export function auditEventLabel(eventType: string): string {
   return AUDIT_EVENT_LABEL[eventType] ?? eventType;
 }

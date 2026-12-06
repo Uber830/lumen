@@ -9,9 +9,8 @@ import {
 } from "@/features/notifications/format";
 import type { NotificationKind } from "@/lib/api/types";
 
-// The hooks need a QueryClientProvider, so their surface is checked as
-// types in notifications-types.test.ts. The parts that run on their own
-// — the icons, the kinds by role, the "how long ago" label — are here.
+// The hooks need a QueryClientProvider, so their surface is checked as types in
+// notifications-types.test.ts; only the parts that run on their own are here.
 
 const ALL_KINDS: NotificationKind[] = [
   "task_assigned",

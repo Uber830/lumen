@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { Button, Chip, PageHeader, SectionCard } from "@/components/ui-kit";
+import { Button, PageHeader, SectionCard } from "@/components/ui-kit";
 import {
   COLOR_SAMPLES,
   colorContrast,
@@ -44,7 +44,6 @@ export const Route = createFileRoute("/admin/personalizacion")({
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/png", "image/svg+xml", "image/jpeg"];
 
-/** The sections the preview shows: the top of the sidebar of the school. */
 const PREVIEW_NAV = [
   { label: "Dashboard", icon: LayoutGrid },
   { label: "Biblioteca", icon: BookOpen },
@@ -121,7 +120,6 @@ function Personalizacion() {
       return;
     }
 
-    // The preview of the file that was chosen, shown right away.
     const preview = await readAsDataUrl(file);
     setLogoPreview(preview);
     setLogoName(file.name);
@@ -333,8 +331,6 @@ function Personalizacion() {
           title="Vista previa"
           description="Así se ve la barra lateral del colegio con los cambios"
         >
-          {/* A mock of the sidebar: the brand on top and the first
-              sections of the navigation, the way the admin finds them. */}
           <div className="rounded-idx border border-border bg-secondary px-3 py-3.5">
             <div className="flex items-center gap-3 px-1">
               <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-idx bg-card">
@@ -397,7 +393,6 @@ function Personalizacion() {
   );
 }
 
-/** The file as a data URL, so the preview is the real image. */
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

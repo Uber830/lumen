@@ -1,6 +1,5 @@
-// Billing domain types: the plan of a school and what it enables.
 // The app does not sell anything: the platform team sets the plan when the school is
-// registered. These types are what the hooks read.
+// registered.
 
 export type Entitlement = {
   school_id: string;

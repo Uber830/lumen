@@ -21,7 +21,6 @@ import { useTeacherEvaluations } from "@/features/teacher/use-evaluations";
 import { useMyCourseSubjects } from "@/features/teacher/use-my-course-subjects";
 import { usePaginated } from "@/lib/use-paginated";
 
-/** The date of a due date, as the table shows it. */
 function formatDate(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -49,7 +48,6 @@ export function Evaluaciones() {
   const [tab, setTab] = useState("pending");
   const [course, setCourse] = useState("all");
   const [query, setQuery] = useState("");
-  // The evaluation being read, if any.
   const [reviewId, setReviewId] = useState<string | null>(null);
 
   const courses = useMemo(
@@ -57,8 +55,8 @@ export function Evaluaciones() {
     [myCourseSubjects.items],
   );
 
-  // The state of an evaluation comes from its attempts: the ones that
-  // are not graded yet are work that waits.
+  // The state of an evaluation comes from its attempts: the ones that are not graded yet are work
+  // that waits.
   const gradedEvaluations = useMemo(
     () =>
       evaluations.items.filter(
@@ -96,13 +94,11 @@ export function Evaluaciones() {
   // The list is cut in pages, the same way the lists of the admin are.
   const { visible: visibleRows, page, pageCount, total, pageSize, setPage } = usePaginated(visible);
 
-  // The evaluation being read.
   const reviewed = useMemo(
     () => evaluations.items.find((item) => item.id === reviewId) ?? null,
     [evaluations.items, reviewId],
   );
 
-  // The course of each subject, for the roster of the sheet.
   const courseIdOf = (courseSubjectId: string) =>
     myCourseSubjects.items.find((item) => item.id === courseSubjectId)?.course_id ?? "";
 
@@ -132,7 +128,6 @@ export function Evaluaciones() {
             value={query}
             onChange={(value) => {
               setQuery(value);
-              // A new search starts again on the first page.
               setPage(1);
             }}
             placeholder="Buscar evaluación"

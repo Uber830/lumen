@@ -1,4 +1,3 @@
-// The review of a task.
 // The delivery of each student: what they wrote, the file they sent and the grade it carries.
 // The consignas and the criteria are folded at the top and the material of the task is under
 // the sheet. The foot grades: it opens the note and the comment and saves them.
@@ -44,7 +43,6 @@ export function TaskReview({
   taskTitle: string;
   /** The points of the task, when it is graded with points. */
   maxScore: number | null;
-  /** The file the teacher attached to the task. */
   attachmentPath: string | null;
   attachmentName: string | null;
   attachmentType: string | null;
@@ -80,8 +78,8 @@ export function TaskReview({
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [deliveries.data, roster.students]);
 
-  // The student on the sheet: the one the teacher picked, or, while the
-  // teacher has not picked anyone, the first one with work waiting.
+  // The student on the sheet: the one the teacher picked, or, while the teacher has not picked
+  // anyone, the first one with work waiting.
   const studentId = useMemo(() => {
     if (selectedId && students.some((student) => student.id === selectedId)) return selectedId;
     const first = students.find((student) => student.state === "pending") ?? students[0];
@@ -93,7 +91,6 @@ export function TaskReview({
   const alreadyGraded = delivery?.status === "graded" || delivery?.grade !== null;
   const student = students.find((item) => item.id === studentId) ?? null;
 
-  /** Open the note of the student that is being read. */
   function openGrade() {
     if (!delivery) return;
     setGrade(delivery.grade !== null ? String(delivery.grade) : "");
@@ -102,13 +99,12 @@ export function TaskReview({
     setGrading(true);
   }
 
-  /** Save the note and the comment of the delivery. */
   async function saveGrade() {
     if (!delivery) return;
     const parsed = Number(grade.trim().replace(",", "."));
     if (!Number.isFinite(parsed) || parsed < 0) {
-      // The teacher is told why nothing happened: a note that is not
-      // a number cannot be saved, and silence would look like a bug.
+      // The teacher is told why nothing happened: a note that is not a number cannot be saved, and
+      // silence would look like a bug.
       setGradeError("La nota tiene que ser un número mayor o igual a cero.");
       return;
     }
@@ -126,8 +122,8 @@ export function TaskReview({
       return;
     }
     setGrading(false);
-    // The sheet stays on the student that was just graded: the teacher
-    // reads the note they gave before moving on to the next one.
+    // The sheet stays on the student that was just graded: the teacher reads the note they gave
+    // before moving on to the next one.
     setSelectedId(delivery.student_id);
   }
 
@@ -258,7 +254,6 @@ export function TaskReview({
               </div>
             ) : null}
 
-            {/* The material the teacher gave to the course. */}
             {attachmentPath ? (
               <div className="rounded-idx border border-border bg-muted/30 p-3">
                 <p className="mb-2 flex items-center gap-2 text-[12.2px] font-medium text-foreground/80">
@@ -277,7 +272,6 @@ export function TaskReview({
         ) : null}
       </ReviewSheet>
 
-      {/* The note: the number and the comment of the teacher. */}
       <Dialog open={grading} onOpenChange={setGrading}>
         <DialogContent>
           <DialogHeader>

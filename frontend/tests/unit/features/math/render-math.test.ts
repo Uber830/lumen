@@ -1,7 +1,3 @@
-// The drawing of the formulas: LaTeX in the text is drawn by the app. The cases
-// that matter are a formula inside the sentence, one on its own line, and a text
-// that is not a formula at all (a price is not mathematics).
-
 import { describe, expect, it } from "vite-plus/test";
 
 import { renderMath } from "@/features/math/render-math";

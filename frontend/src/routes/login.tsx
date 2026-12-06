@@ -25,9 +25,8 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginRoute() {
-  /*
-   * `next` comes from the URL, not `validateSearch`: declaring it would require the search params.
-   */
+  /** `next` comes from the URL, not `validateSearch`: declaring it there would require
+   * the search params. */
   const [next] = useState<string | undefined>(() =>
     typeof window === "undefined"
       ? undefined
@@ -36,9 +35,7 @@ function LoginRoute() {
   const site = useSiteContent();
   const contactEmail = site.data?.contact_email ?? "";
 
-  /**
-   * Where the user lands after signing in: `next` wins when local; absolute URLs are ignored.
-   */
+  /** Where the user lands: `next` wins when local; absolute URLs are ignored. */
   function onSignedIn(session: Parameters<typeof destinationForSession>[0]) {
     const target = safeNext(next) ?? destinationForSession(session);
     // A full load, so the panel starts with the session it needs.

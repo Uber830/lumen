@@ -23,12 +23,9 @@ export const Route = createFileRoute("/perfil/notificaciones")({
   component: PerfilNotificaciones,
 });
 
-/**
- * The notifications of the account, on their own screen: the user menu has one entry for each.
- */
+/** On their own screen: the user menu has one entry for each. */
 function PerfilNotificaciones() {
-  // The session comes from the parent /perfil route, which already
-  // loaded it: the view does not pay for a second round-trip.
+  // The session comes from the parent /perfil route: no second round-trip.
   const { session } = useRouteContext({ from: "/perfil" });
 
   return (

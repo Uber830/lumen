@@ -1,7 +1,6 @@
-// The card of a resource.
-// The same card on the library of the school and on the one of the platform, so
-// a resource looks the same to the team that publishes it and to the reader.
-// The cover carries the colour of its area: the same area is always the same colour.
+// The same card on the library of the school and on the one of the platform, so a resource looks
+// the same to the team that publishes it and to the reader. The cover carries the colour of its
+// area: the same area is always the same colour.
 
 import { BookOpen, Play } from "lucide-react";
 import type { ReactNode } from "react";
@@ -9,7 +8,6 @@ import type { ReactNode } from "react";
 import { coverOf } from "@/features/resources/resource-meta";
 import { cn } from "@/lib/utils";
 
-/** One piece of material, as the card shows it. */
 type ResourceCardData = {
   /** The name of the piece: "Matemáticas 7 — Álgebra y funciones". */
   title: string;
@@ -47,8 +45,6 @@ export function ResourceCard({
         "hover:border-primary/40",
       )}
     >
-      {/* The cover: the type of the piece and its icon, over the colour
-          of the area. */}
       <div
         className={cn("relative flex h-[104px] flex-col justify-between p-3", coverOf(data.area))}
       >

@@ -15,18 +15,13 @@
 @import "@fontsource/jetbrains-mono/latin-400.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
 
-/* The scope class of the public site and its design tokens. */
 @import "./features/site/site.css";
 
-/* The scope class of the application panel: its palette and its type. */
 @import "./components/panel/panel.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Lumen design system.
- * Primary: indigo/blue. Success: green. Warning: amber. Danger: red.
- */
+/* Lumen design system. Primary: indigo/blue. Success: green. Warning: amber. Danger: red. */
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -214,9 +209,7 @@
   color: var(--head-fg);
 }
 
-/*
- * The text that carries formulas: KaTeX with its own fonts, bigger; a fraction needs room.
- */
+/* The text that carries formulas: KaTeX with its own fonts, bigger; a fraction needs room. */
 @utility math-text {
   .katex {
     font-size: 1.06em;
@@ -227,10 +220,8 @@
   }
 }
 
-/*
- * The cell that carries a code: the identifier is read character by
- * character, so it is set in the monospaced face.
- */
+/* The cell that carries a code: the identifier is read character by character, so it is set
+ * in the monospaced face. */
 @utility code-cell {
   font-family: var(--font-mono);
   font-size: 0.8125rem;

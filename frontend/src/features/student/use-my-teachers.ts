@@ -1,7 +1,5 @@
-// The teachers of a student.
-// A student writes to the teachers of their own courses: the API returns only
-// those, with the subjects they teach that student, and never the staff
-// directory of the school.
+// The API returns only the teachers of their own courses, with the subjects they teach
+// that student, and never the staff directory of the school.
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 

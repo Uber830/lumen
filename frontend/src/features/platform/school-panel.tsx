@@ -9,7 +9,7 @@ import { useSchool, useSetSchoolMaterialAccess } from "@/lib/platform/hooks";
 import { MATERIAL_STATUS_LABEL, MATERIAL_STATUS_TONE } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 
-/** The sheet of a school: figures and catalog coverage; a 409 lists the schools to confirm. */
+/** Figures and catalog coverage; a 409 lists the schools to confirm. */
 export function SchoolPanel({
   schoolId,
   onClose,

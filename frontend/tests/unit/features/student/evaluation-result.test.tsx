@@ -6,8 +6,8 @@ import type { AttemptReviewItem } from "@/features/student/use-evaluations";
 
 import { mount, mountText } from "../../../support/render";
 
-// One question of a graded attempt: the student chose the second option
-// and the teacher wrote why it is the right one.
+// One question of a graded attempt: the student chose the second option and the teacher wrote
+// why it is the right one.
 const items: AttemptReviewItem[] = [
   {
     question: {
@@ -55,10 +55,8 @@ const items: AttemptReviewItem[] = [
   },
 ];
 
-/**
- * Draws the sheet and leaves it on the screen, so the test can press
- * its buttons and read what the sheet says after each press.
- */
+/** Draws the sheet and leaves it on the screen, so the test can press its buttons and read
+ * what the sheet says after each press. */
 async function renderLive(element: React.ReactNode) {
   const { container, cleanup } = await mount(element);
 
@@ -79,18 +77,13 @@ describe("the result of an evaluation", () => {
   it("shows the question, the answer of the student, the truth and why", async () => {
     const text = await mountText(<EvaluationResult items={items} graded score="2" maxScore="2" />);
 
-    // The question, in the format it was asked.
     expect(text).toContain("¿Cuál es el resultado de 2 + 2?");
-    // What the student answered.
     expect(text).toContain("Tu respuesta");
     expect(text).toContain("B. 4");
-    // The truth.
     expect(text).toContain("Respuesta correcta");
     expect(text).toContain("B. 4");
-    // Why the truth is the truth.
     expect(text).toContain("Por qué");
     expect(text).toContain("Porque sumar dos dos da cuatro.");
-    // The comment of the teacher on that answer.
     expect(text).toContain("Buen razonamiento.");
     // The score, written the way the list of evaluations writes it.
     expect(text).toContain("2.0 / 2");
@@ -103,12 +96,9 @@ describe("the result of an evaluation", () => {
     );
 
     expect(text).toContain("todavía la está revisando");
-    // The question and the answer of the student are there.
     expect(text).toContain("¿Cuál es el resultado de 2 + 2?");
     expect(text).toContain("Tu respuesta");
-    // The truth is not.
     expect(text).not.toContain("Respuesta correcta");
-    // The question is not judged yet.
     expect(text).toContain("En revisión");
   });
 
@@ -123,18 +113,15 @@ describe("the result of an evaluation", () => {
 
     const sheet = await renderLive(<EvaluationResult items={dos} graded score="2" maxScore="2" />);
 
-    // Only the first question is on the screen.
     expect(sheet.text()).toContain("¿Cuál es el resultado de 2 + 2?");
     expect(sheet.text()).not.toContain("¿Y cuánto es 3 + 3?");
     expect(sheet.text()).toContain("Pregunta 1 de 2");
 
-    // The next one comes with the button of the foot.
     await sheet.press("Siguiente");
     expect(sheet.text()).toContain("¿Y cuánto es 3 + 3?");
     expect(sheet.text()).not.toContain("¿Cuál es el resultado de 2 + 2?");
     expect(sheet.text()).toContain("Pregunta 2 de 2");
 
-    // And the reader goes back.
     await sheet.press("Anterior");
     expect(sheet.text()).toContain("¿Cuál es el resultado de 2 + 2?");
 

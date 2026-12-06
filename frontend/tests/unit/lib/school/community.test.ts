@@ -2,9 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { buildMemberQuery } from "@/lib/school/community";
 
-/**
- * The lists are filtered in the server, and `status=all` is not a status, so it must not travel.
- */
+/** The lists are filtered in the server, and `status=all` is not a status, so it must
+ * not travel. */
 describe("the query of the community lists", () => {
   it("asks for the first page when nothing is filtered", () => {
     expect(buildMemberQuery({})).toBe("page=1&per_page=10");

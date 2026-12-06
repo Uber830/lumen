@@ -1,7 +1,7 @@
 import { History, MessageSquare, Paperclip, Send, X } from "lucide-react";
 import { useState } from "react";
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/dialog";
 import { StatusPill, Tag } from "@/components/ui-kit";
 import { useCase, useResolveCase } from "@/lib/platform/hooks";
 import {

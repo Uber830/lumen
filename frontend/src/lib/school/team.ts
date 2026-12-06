@@ -1,7 +1,6 @@
-// The team of administrators of the school.
-// Two ranks, and the difference has to be visible: the principal runs the school, the
-// secundario helps. The frontend does not decide what a rank may do: the API returns the
-// permissions of the caller and of each member, and refuses a second principal.
+// Two ranks, and the difference has to be visible: the principal runs the school, the secundario
+// helps. The frontend does not decide what a rank may do: the API returns the permissions of the
+// caller and of each member, and refuses a second principal.
 
 import {
   useMutation,
@@ -13,13 +12,11 @@ import {
 
 import { api } from "@/lib/api/client";
 
-/** One thing the rank of an administrator may do. */
 type AdminPermission = {
   permission: string;
   label: string;
 };
 
-/** One administrator of the school. */
 export type SchoolAdmin = {
   membership_id: string;
   user_id: string;
@@ -31,11 +28,9 @@ export type SchoolAdmin = {
   /** activo or inactivo. */
   status: "activo" | "inactivo";
   account_activated: boolean;
-  /** What this rank may do, spelled out. */
   permissions: AdminPermission[];
 };
 
-/** The answer of an invitation. */
 type AdminInvitation = {
   user_id: string;
   email: string;
@@ -48,7 +43,6 @@ const teamKeys = {
   admins: () => ["school", "admins"] as const,
 };
 
-/** The team of administrators of the school. */
 export function useSchoolAdmins(): UseQueryResult<SchoolAdmin[], Error> {
   return useQuery({
     queryKey: teamKeys.admins(),
@@ -71,7 +65,6 @@ export function useInviteAdmin(): UseMutationResult<
   });
 }
 
-/** Change the rank of an administrator. */
 export function useUpdateAdminRank(): UseMutationResult<
   SchoolAdmin,
   Error,
@@ -87,8 +80,8 @@ export function useUpdateAdminRank(): UseMutationResult<
   });
 }
 
-/** Hand the principal rank over to another administrator. The school has a single principal:
- *  the rank moves from one person to another, and the one who gives it away stays. */
+/** Hand the principal rank over to another administrator. The school has a single principal: the
+ * rank moves from one person to another, and the one who gives it away stays. */
 export function useTransferPrincipal(): UseMutationResult<
   SchoolAdmin,
   Error,
@@ -104,7 +97,6 @@ export function useTransferPrincipal(): UseMutationResult<
   });
 }
 
-/** Remove an administrator from the team. */
 export function useRemoveAdmin(): UseMutationResult<void, Error, string> {
   const qc = useQueryClient();
   return useMutation({

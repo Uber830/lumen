@@ -1,11 +1,8 @@
-// The material of the subjects of the student.
-// The screen works: the content the teachers post on their course subjects, the marks of
-// reading and the filter of one subject. It is not in the student's menu and nothing links
-// to it: the feature waits for its moment, and the way in is `lib/navigation/estudiante.ts`.
+// Not in the student's menu and nothing links to it: the feature waits for its moment,
+// and the way in is `lib/navigation/estudiante.ts`.
 
 import { createFileRoute, Link, useRouteContext, useSearch } from "@tanstack/react-router";
 import { CheckCircle2, Circle, ExternalLink, FileText, Link2, Video, X } from "lucide-react";
-import { useState } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader, SectionCard, StatCard } from "@/components/ui-kit";
@@ -32,8 +29,6 @@ export const Route = createFileRoute("/estudiante/materiales")({
       },
     ],
   }),
-  // The screen can be opened for one subject: the link that sends the
-  // student here with the subject already chosen.
   validateSearch: (search: Record<string, unknown>): { materia?: string } => ({
     materia: typeof search.materia === "string" ? search.materia : undefined,
   }),
@@ -69,8 +64,7 @@ function Materiales() {
     );
   }
 
-  // The screen can be opened for one subject: "Mis materias" sends the
-  // student here with the subject already chosen.
+  // "Mis materias" sends the student here with the subject already chosen.
   const allItems = content.data ?? [];
   const items = materia ? allItems.filter((item) => item.course_subject_id === materia) : allItems;
   const completedIds = new Set((progress.data ?? []).map((row) => row.content_item_id));

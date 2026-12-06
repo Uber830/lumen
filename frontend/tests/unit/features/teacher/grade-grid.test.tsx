@@ -1,5 +1,5 @@
-// The grade grid of the teacher: the action of a row is the square button
-// of the app (a button with a visible border), not a link dressed as one.
+// The grade grid of the teacher: the action of a row is the square button of the app (a button
+// with a visible border), not a link dressed as one.
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -41,7 +41,6 @@ vi.mock("@/features/teacher/student-grades", () => ({
 /** The screens that are still mounted, so that they can be taken down. */
 const mounted: (() => Promise<void>)[] = [];
 
-/** Render a screen and return its container, still mounted. */
 async function render(element: React.ReactNode): Promise<HTMLElement> {
   const { container, cleanup } = await mount(element);
   mounted.push(cleanup);
@@ -79,8 +78,8 @@ describe("the grade grid of the teacher", () => {
       expect(boton.tagName).toBe("BUTTON");
       expect(boton.closest("a")).toBeNull();
 
-      // The square button of the app: the design radius and a border
-      // that is drawn, so the control reads as a control.
+      // The square button of the app: the design radius and a border that is drawn, so the control reads
+      // as a control.
       expect(boton.className).toContain("rounded-idx");
       expect(boton.className).toContain("border");
       expect(boton.className).not.toContain("border-transparent");

@@ -1,7 +1,5 @@
-// The theme control of the public site.
-// The theme is a preference of the person, not of the school: it lives in the
-// browser and never touches the backend. It offers the same three choices as
-// the panel with the same storage key, so both places agree.
+// The theme is a preference of the person, not of the school: it lives in the browser
+// and never touches the backend. Same storage key as the panel, so both agree.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -22,7 +20,6 @@ const LABEL: Record<ThemePreference, string> = {
   dark: "Oscuro",
 };
 
-/** The sun of the light theme, the moon of the dark one. */
 function ThemeIcon({ preference }: { preference: ThemePreference }) {
   if (preference === "light") {
     return (
@@ -81,11 +78,10 @@ function ThemeIcon({ preference }: { preference: ThemePreference }) {
 }
 
 export function SiteThemeToggle({ compact = false }: { compact?: boolean }) {
-  /* The preference lives in the browser. While hydrating the server answers "system", so the markup
-   *  matches and React reports no mismatch; the stored preference settles in right after. */
+  /** While hydrating the server answers "system", so the markup matches and React
+   * reports no mismatch; the stored preference settles in right after. */
   const preference = useSyncExternalStore(subscribeTheme, getStoredTheme, getServerTheme);
 
-  // While "system" is active, the OS changes are followed live.
   useEffect(() => {
     if (preference !== "system" || typeof window === "undefined" || !window.matchMedia) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");

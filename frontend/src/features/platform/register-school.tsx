@@ -12,9 +12,7 @@ import {
 import { useRegisterSchool } from "@/lib/platform/hooks";
 import type { RegisteredSchool } from "@/lib/platform/types";
 
-/**
- * The registration of a school: default plan; the answer carries the activation link of the admin.
- */
+/** Default plan; the answer carries the activation link of the admin. */
 export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () => void }) {
   const register = useRegisterSchool();
 

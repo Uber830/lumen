@@ -1,7 +1,6 @@
-// The student's evaluations.
-// An evaluation is authored by a teacher on a course subject; the student takes
-// the published ones. The answer keys reach the browser only when the teacher
-// closed it: this sends answers and reads results, and never decides a grade.
+// An evaluation is authored by a teacher on a course subject; the student takes the published
+// ones. The answer keys reach the browser only when the teacher closed it: this sends answers
+// and reads results, and never decides a grade.
 
 import {
   useMutation,
@@ -28,7 +27,6 @@ const evaluationKeys = {
   review: (attemptId: string) => ["evaluations", "review", attemptId] as const,
 };
 
-/** One evaluation, with the names of its course subject and my attempt. */
 export type StudentEvaluation = Evaluation & {
   subject_name: string;
   course_name: string;
@@ -36,7 +34,7 @@ export type StudentEvaluation = Evaluation & {
 };
 
 /** The evaluations the student may take, with their own attempt: the API hides the drafts and the
- *  attempts of others; the join only adds the names. */
+ * attempts of others; the join only adds the names. */
 export function useStudentEvaluations(
   schoolId: string | null,
   studentId: string | null,
@@ -84,7 +82,6 @@ export function useEvaluationQuestions(
   });
 }
 
-/** The answers the student already saved in an attempt. */
 export function useAttemptAnswers(
   attemptId: string | null,
 ): UseQueryResult<EvaluationAnswer[], Error> {
@@ -95,7 +92,6 @@ export function useAttemptAnswers(
   });
 }
 
-/** One question of the review: the question, the answer and the truth. */
 export type AttemptReviewItem = {
   question: EvaluationQuestion;
   answer: EvaluationAnswer | null;
@@ -103,7 +99,6 @@ export type AttemptReviewItem = {
   key: EvaluationAnswerKey | null;
 };
 
-/** The review of an attempt, read by the student who made it. */
 type AttemptReview = {
   attempt: EvaluationAttempt;
   graded: boolean;
@@ -111,7 +106,7 @@ type AttemptReview = {
 };
 
 /** The review of an attempt: the questions, what the student answered and the truth, which only
- *  comes once the attempt is graded. */
+ * comes once the attempt is graded. */
 export function useAttemptReview(attemptId: string | null): UseQueryResult<AttemptReview, Error> {
   return useQuery({
     queryKey: attemptId ? evaluationKeys.review(attemptId) : ["evaluations", "review", "none"],
@@ -120,8 +115,8 @@ export function useAttemptReview(attemptId: string | null): UseQueryResult<Attem
   });
 }
 
-/** Start an attempt. Idempotent on the server: a reload keeps the attempt the
- *  student already had. */
+/** Start an attempt. Idempotent on the server: a reload keeps the attempt the student already
+ * had. */
 export function useStartEvaluationAttempt(): UseMutationResult<EvaluationAttempt, Error, string> {
   const qc = useQueryClient();
   return useMutation({
@@ -133,7 +128,6 @@ export function useStartEvaluationAttempt(): UseMutationResult<EvaluationAttempt
   });
 }
 
-/** The shape of an answer, one per question kind. */
 export type EvaluationAnswerInput =
   | { kind: "multiple_choice"; index: number }
   | { kind: "multiple"; indexes: number[] }
@@ -141,7 +135,7 @@ export type EvaluationAnswerInput =
   | { kind: "open"; text: string };
 
 /** The body the API expects for an answer: it takes exactly one of the four shapes, so the answer
- *  kind decides which one is sent. */
+ * kind decides which one is sent. */
 export function answerPayload(questionId: string, answer: EvaluationAnswerInput) {
   switch (answer.kind) {
     case "multiple_choice":
@@ -155,7 +149,6 @@ export function answerPayload(questionId: string, answer: EvaluationAnswerInput)
   }
 }
 
-/** Save one answer of an attempt. */
 export function useSaveEvaluationAnswer(): UseMutationResult<
   EvaluationAnswer,
   Error,
@@ -174,7 +167,6 @@ export function useSaveEvaluationAnswer(): UseMutationResult<
   });
 }
 
-/** Clear one answer of an attempt. */
 export function useClearEvaluationAnswer(): UseMutationResult<
   void,
   Error,
@@ -202,7 +194,6 @@ export function useSubmitEvaluationAttempt(): UseMutationResult<EvaluationAttemp
   });
 }
 
-/** The answer of a question, as it was stored. */
 export function answerFromRow(row: EvaluationAnswer): EvaluationAnswerInput | null {
   if (row.closed_options !== null && row.closed_options !== undefined) {
     return { kind: "multiple", indexes: [...row.closed_options] };

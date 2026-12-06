@@ -1,7 +1,6 @@
-// The tasks of the student.
-// The screen lives here and not in the route file so the router can split it.
-// A task is a job the student hands in (a file, a photo, a written answer), not
-// an exam: it reads "Entregar" and never "Rendir", which belongs to evaluations.
+// The screen lives here and not in the route file so the router can split it. A task is a job the
+// student hands in (a file, a photo, a written answer), not an exam: it reads "Entregar" and
+// never "Rendir", which belongs to evaluations.
 
 import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { ClipboardList, Paperclip, X } from "lucide-react";
@@ -112,7 +111,6 @@ export function Tareas() {
     return [...names.entries()].map(([id, name]) => ({ id, name }));
   }, [subjects.items, rows]);
 
-  // The name of the subject the list is filtered by, when it is filtered.
   const filteredSubject = subjectOptions.find((option) => option.id === subjectId) ?? null;
 
   const visible = useMemo(() => {
@@ -241,8 +239,8 @@ export function Tareas() {
                 <tbody>
                   {page.visible.map((row) => {
                     const urgency = urgencyOf(row.dueAt);
-                    // Only the tasks that are still owed carry a warning:
-                    // a task that is already in does not become late.
+                    // Only the tasks that are still owed carry a warning: a task that is already in does not become
+                    // late.
                     const urgent = !row.delivered && urgency.tone !== "muted";
                     return (
                       <tr key={row.id} className="transition-colors hover:bg-muted">
@@ -298,7 +296,6 @@ export function Tareas() {
         )}
       </SectionCard>
 
-      {/* The delivery of a task: the file and the comment. */}
       {openTask ? (
         <SubmissionDialog
           key={openTask.id}

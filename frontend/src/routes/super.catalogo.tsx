@@ -45,7 +45,6 @@ export const Route = createFileRoute("/super/catalogo")({
   component: Catalogo,
 });
 
-/** How many resources the shelf shows at once. */
 const PER_PAGE = 12;
 
 /** The line under the name of a resource: area, grades and size. */
@@ -76,8 +75,8 @@ function Catalogo() {
     per_page: PER_PAGE,
   });
 
-  // Every filter sends the page back to the first one: the result of
-  // the previous page does not belong to the new search.
+  // Every filter sends the page back to the first one: the result of the previous page does not
+  // belong to the new search.
   const filter = (setter: (value: string) => void) => (value: string) => {
     setter(value);
     setPage(1);
@@ -86,8 +85,8 @@ function Catalogo() {
   const total = catalog.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PER_PAGE));
   const items = catalog.data?.items ?? [];
-  // How much the library holds, with no filters: the counter of the
-  // toolbar talks about the whole library, not about the search.
+  // How much the library holds, with no filters: the counter of the toolbar talks about the whole
+  // library, not about the search.
   const libraryTotal = metrics.data?.materials ?? 0;
 
   const filtersActive = Boolean(q || type || status || visibleTo);
@@ -212,7 +211,6 @@ function Catalogo() {
           />
         ) : (
           <>
-            {/* The shelf: every resource as a card, with its cover. */}
             <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => (
                 <li key={item.id}>
@@ -236,11 +234,9 @@ function Catalogo() {
                       </>
                     }
                     actions={
-                      /* The three controls are only the icon: the card does
-                         not lose the space with the names. */
+                      /* The three controls are only the icon: the card does not lose the space with
+                         the names. */
                       <div className="flex items-center gap-1.5">
-                        {/* The eye: the piece is seen before deciding
-                            anything about it. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -250,7 +246,6 @@ function Catalogo() {
                           aria-label={`Ver ${item.title}`}
                           title="Ver el recurso"
                         />
-                        {/* The pencil: the values of the resource. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -260,7 +255,6 @@ function Catalogo() {
                           aria-label={`Editar ${item.title}`}
                           title="Editar el recurso"
                         />
-                        {/* Manage: the summary of the piece. */}
                         <Button
                           variant="outline"
                           size="xs"

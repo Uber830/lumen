@@ -1,10 +1,3 @@
-// The menu of each role.
-// The menu is a list of groups, so the reader sees the areas of the work and not a flat list of
-// screens; the roles that share areas share groups. Each role has its own file, which keeps
-// the roles from colliding while they are built in parallel.
-
-import { CreditCard } from "lucide-react";
-
 import { NAV_ADMIN } from "./admin";
 import { NAV_DOCENTE } from "./docente";
 import { NAV_ESTUDIANTE } from "./estudiante";
@@ -13,7 +6,6 @@ import type { AppShellRole, NavGroup, NavItem } from "./types";
 
 export type { AppShellRole, NavItem };
 
-/** The menu of each role, in the groups of the areas. */
 export const NAV: Record<AppShellRole, NavGroup[]> = {
   super: NAV_SUPER,
   admin: NAV_ADMIN,
@@ -21,7 +13,6 @@ export const NAV: Record<AppShellRole, NavGroup[]> = {
   estudiante: NAV_ESTUDIANTE,
 };
 
-/** The note at the foot of the menu: what this role can and cannot do. */
 export const ROLE_NOTE: Record<AppShellRole, string> = {
   super: "Cargas los recursos de la biblioteca y decides qué colegio puede ver cada pieza.",
   admin:
@@ -37,8 +28,7 @@ export const ROLE_LABEL: Record<AppShellRole, string> = {
   estudiante: "Estudiante",
 };
 
-/** Whether an entry is the page the reader is on. The comparison is exact: with a prefix
- *  comparison (`/super` matches `/super/colegios`) two entries lit up at once. */
+/** Exact comparison: a prefix one would light `/super` and `/super/colegios` at once. */
 export function isCurrentPath(pathname: string, to: string): boolean {
   return pathname === to;
 }

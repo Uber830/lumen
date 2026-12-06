@@ -1,8 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/**
- * The switch of the access: a hand-rolled button with role `switch`, keyboard and screen readers.
- */
+/** Hand-rolled button with role `switch`, for keyboard and screen readers. */
 export function AccessSwitch({
   checked,
   disabled,

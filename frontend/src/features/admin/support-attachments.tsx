@@ -1,7 +1,6 @@
-// The attachments of a support request.
-// The admin attaches a file that goes to the store of the school while the thread keeps its
-// path; the support team answers with files too, through the uploader of the role that writes.
-// The limit is 10 MB per file, the same one the API enforces.
+// The admin attaches a file that goes to the store of the school while the thread keeps its path;
+// the support team answers with files too, through the uploader of the role that writes. The limit
+// is 10 MB per file, the same one the API enforces.
 
 import { FileText, Paperclip, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -11,7 +10,6 @@ import { useUploadSupportAttachment } from "@/lib/school/support";
 /** The biggest file the admin can attach. */
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
-/** One file the admin picked, with the path it got in the store. */
 export type PickedAttachment = {
   /** The path of the file: it is what the message keeps. */
   id: string;

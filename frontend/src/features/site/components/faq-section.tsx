@@ -1,6 +1,4 @@
-// The questions of the landing.
-// A native accordion: no script, no state, keyboard support out of the box. The
-// first question comes open.
+// A native accordion: no script, no state, keyboard support out of the box.
 
 import type { SiteFaq } from "../types";
 import { CONTAINER, SectionKicker, SectionTitle } from "./ui";

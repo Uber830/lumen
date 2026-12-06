@@ -5,7 +5,6 @@ import type { StudentGradeRow } from "@/lib/grades/types";
 import type { LibraryPage } from "@/lib/library/library";
 import type { TaskSubmission, TaskSummary } from "@/lib/storage/types";
 
-/** The session of a signed-in student. */
 export const session = {
   primarySchoolId: "s1",
   user: { id: "u1" },
@@ -80,8 +79,7 @@ export const tasks: TaskSummary[] = [
   },
 ];
 
-// The delivery of the second task is already graded: it is one of the
-// pieces the note of the period is made of.
+// The delivery of the second task is already graded: part of the note of the period.
 export const submissions: TaskSubmission[] = [
   {
     id: "sub1",

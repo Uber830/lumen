@@ -9,8 +9,7 @@ const Drawer = ({
   container,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
-  // The drawer is drawn inside the panel: there it has the type, the
-  // colours and the square corners of the app.
+  // The drawer is drawn inside the panel: there it takes the type and colours of the app.
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
     container={container ?? panelContainer()}
@@ -18,8 +17,6 @@ const Drawer = ({
   />
 );
 Drawer.displayName = "Drawer";
-
-const DrawerTrigger = DrawerPrimitive.Trigger;
 
 const DrawerPortal = DrawerPrimitive.Portal;
 
@@ -46,9 +43,8 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        // On a phone it is a sheet at the bottom; on a screen it is the
-        // panel of the right side, the way the reference prototype draws
-        // it.
+        // On a phone it is a sheet at the bottom; on a screen, the panel of the right side,
+        // the way the reference prototype draws it.
         "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background",
         "sm:inset-y-0 sm:left-auto sm:right-0 sm:mt-0 sm:h-full sm:rounded-none sm:border-l sm:border-t-0",
         className,

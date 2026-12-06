@@ -1,7 +1,6 @@
-// The grades of the student.
-// The screen lives here and not in the route file so the router can split it.
-// A note is the work of one subject and period: its average carries the pieces
-// and the detail groups them by subject; the figures of the day live in "Mi inicio".
+// The screen lives here and not in the route file so the router can split it. A note is the work
+// of one subject and period: its average carries the pieces and the detail groups them by
+// subject; the figures of the day live in "Mi inicio".
 
 import { useRouteContext } from "@tanstack/react-router";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
@@ -48,7 +47,7 @@ const MAX_SCORE = 5;
 type ViewMode = "periodo" | "todos";
 
 /** A day, written the way it is read: a date without a time is a day of the school, not an instant,
- *  so the timezone does not move it to the day before. */
+ * so the timezone does not move it to the day before. */
 function formatDay(value: string): string | null {
   const options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" };
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -59,7 +58,6 @@ function formatDay(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("es-CO", options);
 }
 
-/** The dates of a period, written the way they are read. */
 function formatRange(start: string | null, end: string | null): string | null {
   if (!start || !end) return null;
   const from = formatDay(start);
@@ -92,12 +90,11 @@ export function Calificaciones() {
     [periods.data, periodList],
   );
 
-  // The period that is on screen: the current one until the student
-  // picks another one.
+  // The period that is on screen: the current one until the student picks another one.
   const selectedPeriod = periodName || currentPeriod || periodList[0]?.name || "";
 
-  // The periods as they are shown: the most recent one first, so the
-  // period the student is living in is the first column.
+  // The periods as they are shown: the most recent one first, so the period the student is living
+  // in is the first column.
   const displayPeriods = useMemo(() => [...periodList].reverse(), [periodList]);
 
   const rows = useMemo(() => grades.data?.rows ?? [], [grades.data]);
@@ -124,8 +121,8 @@ export function Calificaciones() {
     [works, periods.data, selectedPeriod],
   );
 
-  // The graded works of the period, grouped by the subject they belong
-  // to: the group is what ties a note to the pieces it is made of.
+  // The graded works of the period, grouped by the subject they belong to: the group is what ties
+  // a note to the pieces it is made of.
   const groups = useMemo(() => {
     const bySubject = worksBySubject(worksOfSelected);
     return rows
@@ -138,8 +135,7 @@ export function Calificaciones() {
 
   const year = useMemo(() => yearAverage(rows), [rows]);
 
-  // The best and the worst subject of the year: the two figures that
-  // say where the student stands.
+  // The best and the worst subject of the year: the two figures that say where the student stands.
   const extremes = useMemo(() => {
     const values = rows
       .map((row) => ({ name: row.subject_name, value: row.average }))
@@ -319,8 +315,6 @@ export function Calificaciones() {
                 const note = group.row.grades[selectedPeriod] ?? group.row.average;
                 return (
                   <div key={group.row.course_subject_id}>
-                    {/* The head of the group: the note of the subject and
-                        the pieces it is made of. */}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border bg-muted/60 px-[18px] py-2.5">
                       <span className="text-[13.2px] font-semibold text-foreground">
                         {group.row.subject_name}

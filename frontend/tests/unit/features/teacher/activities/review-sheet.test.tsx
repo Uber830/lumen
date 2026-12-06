@@ -1,7 +1,3 @@
-// The review sheet of the teacher: the frame of the review (the students
-// with their state, the one being read, the actions of the foot) and
-// nothing that does not belong to it.
-
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ReviewSheet } from "@/features/teacher/activities/review-sheet";

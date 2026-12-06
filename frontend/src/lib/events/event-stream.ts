@@ -1,13 +1,11 @@
-// The event stream: what the browser is told without asking.
-// One shared connection per tab carries the events of the user. An event says what happened,
-// not what it is: the client refetches, so a lost event costs a refetch and never leaves the
-// panel showing something that is not there. Reopened with a fresh token when the session ends.
+// One shared connection per tab carries the events of the user. An event says what happened, not
+// what it is: the client refetches, so a lost event costs a refetch and never leaves the panel
+// showing something that is not there. Reopened with a fresh token when the session ends.
 
 import { useEffect, useRef } from "react";
 
 import { apiBaseUrl, refreshSession } from "@/lib/api/client";
 
-/** One event of the stream. */
 export type StreamEvent = {
   type: string;
   data: Record<string, unknown>;
@@ -15,7 +13,6 @@ export type StreamEvent = {
 
 type Handler = (event: StreamEvent) => void;
 
-// The handlers of each kind of event.
 const handlers = new Map<string, Set<Handler>>();
 
 // The connection of the tab, and how many parts of the app need it.
@@ -54,9 +51,8 @@ function open() {
   stream.onmessage = (message) => dispatch(message.data);
 
   stream.onerror = () => {
-    // The browser reconnects on its own, but when the session has
-    // expired the stream comes back refused. The token is refreshed and
-    // the connection is opened again.
+    // The browser reconnects on its own, but when the session has expired the stream comes back
+    // refused. The token is refreshed and the connection is opened again.
     if (stream.readyState === EventSource.CLOSED) {
       close();
       void refreshSession().then(() => {
@@ -76,8 +72,8 @@ function close() {
   source = null;
 }
 
-/** Keep the event stream open while the app needs it. The connection is shared: the first
- *  part that asks for it opens it and the last one that lets go closes it. */
+/** Keep the event stream open while the app needs it. The connection is shared: the first part
+ * that asks for it opens it and the last one that lets go closes it. */
 export function useEventStream(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -95,8 +91,8 @@ export function useEventStream(enabled: boolean): void {
   }, [enabled]);
 }
 
-/** Listen to one kind of event. The handler is read on every event, so a closure that
- *  changes does not have to open the stream again. */
+/** Listen to one kind of event. The handler is read on every event, so a closure that changes
+ * does not have to open the stream again. */
 export function useEvent(type: string, handler: Handler): void {
   const latest = useRef(handler);
 

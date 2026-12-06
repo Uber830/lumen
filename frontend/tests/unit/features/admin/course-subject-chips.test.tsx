@@ -74,8 +74,7 @@ describe("the courses and subjects of a teacher", () => {
       counter?.click();
     });
 
-    // The modal lives in a portal: it is in the document, not in the
-    // container of the component.
+    // The modal lives in a portal: in the document, not in the container.
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain("Cursos y materias de Lucia Ferreyra");
     expect(dialog?.textContent).toContain("6to A · Materia 5");

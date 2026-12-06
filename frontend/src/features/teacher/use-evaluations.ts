@@ -1,7 +1,6 @@
-// The evaluations of a teacher.
-// The evaluation itself, the attempts of the students and how many questions it has. The
-// answer keys never reach this module: the backend scores the closed questions on submit and
-// the teacher grades the open ones. The questions are read all at once with `useQueries`.
+// The evaluation itself, the attempts of the students and how many questions it has. The answer
+// keys never reach this module: the backend scores the closed questions on submit and the teacher
+// grades the open ones. The questions are read all at once with `useQueries`.
 
 import {
   useMutation,
@@ -33,9 +32,8 @@ function isGraded(attempt: EvaluationAttempt): boolean {
   return attempt.status === "graded" || attempt.graded_at !== null;
 }
 
-/**
- * The evaluations of the teacher with their attempt numbers; the server already scopes the list.
- */
+/** The evaluations of the teacher with their attempt numbers; the server already scopes the
+ * list. */
 export function useTeacherEvaluations(schoolId: string | null): TeacherEvaluationsResult {
   const evaluations = useQuery({
     queryKey: teacherEvaluationKeys.list(schoolId),
@@ -71,8 +69,7 @@ export function useTeacherEvaluations(schoolId: string | null): TeacherEvaluatio
       (courseSubjects.data ?? []).map((courseSubject) => [courseSubject.id, courseSubject]),
     );
 
-    // The attempts of the school come in one list: only the ones of these
-    // evaluations are ours.
+    // The attempts of the school come in one list: only the ones of these evaluations are ours.
     const attemptsByEvaluation = new Map<string, EvaluationAttempt[]>();
     for (const attempt of attempts.data ?? []) {
       const list = attemptsByEvaluation.get(attempt.evaluation_id) ?? [];

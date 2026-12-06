@@ -1,7 +1,6 @@
-// The notifications hooks: the list, the unread count and the read markers.
-// The bell reads the unread count and the list, which is only fetched while the
-// panel is open, so the badge stays cheap. The badge is not polled: the server
-// pushes an event and the count is asked for again, so it always comes from the API.
+// The bell reads the unread count and the list, which is only fetched while the panel is open, so
+// the badge stays cheap. The badge is not polled: the server pushes an event and the count is
+// asked for again, so it always comes from the API.
 
 import {
   useMutation,
@@ -20,7 +19,6 @@ import type {
 } from "@/lib/api/types";
 import { useEvent } from "@/lib/events/event-stream";
 
-/** How many notifications the panel asks for. */
 const NOTIFICATION_PAGE_SIZE = 20;
 
 const queryKeys = {
@@ -31,7 +29,7 @@ const queryKeys = {
 };
 
 /** The notifications of the signed-in user, newest first. The panel mounts this when it opens, so
- *  the query is disabled while it is closed. */
+ * the query is disabled while it is closed. */
 export function useNotifications(
   userId: string | null,
   options: { unreadOnly?: boolean; enabled?: boolean } = {},
@@ -49,7 +47,7 @@ export function useNotifications(
 }
 
 /** How many notifications the user has not read: the badge, so it has to be right the moment it
- *  changes. The server pushes the event; there is no polling. */
+ * changes. The server pushes the event; there is no polling. */
 export function useUnreadCount(userId: string | null): UseQueryResult<UnreadCount, Error> {
   const qc = useQueryClient();
 
@@ -66,7 +64,6 @@ export function useUnreadCount(userId: string | null): UseQueryResult<UnreadCoun
   });
 }
 
-/** Mark one notification as read. */
 export function useMarkNotificationRead(
   userId: string | null,
 ): UseMutationResult<Notification, Error, string> {
@@ -83,7 +80,6 @@ export function useMarkNotificationRead(
   });
 }
 
-/** Mark every unread notification as read. */
 export function useMarkAllNotificationsRead(
   userId: string | null,
 ): UseMutationResult<{ updated: number }, Error, void> {
@@ -116,7 +112,7 @@ export function useDismissNotification(
 }
 
 /** What the user wants to be told about, and how: one entry per kind, with the defaults already
- *  filled in by the API. */
+ * filled in by the API. */
 export function useNotificationPreferences(
   userId: string | null,
 ): UseQueryResult<NotificationPreferences, Error> {
@@ -128,7 +124,7 @@ export function useNotificationPreferences(
 }
 
 /** Change what the user wants to be told about: applied to the cache right away so the toggle moves
- *  with the finger, and rolled back if the API refuses it. */
+ * with the finger, and rolled back if the API refuses it. */
 export function useUpdateNotificationPreferences(
   userId: string | null,
 ): UseMutationResult<

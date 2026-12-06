@@ -9,13 +9,10 @@ export async function flush(times = 3) {
   }
 }
 
-/**
- * Type into an input like a person: React ignores the value it holds, so use the native setter.
- */
+/** React ignores the value it holds, so use the native setter. */
 export async function typeInto(input: HTMLInputElement, value: string) {
   const descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
-  // The setter needs `this` to be the input, which is why it is called
-  // with `call` instead of being destructured.
+  // The setter needs `this` to be the input, so it is called with `call`.
   // oxlint-disable-next-line typescript/unbound-method
   const setter = descriptor?.set;
 

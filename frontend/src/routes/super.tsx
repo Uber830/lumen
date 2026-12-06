@@ -8,7 +8,6 @@ export const Route = createFileRoute("/super")({
   beforeLoad: async () => {
     const session = await requireSession();
     if (session.platformRole !== "platform_admin") {
-      // The route is not for this user: they go to their own home.
       throw redirect({ to: homeFor(session) });
     }
     return { session };

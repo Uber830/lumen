@@ -1,7 +1,5 @@
-// The header of the public site.
-// Sticky, with a blurred paper background. Below 860px the links collapse into
-// a menu operable with the keyboard: the button carries `aria-expanded`,
-// Escape closes it and the focus returns to the button.
+// Below 860px the links collapse into a keyboard-operable menu: the button carries
+// `aria-expanded`, Escape closes it and the focus returns to the button.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -22,8 +20,6 @@ export function SiteHeader({
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  // Escape closes the menu and gives the focus back to the button
-  // that opened it.
   useEffect(() => {
     if (!open) return;
 
@@ -116,7 +112,6 @@ export function SiteHeader({
   );
 }
 
-/** The hamburger of the menu: three lines that become a cross. */
 function MenuIcon({ open }: { open: boolean }) {
   return (
     <svg

@@ -1,7 +1,5 @@
-// A description that carries two parts.
-// The consignas and the criteria of a task, or the consignas and the rubric of an evaluation:
-// the API keeps one text, so the two blocks are joined by a heading. The reader splits it
-// with the same function, so both sides agree on where one part ends.
+// The API keeps one text, so the two blocks are joined by a heading; the reader splits
+// it with the same function, so both sides agree on where one part ends.
 
 /** The description with its two parts; null when there is nothing to write, not an empty text. */
 export function composeDescription(first: string, second: string, heading: string): string | null {
@@ -14,7 +12,6 @@ export function composeDescription(first: string, second: string, heading: strin
   return `${instructions}\n\n${heading}\n${criteria}`;
 }
 
-/** The two parts of a description. */
 export function splitDescription(
   description: string | null | undefined,
   heading: string,

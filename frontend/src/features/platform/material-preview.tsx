@@ -1,6 +1,4 @@
-// The preview of a resource.
-// The piece is shown as it is, so the team sees what it is publishing. The API
-// serves the file and it is shown without downloading: an image as an image, a
+// The API serves the file and it is shown without downloading: an image as an image, a
 // pdf in the reader of the browser, a video with its controls.
 
 import { ExternalLink } from "lucide-react";

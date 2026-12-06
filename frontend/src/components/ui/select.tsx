@@ -1,7 +1,5 @@
-// The list that the reader opens to choose from.
-// A list drawn with the colours of El Índice instead of the one of the system, announced as a
-// combobox. It keeps the behaviour of a native list: typeahead, arrows to move, Escape to
-// close.
+// Drawn with the colours of El Índice instead of the ones of the system, announced as a
+// combobox, and keeping the behaviour of a native list: typeahead, arrows, Escape.
 
 "use client";
 
@@ -12,7 +10,6 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
-const SelectGroup = SelectPrimitive.Group;
 const SelectValue = SelectPrimitive.Value;
 
 const SelectTrigger = React.forwardRef<
@@ -22,8 +19,6 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      // The clothes of a field of the panel: the hairline border, the
-      // square corners and the type of the rest of the form.
       "flex h-9 w-full items-center justify-between gap-2 rounded-idx border border-input bg-card px-3 text-[13.4px] transition-colors",
       "hover:border-foreground/40 focus:border-ring focus:outline-none",
       "disabled:cursor-not-allowed disabled:opacity-50",

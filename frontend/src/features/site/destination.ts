@@ -1,9 +1,5 @@
-// Where a signed-in user belongs.
-// The home of each role, and the validation of the `next` parameter of the login.
-
 import type { SessionInfo } from "@/lib/api/types";
 
-/** Where each role lands after signing in. */
 export function destinationForSession(session: SessionInfo): string {
   if (session.platform_role === "platform_admin") return "/super";
   const roles = new Set(session.memberships.map((m) => m.role));

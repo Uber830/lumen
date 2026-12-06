@@ -14,9 +14,8 @@ import {
   type MaterialStatus,
 } from "@/lib/platform/types";
 
-/*
- * State labels and tones are a contract with the backend: each one needs its own name and tone.
- */
+/** State labels and tones are a contract with the backend: each needs its own name
+ * and tone. */
 
 const STATES: MaterialStatus[] = ["draft", "review", "published", "archived"];
 
@@ -40,9 +39,7 @@ describe("the states of the catalog", () => {
   });
 });
 
-/*
- * The support desk has its own vocabularies: each needs a name and a tone in the panel.
- */
+/** The support desk has its own vocabularies: each needs a name and a tone. */
 
 const LEVELS: CaseLevel[] = ["info", "aviso", "urgente"];
 const CASE_STATUSES: CaseStatus[] = ["abierto", "en_espera", "resuelto"];

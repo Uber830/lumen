@@ -1,6 +1,4 @@
-// The types of the menu.
-// The menu is a list of groups, so the reader sees the areas of the work and not a flat list
-// of screens. The menu of each role lives in its own file.
+// The menu of each role lives in its own file.
 
 import type { LucideIcon } from "lucide-react";
 
@@ -10,12 +8,9 @@ export type NavItem = {
   label: string;
   to: string;
   icon: LucideIcon;
-  /** Where the counter of the entry comes from. The figure is never written by hand: it is
-   *  read from the API. */
+  /** Where the counter comes from: the figure is read from the API, never written by hand. */
   badgeSource?: "material" | "support" | "schools" | "materials";
-  /**
-   * The entry only shows up when the school has the ICFES entitlement.
-   */
+  /** The entry only shows up when the school has the ICFES entitlement. */
   icfes?: boolean;
 };
 

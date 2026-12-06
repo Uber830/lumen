@@ -1,7 +1,6 @@
-// The result of an evaluation the student answered.
-// The sheet as the student answered it: question, answer, and the truth with its
-// explanation once the teacher reviewed it. Until then it shows only the
-// questions and the answers, and says the review is still on its way.
+// The sheet as the student answered it: question, answer, and the truth with its explanation once
+// the teacher reviewed it. Until then it shows only the questions and the answers, and says the
+// review is still on its way.
 
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { useState } from "react";
@@ -34,7 +33,7 @@ function maxScoreLabel(maxScore: string | number | null | undefined): string {
 }
 
 /** Whether the answer of the student is the truth: false for an open question (the teacher gives
- *  the points) and while the attempt waits for the review. */
+ * the points) and while the attempt waits for the review. */
 function verdictOf(
   item: AttemptReviewItem,
   graded: boolean,
@@ -57,7 +56,6 @@ const VERDICTS = {
   en_revision: { label: "En revisión", tone: "muted" as const, icon: CircleHelp },
 };
 
-/** One question of the sheet. */
 function ReviewQuestion({ item, graded }: { item: AttemptReviewItem; graded: boolean }) {
   const verdict = verdictOf(item, graded);
   const meta = VERDICTS[verdict];
@@ -161,16 +159,14 @@ export function EvaluationResult({
   score,
   maxScore,
 }: {
-  /** The questions of the evaluation, with the answers and the truth. */
   items: AttemptReviewItem[];
   /** Whether the teacher already closed the evaluation. */
   graded: boolean;
   score: string | number | null;
   maxScore: string | number | null;
 }) {
-  // The sheet is read one question at a time: the whole evaluation at
-  // once takes the screen and the reader loses the question they are
-  // on. The foot of the sheet says how many there are and moves
+  // The sheet is read one question at a time: the whole evaluation at once takes the screen and the
+  // reader loses the question they are on. The foot of the sheet says how many there are and moves
   // between them.
   const [page, setPage] = useState(0);
   const current = Math.min(page, Math.max(items.length - 1, 0));

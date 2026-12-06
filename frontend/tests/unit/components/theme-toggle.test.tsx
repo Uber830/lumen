@@ -12,10 +12,8 @@ describe("ThemeToggle", () => {
   });
 
   it("renders the same markup the server sent", () => {
-    // The stored preference lives in the browser. If the first render
-    // read it, the client HTML would differ from the server one (the
-    // label and the icon change) and React would report a hydration
-    // mismatch.
+    // The stored preference lives in the browser: if the first render read it, the client
+    // HTML would differ from the server one and React would report a hydration mismatch.
     const html = renderToString(<ThemeToggle />);
 
     expect(html).toContain("Tema: Sistema");
@@ -23,8 +21,7 @@ describe("ThemeToggle", () => {
   });
 
   it("picks up the stored preference after the mount", async () => {
-    // The other half of the contract: the preference is not ignored,
-    // it is applied one tick later.
+    // The other half of the contract: the preference is applied one tick later.
     const { container, cleanup } = await mount(<ThemeToggle />);
 
     expect(container.innerHTML).toContain("Tema: Claro");
@@ -33,8 +30,7 @@ describe("ThemeToggle", () => {
   });
 
   it("spells the theme out in the sidebar variant", async () => {
-    // The row at the bottom of the sidebar shows the current theme as
-    // text: the icon alone is not enough to tell them apart.
+    // The icon alone is not enough to tell the themes apart.
     const { container, cleanup } = await mount(<ThemeToggle variant="menu" />);
 
     expect(container.textContent).toContain("Tema");

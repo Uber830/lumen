@@ -4,9 +4,8 @@ import { describe, expectTypeOf, it } from "vite-plus/test";
 import type { SchoolMember } from "@/features/academics/types";
 import type { SchoolRole } from "@/lib/api/types";
 
-/**
- * Contract tests as types: the hooks need a QueryClientProvider, so a shape change fails CI.
- */
+/** Contract tests as types: the hooks need a QueryClientProvider, so a shape change
+ * fails CI. */
 type UseSchoolMembersFn = (
   schoolId: string | null,
   role?: SchoolRole,
@@ -28,9 +27,8 @@ describe("SchoolMember type contract", () => {
   });
 
   it("the hook signature contract is the one this app relies on", () => {
-    // The application always consumes the hook through this signature.
-    // We can't import the actual function in a unit test (it needs a
-    // QueryClient context), so we type-assert against an alias.
+    // The actual function needs a QueryClient context, so the signature is type-asserted
+    // against an alias.
     expectTypeOf<UseSchoolMembersFn>().parameters.toEqualTypeOf<
       [string | null, (SchoolRole | undefined)?]
     >();

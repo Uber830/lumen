@@ -1,7 +1,6 @@
-// The academic cycle of the school: its assignments and its periods.
 // An assignment ties a teacher to a course subject and is what enables access to the content; a
-// period is the cycle, with one current at a time, and closing it takes the cycle's material
-// out of the active material. Only the principal may close or mark one current.
+// period is the cycle, with one current at a time, and closing it takes the cycle's material out
+// of the active material. Only the principal may close or mark one current.
 
 import {
   useMutation,
@@ -13,11 +12,9 @@ import {
 
 import { api } from "@/lib/api/client";
 
-/** One assignment, with the material the teacher sees through it. */
 export type SchoolAssignment = {
   id: string;
   teacher_id: string;
-  /** The course subject this assignment points to. */
   course_subject_id: string;
   teacher_name: string | null;
   teacher_email: string | null;
@@ -27,7 +24,6 @@ export type SchoolAssignment = {
   subject_id: string;
   subject_name: string;
   subject_area: string | null;
-  /** How many pieces of material the teacher sees through it. */
   visible_materials_count: number;
 };
 
@@ -41,7 +37,6 @@ type TeacherAssignments = {
   visible_materials_count: number;
 };
 
-/** One page of the teachers that have assignments. */
 type AssignmentPage = {
   items: TeacherAssignments[];
   total: number;
@@ -50,7 +45,6 @@ type AssignmentPage = {
   pages: number;
 };
 
-/** One academic period of the school. */
 export type SchoolPeriod = {
   id: string;
   name: string;
@@ -64,7 +58,6 @@ export type SchoolPeriod = {
   closed_at: string | null;
 };
 
-/** The answer of a close. */
 type PeriodClosed = {
   id: string;
   name: string;
@@ -78,8 +71,8 @@ export const cycleKeys = {
   periods: () => ["school", "periods"] as const,
 };
 
-/** The assignments of the school, with the material each one sees. The rows are the teachers
- *  and the page is cut in the server: the browser asks for the page it is going to show. */
+/** The assignments of the school, with the material each one sees. The rows are the teachers and
+ * the page is cut in the server: the browser asks for the page it is going to show. */
 export function useSchoolAssignments(
   teacherId?: string,
   courseId?: string,

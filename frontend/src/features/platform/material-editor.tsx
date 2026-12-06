@@ -1,7 +1,6 @@
-// The form that edits a resource.
-// The values of a piece are changed here: title, type, area, grades, audience,
-// description and the schools that can see it. The piece is its own component,
-// keyed by the parent, so the form starts again from the values of the piece.
+// The values of a piece are changed here: title, type, area, grades, audience, description and the
+// schools that can see it. The piece is its own component, keyed by the parent, so the form starts
+// again from the values of the piece.
 
 import { Save, X } from "lucide-react";
 import { useState } from "react";
@@ -64,7 +63,7 @@ export function MaterialEditor({
 }
 
 /** The form of the metadata of a piece: it starts with what the piece says now and the button only
- *  works when something changed. */
+ * works when something changed. */
 function MaterialMetaForm({
   detail,
   onSaved,
@@ -86,13 +85,11 @@ function MaterialMetaForm({
   const [description, setDescription] = useState(detail.description ?? "");
   const [problem, setProblem] = useState<string | null>(null);
 
-  // The schools that see the piece now.
   const currentSchools = detail.schools.map((school) => school.id);
   const [schoolIds, setSchoolIds] = useState<string[]>(currentSchools);
-  // The decision comes first: the whole network or the schools that are
-  // picked. The piece is for everyone when it reaches every school of
-  // the network, so the decision is read from the data until the user
-  // picks one.
+  // The decision comes first: the whole network or the schools that are picked. The piece is for
+  // everyone when it reaches every school of the network, so the decision is read from the data until
+  // the user picks one.
   const [chosenScope, setChosenScope] = useState<"all" | "some" | null>(null);
   const networkSize = schools.data?.total ?? null;
   const scope: "all" | "some" =
@@ -115,9 +112,8 @@ function MaterialMetaForm({
     );
   }
 
-  // The access is the same when the piece reaches the same schools: the
-  // network is unknown while the list loads, so the decision always
-  // counts as a change until it is known.
+  // The access is the same when the piece reaches the same schools: the network is unknown while the
+  // list loads, so the decision always counts as a change until it is known.
   const sameSchools =
     scope === "all"
       ? networkSize !== null && currentSchools.length >= networkSize
@@ -132,7 +128,6 @@ function MaterialMetaForm({
     grades.join("|") !== detail.grades.join("|") ||
     !sameSchools;
 
-  /** The access of the piece: the schools that can see it. */
   async function saveSchools(confirm: boolean) {
     await setSchools.mutateAsync({
       id: detail.id,
@@ -157,7 +152,6 @@ function MaterialMetaForm({
         },
       });
 
-      // The access of the piece, when it changed.
       if (!sameSchools) {
         try {
           await saveSchools(false);
@@ -312,8 +306,6 @@ function MaterialMetaForm({
         </select>
       </label>
 
-      {/* The decision comes before the list of schools: the piece goes
-          to the whole network or to the schools that are picked. */}
       <div>
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Colegios que pueden verlo

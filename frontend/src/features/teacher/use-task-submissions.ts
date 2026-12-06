@@ -1,7 +1,6 @@
-// The grades of the submissions of the tasks.
-// The list of tasks shows how many deliveries are graded and the average of those grades. The
-// deliveries come one task at a time, so the hook reads them all with `useQueries`: a hook
-// cannot be called in a loop. All use `queryKeys.submissionsByTask`, so the cache is shared.
+// The deliveries come one task at a time, so the hook reads them all with `useQueries`:
+// a hook cannot be called in a loop. All use `queryKeys.submissionsByTask`, so the
+// cache is shared.
 
 import { useQueries } from "@tanstack/react-query";
 
@@ -16,7 +15,6 @@ function averageOf(scores: number[]): number | null {
   return scores.reduce((total, score) => total + score, 0) / scores.length;
 }
 
-/** The summary of the deliveries of each task. */
 export function useTaskSubmissionsSummary(taskIds: string[]): TaskSubmissionsResult {
   const results = useQueries({
     queries: taskIds.map((taskId) => ({

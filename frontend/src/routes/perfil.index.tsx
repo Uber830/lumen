@@ -1,11 +1,11 @@
 import { createFileRoute, useRouteContext, useRouter } from "@tanstack/react-router";
 import { Check, Copy, Loader2, Sparkles, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { PasswordInput } from "@/components/password-input";
 import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { ProfileNav } from "@/features/profile/profile-nav";
-import { getCurrentSession, updateProfile, type SessionContext } from "@/lib/auth/functions";
+import { getCurrentSession, updateProfile } from "@/lib/auth/functions";
 import { generatePassword } from "@/lib/auth/password";
 import { AvatarUploadError, uploadAvatar } from "@/lib/profile/upload";
 import { fileUrl } from "@/lib/storage/files";
@@ -91,9 +91,8 @@ function PasswordFieldWithActions({
       setJustCopied(true);
       window.setTimeout(() => setJustCopied(false), 1500);
     } catch {
-      // Clipboard access can fail if the document is not focused
-      // (e.g. the user just opened DevTools). Swallow — the user
-      // can still copy by selecting the input manually.
+      // Clipboard access can fail if the document is not focused (e.g. the user just opened DevTools).
+      // Swallow — the user can still copy by selecting the input manually.
     }
   }
 
@@ -176,8 +175,8 @@ function AvatarField({
     setUploading(true);
     try {
       const result = await uploadAvatar(userId, file, localUrl);
-      // The API answers with the path of the file; the browser needs
-      // the address the API serves it under.
+      // The API answers with the path of the file; the browser needs the address the API serves it
+      // under.
       setLocalUrl(fileUrl(result.avatarUrl));
       onUploaded(result.avatarUrl);
     } catch (err) {
@@ -250,11 +249,10 @@ function AvatarField({
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
-/** Turn a save failure into a message the user can act on. */
 function saveErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : "";
-  // The backend sends "A user with that email already exists." (409)
-  // via the server function's thrown error; show a Spanish message.
+  // The backend sends "A user with that email already exists." (409) via the server function's
+  // thrown error; show a Spanish message.
   if (/already exists/i.test(raw) || /ya existe/i.test(raw)) {
     return "Ese correo ya está en uso por otra cuenta.";
   }
@@ -262,15 +260,14 @@ function saveErrorMessage(err: unknown): string {
 }
 
 function Perfil() {
-  // The session is already loaded by the parent /perfil route's
-  // beforeLoad. Pull it through the router context to know the user id
-  // and the current avatar URL without an extra round-trip.
+  // The session is already loaded by the parent /perfil route's beforeLoad. Pull it through the
+  // router context to know the user id and the current avatar URL without an extra round-trip.
   const { session } = useRouteContext({ from: "/perfil" });
   const router = useRouter();
 
-  // Form state — controlled inputs, initialised once from the route context snapshot, never
-  // from refreshSession(): an upload or save must not clobber edits in flight. After onSave
-  // the snapshot feeds the avatar and the title; the form writes the typed values itself.
+  // Form state — controlled inputs, initialised once from the route context snapshot, never from
+  // refreshSession(): an upload or save must not clobber edits in flight. After onSave the snapshot
+  // feeds the avatar and the title; the form writes the typed values itself.
   const [fullName, setFullName] = useState<string>(() => session?.profile?.full_name ?? "");
   const [familyName, setFamilyName] = useState<string>(() => session?.profile?.family_name ?? "");
   const [email, setEmail] = useState<string>(() => session?.user.email ?? "");
@@ -281,22 +278,19 @@ function Perfil() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // Compute the display name once the data is loaded. The schema
-  // stores the full name in profiles.full_name; given_name and
-  // family_name were never populated by the signup form, so we use
-  // full_name as the source of truth and fall back to email.
+  // Compute the display name once the data is loaded. The schema stores the full name in
+  // profiles.full_name; given_name and family_name were never populated by the signup form, so we
+  // use full_name as the source of truth and fall back to email.
   const displayName = serverSnapshot?.full_name || session?.user.email || "Usuario";
 
-  // Re-fetch the session after a successful avatar upload so every
-  // consumer (this page, the app-shell header) sees the new URL
-  // without us having to thread state through TanStack Router.
+  // Re-fetch the session after a successful avatar upload so every consumer (this page, the
+  // app-shell header) sees the new URL without us having to thread state through TanStack Router.
   async function refreshSession() {
     const next = await getCurrentSession();
     setServerSnapshot(next?.profile ?? null);
     setServerEmail(next?.user.email ?? "");
-    // Re-run the parent route's beforeLoad so the app-shell header
-    // (which reads the avatar/name from the route context, not from
-    // this page's state) reflects the change without a manual nav.
+    // Re-run the parent route's beforeLoad so the app-shell header (which reads the avatar/name from
+    // the route context, not from this page's state) reflects the change without a manual nav.
     await router.invalidate();
   }
 
@@ -332,8 +326,8 @@ function Perfil() {
       setFamilyName(result.family_name ?? "");
       setPhone(result.phone ?? "");
       setEmail(result.email ?? "");
-      // Re-pull the whole snapshot so any server-side defaults
-      // (updated_at, etc.) flow into the page state.
+      // Re-pull the whole snapshot so any server-side defaults (updated_at, etc.) flow into the page
+      // state.
       await refreshSession();
       setSaveStatus("saved");
       window.setTimeout(() => setSaveStatus((s) => (s === "saved" ? "idle" : s)), 2000);

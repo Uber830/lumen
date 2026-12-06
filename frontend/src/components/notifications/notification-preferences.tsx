@@ -42,7 +42,7 @@ function Toggle({
   );
 }
 
-/** Notification preferences: saved on change, reverting if refused; only the role's kinds show. */
+/** Saved on change, reverting if refused; only the role's kinds show. */
 export function NotificationPreferences({
   userId,
   role,

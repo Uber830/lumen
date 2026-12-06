@@ -7,8 +7,7 @@ import { deriveRole } from "@/lib/navigation/derive-role";
 
 export const Route = createFileRoute("/perfil")({
   beforeLoad: async () => {
-    // requireSession redirects to /login if the caller is not
-    // authenticated, so the session is guaranteed to be non-null.
+    // requireSession redirects to /login when unauthenticated, so the session is non-null.
     const session = (await requireSession()) as SessionContext;
     return { session };
   },

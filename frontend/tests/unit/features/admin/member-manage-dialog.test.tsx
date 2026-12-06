@@ -118,8 +118,7 @@ describe("MemberManageDialog", () => {
   });
 
   it("does not show the courses of the person", async () => {
-    // The courses and the subjects of a teacher are changed in the
-    // assign view: in this drawer there is nothing to change.
+    // The courses and the subjects of a teacher are changed in the assign view, not here.
     const { container, cleanup } = await render({
       member: member({
         access: "activado",

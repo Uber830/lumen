@@ -7,9 +7,8 @@ import { flush, typeInto } from "../../../../support/dom";
 import { mount } from "../../../../support/render";
 import { signedInSession } from "../../../../support/session-fixture";
 
-// The development password of the seeded accounts. It is a fixture of
-// the test, not a secret: it is documented in the README and only
-// works against the local database.
+// The development password of the seeded accounts. It is a fixture of the test, not a secret: it
+// is documented in the README and only works against the local database.
 const SEED_LOGIN = "lumen-dev";
 
 async function render(onSignedIn = vi.fn()) {
@@ -27,14 +26,12 @@ async function render(onSignedIn = vi.fn()) {
   };
 }
 
-/** Make the API answer with this status and body. */
 function respondWith(status: number, body: unknown) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      // The client refreshes the session once before giving up on a
-      // 401; the refresh fails the same way.
+      // The client refreshes the session once before giving up on a 401; the refresh fails the same way.
       if (url.includes("/refresh")) {
         return new Response(JSON.stringify({ detail: "nope", code: "unauthorized" }), {
           status: 401,

@@ -5,19 +5,16 @@ import * as React from "react";
 import { panelContainer } from "@/components/panel/scope";
 import { cn } from "@/lib/utils";
 
-/** The panel dialog: square corners, hairline border, no shadow — the scrim separates it. */
+/** Square corners, hairline border, no shadow: the scrim separates it. */
 
 const Dialog = DialogPrimitive.Root;
-const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = ({
   container,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>) => (
-  // The modal is drawn inside the panel: there it has the type, the
-  // colours and the square corners of the app.
+  // The modal is drawn inside the panel: there it takes the type and colours of the app.
   <DialogPrimitive.Portal container={container ?? panelContainer()} {...props} />
 );
-const DialogClose = DialogPrimitive.Close;
 
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,

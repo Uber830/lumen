@@ -1,11 +1,8 @@
-// Storage-module domain types: content, tasks and chat.
 // The entities these hooks read and write, plus the input shapes of the mutations. The shared
 // enums (ContentKind, TaskSubmissionStatus) live in `@/lib/api/types` and are re-exported here,
 // so consumers have one import.
 
 import type { ContentKind, TaskSubmissionStatus } from "@/lib/api/types";
-
-// --- Content ---------------------------------------------------------------
 
 export type ContentItem = {
   id: string;
@@ -41,8 +38,6 @@ export type CreateContentItemInput = {
   external_url?: string | null;
   body?: string | null;
 };
-
-// --- Tasks -----------------------------------------------------------------
 
 export type Task = {
   id: string;
@@ -109,8 +104,6 @@ export type GradeSubmissionInput = {
   grade: number;
   feedback?: string | null;
 };
-
-// --- Chat ------------------------------------------------------------------
 
 export type ChatConversation = {
   id: string;

@@ -1,7 +1,6 @@
-// The data of the review sheet.
-// The attempts of an evaluation, the answers of each attempt, the questions with their answer
-// keys (only the teacher can read them) and the deliveries of a task. The last hook grades:
-// it closes an attempt with the points of the open answers and the comment of the teacher.
+// The attempts of an evaluation, the answers of each attempt, the questions with their answer keys
+// (only the teacher can read them) and the deliveries of a task. The last hook grades: it closes
+// an attempt with the points of the open answers and the comment of the teacher.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -68,7 +67,6 @@ export function useEvaluationQuestions(evaluationId: string | null) {
   };
 }
 
-/** The deliveries of a task. */
 export function useTaskDeliveries(taskId: string | null) {
   return useQuery({
     queryKey: reviewKeys.submissions(taskId ?? "none"),
@@ -78,9 +76,8 @@ export function useTaskDeliveries(taskId: string | null) {
   });
 }
 
-/**
- * Closes an attempt as graded: the server scores the closed questions, the teacher the open ones.
- */
+/** Closes an attempt as graded: the server scores the closed questions, the teacher the open
+ * ones. */
 export function useGradeAttempt(evaluationId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -98,8 +95,8 @@ export function useGradeAttempt(evaluationId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: reviewKeys.attempts(evaluationId) });
       void qc.invalidateQueries({ queryKey: ["evaluations"] });
-      // The grid of the course subject counts the graded attempts:
-      // without this, its "X of Y" and its average stay old.
+      // The grid of the course subject counts the graded attempts: without this, its "X of Y" and its
+      // average stay old.
       void qc.invalidateQueries({ queryKey: ["grades", "attempts"] });
     },
   });

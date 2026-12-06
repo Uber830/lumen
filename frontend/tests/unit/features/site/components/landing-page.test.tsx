@@ -52,9 +52,8 @@ describe("LandingPage", () => {
   });
 
   it("does not publish the platform role nor the coverage by size", async () => {
-    // The people who read the landing are the administrators, the
-    // teachers and the students: the platform role is an internal
-    // thing, and the coverage by size is not published for now.
+    // The people who read the landing are the administrators, the teachers and the students: the
+    // platform role is an internal thing, and the coverage by size is not published for now.
     const { container, cleanup } = await render();
 
     expect(container.textContent).not.toContain("PLATAFORMA");
@@ -67,8 +66,7 @@ describe("LandingPage", () => {
   it("takes the copy and the figures from the API", async () => {
     const { container, cleanup } = await render();
 
-    // The title is split in two: the first sentence in ink, the second
-    // in the accent colour.
+    // The title is split in two: the first sentence in ink, the second in the accent colour.
     const heading = container.querySelector("h1");
     expect(heading?.textContent).toContain(siteFixture.content.hero.title_lead);
     expect(heading?.textContent).toContain(siteFixture.content.hero.title_tail);
@@ -88,7 +86,6 @@ describe("LandingPage", () => {
     const { container, cleanup } = await render();
 
     const rows = container.querySelectorAll("tbody tr");
-    // The two rows of the fixture, in the table and in the cards.
     expect(rows.length).toBeGreaterThanOrEqual(2);
 
     expect(container.textContent).toContain("C-1041");
@@ -96,7 +93,6 @@ describe("LandingPage", () => {
     // The state is text, not only a colour.
     expect(container.textContent).toContain("Publicado");
     expect(container.textContent).toContain("En revisión");
-    // The schools beyond the first two are counted.
     expect(container.textContent).toContain("+2");
 
     await cleanup();
@@ -132,8 +128,8 @@ describe("LandingPage", () => {
   });
 
   it("does not publish the list of schools on the login screen", async () => {
-    // The names in the catalog are the ones the platform team chose to
-    // publish; the login screen shows illustrative rows instead.
+    // The names in the catalog are the ones the platform team chose to publish; the login screen
+    // shows illustrative rows instead.
     const { container, cleanup } = await render();
     expect(container.textContent).toContain("Sagrado Corazón");
     await cleanup();

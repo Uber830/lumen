@@ -4,7 +4,6 @@ import { PAGE_SIZE, usePaginated } from "@/lib/use-paginated";
 
 import { mount } from "../../support/render";
 
-/** Draws what the hook returns, so the test can read it. */
 function Probe({ items }: { items: number[] }) {
   const { page, pageCount, total, visible } = usePaginated(items);
   return (

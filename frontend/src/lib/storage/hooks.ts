@@ -1,6 +1,5 @@
-// The hooks for content, tasks and chat.
-// The permissions are enforced by the API: a teacher reaches the material of the course
-// subjects they teach, a student the courses they are enrolled in.
+// The permissions are enforced by the API: a teacher reaches the material of the course subjects
+// they teach, a student the courses they are enrolled in.
 
 import {
   useMutation,
@@ -23,7 +22,6 @@ import type {
   Task,
   TaskSubmission,
   TaskSummary,
-  UpsertTaskSubmissionInput,
 } from "@/lib/storage/types";
 
 export const queryKeys = {
@@ -39,8 +37,6 @@ export const queryKeys = {
   conversations: (schoolId: string) => ["chat_conversations", schoolId] as const,
   messages: (conversationId: string) => ["chat_messages", conversationId] as const,
 };
-
-// content_items
 
 export function useContentItems(
   schoolId: string | null,
@@ -89,8 +85,6 @@ export function useDeleteContentItem(schoolId: string): UseMutationResult<void, 
   });
 }
 
-// tasks
-
 export function useTasks(
   schoolId: string | null,
   courseSubjectId?: string | null,
@@ -134,8 +128,8 @@ export function useDeleteTask(schoolId: string): UseMutationResult<void, Error, 
   });
 }
 
-/** Grade a submission (teacher action). The backend only lets the teacher of the task's
- *  course subject set the grade and feedback; a student cannot grade their own. */
+/** Grade a submission (teacher action). The backend only lets the teacher of the task's course
+ * subject set the grade and feedback; a student cannot grade their own. */
 export function useGradeSubmission(): UseMutationResult<
   TaskSubmission,
   Error,
@@ -151,17 +145,15 @@ export function useGradeSubmission(): UseMutationResult<
       }),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: queryKeys.submissionsByTask(vars.taskId) });
-      // The counts of the task change with the grade: the list of tasks
-      // says how many deliveries wait for a note.
+      // The counts of the task change with the grade: the list of tasks says how many deliveries wait
+      // for a note.
       void qc.invalidateQueries({ queryKey: ["tasks"] });
-      // The grid of the course subject counts the graded deliveries:
-      // without this, its "X of Y" and its average stay old.
+      // The grid of the course subject counts the graded deliveries: without this, its "X of Y" and its
+      // average stay old.
       void qc.invalidateQueries({ queryKey: ["grades", "submissions"] });
     },
   });
 }
-
-// chat
 
 export function useChatConversations(
   schoolId: string | null,
@@ -180,8 +172,8 @@ export function useChatConversations(
   });
 }
 
-/** The messages of a conversation. They are not polled: the server pushes an event when a
- *  message arrives and the thread is asked for again, so it reads the same either way. */
+/** The messages of a conversation. They are not polled: the server pushes an event when a message
+ * arrives and the thread is asked for again, so it reads the same either way. */
 export function useChatMessages(
   conversationId: string | null,
 ): UseQueryResult<ChatMessage[], Error> {

@@ -1,7 +1,6 @@
-// The row of a file that is already in the store.
-// The row of a stored file the API serves and decides who may read. Its three
-// actions: **Leer** reads a .txt, .md or .csv in a dialog, **Abrir** opens it in
-// a new tab, **Descargar** brings it down. Shared by teacher and student.
+// The row of a stored file the API serves and decides who may read. Its three actions: **Leer**
+// reads a .txt, .md or .csv in a dialog, **Abrir** opens it in a new tab, **Descargar** brings it
+// down. Shared by teacher and student.
 
 import { Download, Eye, FileText, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -20,14 +19,12 @@ import { cn } from "@/lib/utils";
 /** The kinds of file whose text can be read inside the app. */
 const TEXT_EXTENSIONS = ["txt", "md", "csv", "json", "log", "tex"];
 
-/** Whether the text of this file can be read in the app. */
 function isTextual(name: string, type: string | null | undefined): boolean {
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
   if (TEXT_EXTENSIONS.includes(extension)) return true;
   return (type ?? "").startsWith("text/");
 }
 
-/** The name of the file, read from the path it has in the store. */
 function nameOf(path: string, fallback: string | null | undefined): string {
   if (fallback) return fallback;
   const file = path.split("/").pop() ?? path;
@@ -36,7 +33,7 @@ function nameOf(path: string, fallback: string | null | undefined): string {
 }
 
 /** The type of the file, for the square that names it: the extension of the name says it better
- *  than the mime type ("TXT", not "text/plain"). */
+ * than the mime type ("TXT", not "text/plain"). */
 function typeOf(path: string, fallback: string | null | undefined): string {
   const file = path.split("/").pop() ?? path;
   const extension = file.includes(".") ? (file.split(".").pop() ?? "") : "";
@@ -52,11 +49,8 @@ export function FileAttachment({
   detail,
   className,
 }: {
-  /** The path of the file in the store. */
   path: string | null | undefined;
-  /** The name the file has for the person who reads it. */
   name?: string | null;
-  /** The type of the file, for the square that names it. */
   type?: string | null;
   /** What the file is, next to its name. */
   detail?: string;
@@ -75,7 +69,6 @@ export function FileAttachment({
   const fileType = typeOf(path, type);
   const textual = isTextual(fileName, type);
 
-  /** Read the text of the file and show it in the dialog. */
   async function read() {
     setReading(true);
     setError(null);
@@ -91,7 +84,6 @@ export function FileAttachment({
     }
   }
 
-  /** Bring the file down to the computer, with its own name. */
   async function download() {
     setDownloading(true);
     setError(null);

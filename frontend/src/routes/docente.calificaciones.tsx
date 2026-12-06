@@ -28,9 +28,8 @@ function Calificaciones() {
   const myCourseSubjects = useMyCourseSubjects(schoolId, teacherId);
   const periods = useAcademicPeriods(schoolId);
 
-  // The user's explicit choice, or null to mean "use the default".
-  // Deriving the effective value during render (instead of syncing it
-  // into state from an effect) avoids cascading re-renders.
+  // Null means "use the default". The effective value is derived during render instead of
+  // synced into state from an effect, to avoid cascading re-renders.
   const [pickedSubjectId, setPickedSubjectId] = useState<string | null>(null);
   const [pickedPeriodId, setPickedPeriodId] = useState<string | null>(null);
 

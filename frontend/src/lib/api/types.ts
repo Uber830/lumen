@@ -1,16 +1,11 @@
-// Cross-cutting API types: auth and shared enums.
-// Auth session shapes and the enums several modules share; they mirror what the backend returns.
 // Entity types live with their module (`@/lib/*/types`, `@/features/academics/types`);
 // `/openapi.json` is the reference when a response changes.
 
-// --- Shared enums ----------------------------------------------------------
-// Used by more than one module, so they live here rather than in any
-// single module's types.
+// Used by more than one module, so they live here rather than in any single module's types.
 
 import type { SchoolBranding } from "@/lib/school/types";
 
 export type SchoolRole = "school_admin" | "teacher" | "student";
-/** The rank of a school administrator: principal or secundario. */
 type SchoolAdminRole = "principal" | "secundario";
 export type AcademicPeriodModality = "bimestre" | "trimestre" | "semestre" | "anual";
 export type EnrollmentStatus = "active" | "withdrawn" | "completed";
@@ -18,10 +13,6 @@ export type ContentKind = "document" | "video" | "link" | "text";
 export type TaskSubmissionStatus = "draft" | "submitted" | "graded" | "returned";
 export type EvaluationKind = "multiple_choice" | "multiple" | "true_false" | "open";
 type EvaluationAttemptStatus = "in_progress" | "submitted" | "graded" | "expired";
-
-// --- Auth ------------------------------------------------------------------
-// The session/token shapes the auth flow and the SSR session loader use
-// across the whole app.
 
 type TokenPair = {
   access_token: string;
@@ -35,7 +26,6 @@ type MembershipInfo = {
   id: string;
   school_id: string;
   role: SchoolRole;
-  /** The rank of an administrator: principal or secundario. */
   admin_role: SchoolAdminRole | null;
   is_primary: boolean;
   joined_at: string;
@@ -57,12 +47,11 @@ export type SessionInfo = {
   memberships: MembershipInfo[];
   platform_role: "platform_admin" | null;
   primary_school_id: string | null;
-  // The branding of the primary school. It travels with the session so
-  // the app paints itself with the school's colour and logo on the
-  // first frame.
+  // The branding of the primary school. It travels with the session so the app paints itself
+  // with the school's colour and logo on the first frame.
   school: SchoolBranding | null;
-  /** The permissions of the caller in its school. The frontend does not decide what the rank
-   *  may do: it receives the list and shows or disables from it. */
+  /** The permissions of the caller in its school. The frontend does not decide what the rank may
+   * do: it receives the list and shows or disables from it. */
   permissions: string[];
   /** The academic period the school is in, shown in the top bar. */
   current_period: string | null;
@@ -73,10 +62,8 @@ export type AuthResponse = {
   session: SessionInfo;
 };
 
-// --- Evaluations -----------------------------------------------------------
-// Not yet consumed by any hook/view. Kept here as the backend contract
-// reference; move to an `evaluations` module when its hooks are built,
-// following the per-module types pattern.
+// Not yet consumed by any hook/view. Kept here as the backend contract reference; move to an
+// `evaluations` module when its hooks are built, following the per-module types pattern.
 
 export type Evaluation = {
   id: string;
@@ -173,7 +160,6 @@ export type IcfesSimulation = {
   question_count: number;
 };
 
-/** A question of an ICFES attempt, as the student receives it. */
 export type IcfesAttemptQuestion = {
   id: string;
   area: string;
@@ -183,14 +169,12 @@ export type IcfesAttemptQuestion = {
   points: number;
 };
 
-/** The payload the backend returns when an ICFES attempt starts. */
 export type IcfesAttemptStart = {
   attempt_id: string;
   simulation_id: string;
   questions: IcfesAttemptQuestion[];
 };
 
-/** The score of one area of an ICFES attempt. */
 type IcfesAreaScore = {
   area: string;
   correct: number;
@@ -210,8 +194,6 @@ export type IcfesAttemptScore = {
   question_count: number;
 };
 
-// --- Chat ------------------------------------------------------------------
-
 export type ChatConversation = {
   id: string;
   school_id: string;
@@ -221,8 +203,6 @@ export type ChatConversation = {
   created_at: string;
   updated_at: string;
 };
-
-// --- Notifications ---------------------------------------------------------
 
 export type NotificationKind =
   | "task_assigned"
@@ -258,9 +238,8 @@ type NotificationPreference = {
 
 export type NotificationPreferences = {
   preferences: NotificationPreference[];
-}; // --- Student helpers --------------------------------------------------------
+};
 
-/** A teacher of one of the student's own courses. */
 export type StudentTeacher = {
   user_id: string;
   full_name: string;

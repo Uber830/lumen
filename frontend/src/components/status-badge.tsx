@@ -19,10 +19,8 @@ export function StatusBadge({
   tone = "neutral",
   className,
 }: {
-  /**
-   * The text of the badge. It can carry an icon next to the word: the
-   * word is not turned into a string, so the icon is drawn.
-   */
+  /** The text of the badge. It can carry an icon next to the word: the word is not turned
+   * into a string, so the icon is drawn. */
   children: ReactNode;
   tone?: Tone;
   className?: string;

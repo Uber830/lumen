@@ -30,12 +30,10 @@ async function render() {
     </QueryClientProvider>,
   );
 
-  // The dialog is drawn in a portal: it lives in the document, not in
-  // the container of the render.
+  // The dialog is drawn in a portal: it lives in the document, not in the container.
   return { panel: document.body, cleanup };
 }
 
-/** Click the button whose text is the one given. */
 async function click(panel: HTMLElement, label: string) {
   const button = Array.from(panel.querySelectorAll("button")).find(
     (candidate) => candidate.textContent?.trim() === label,

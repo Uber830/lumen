@@ -41,8 +41,8 @@ describe("the shape of the left rail", () => {
   });
 
   it("picks up the stored preference after the mount", async () => {
-    // The server always sends the rail expanded: the client reads the
-    // preference once it is mounted, so the two never disagree.
+    // The server always sends the rail expanded: the client reads the preference once it is
+    // mounted, so the two never disagree.
     localStorage.setItem(SIDEBAR_STORAGE_KEY, "1");
 
     let value = false;

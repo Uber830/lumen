@@ -1,21 +1,13 @@
-// The fields of the forms of the teacher.
-// Task and evaluation are written in a dialog, and both share the shape of their fields: a
-// label in monospaced capitals, the control below it and the hint that explains it.
+// Task and evaluation are written in a dialog, and both share the shape of their fields: a label in
+// monospaced capitals, the control below it and the hint that explains it.
 
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from "react";
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** The class of the controls of the forms. */
 const controlClass =
   "w-full rounded-idx border border-input bg-card px-3 py-2 text-[13.4px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring";
 
-/** A field of a form: the label, the control and the hint. */
 export function Field({
   label,
   hint,
@@ -24,7 +16,6 @@ export function Field({
   className,
 }: {
   label: string;
-  /** The line that explains what the control wants. */
   hint?: string;
   htmlFor?: string;
   children: ReactNode;
@@ -41,12 +32,10 @@ export function Field({
   );
 }
 
-/** A text field of a form. */
 export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(controlClass, className)} />;
 }
 
-/** A textarea of a form. */
 export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea {...props} className={cn(controlClass, "resize-y", className)} />;
 }

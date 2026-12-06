@@ -9,7 +9,7 @@ export function Biblioteca() {
         subtitle="Los recursos que publicó el equipo de Lumen y que tu colegio tiene habilitados. Se leen dentro de la app y los simuladores se juegan aquí mismo."
       />
 
-      {/* The shelf of the library: the teacher reads it, it does not manage it. */}
+      {/* The teacher reads the shelf; it does not manage it. */}
       <LibraryGrid actionLabel="Ver" />
     </>
   );

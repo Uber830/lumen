@@ -1,7 +1,5 @@
-// The subjects of the student.
-// The screen lives here and not in the route file so the router can split it.
-// What the student studies, who teaches it, how he is doing and what he owes.
-// The counts of the last column open the tasks or the evaluations of the subject.
+// The screen lives here and not in the route file so the router can split it. The counts
+// of the last column open the tasks or the evaluations of the subject.
 
 import { useRouteContext } from "@tanstack/react-router";
 import { GraduationCap } from "lucide-react";

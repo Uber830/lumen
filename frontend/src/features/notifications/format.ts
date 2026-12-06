@@ -1,7 +1,6 @@
-// The presentation of a notification.
-// The wording comes from the backend, which knows who did what and to whom;
-// what is left here is the icon of each kind and the "how long ago" label.
-// These are pure functions, so they can be tested without a browser.
+// The wording comes from the backend, which knows who did what and to whom; what is left here is
+// the icon of each kind and the "how long ago" label. These are pure functions, so they can be
+// tested without a browser.
 
 import {
   BookOpen,
@@ -15,7 +14,6 @@ import type { LucideIcon } from "lucide-react";
 
 import type { NotificationKind, SchoolRole } from "@/lib/api/types";
 
-/** The icon that goes with each kind. */
 export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
   task_assigned: ClipboardList,
   task_submitted: FileCheck2,
@@ -27,7 +25,7 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
 };
 
 /** What each kind of notification is about, in the words of the person who receives it: a teacher
- *  reads of submissions, a student of assignments. */
+ * reads of submissions, a student of assignments. */
 export const NOTIFICATION_KINDS: {
   kind: NotificationKind;
   label: string;
@@ -71,11 +69,11 @@ export const NOTIFICATION_KINDS: {
 ];
 
 /** The roles the notification preferences know about: the platform admin is not a member of a
- *  school but still has a profile with preferences. */
+ * school but still has a profile with preferences. */
 export type NotificationRole = "platform_admin" | "school_admin" | "teacher" | "student";
 
 /** The kinds each role actually receives, as the backend decides them: an administrator takes part
- *  in neither, so those switches would be noise. */
+ * in neither, so those switches would be noise. */
 const KINDS_BY_ROLE: Record<NotificationRole, NotificationKind[]> = {
   platform_admin: ["chat_message", "support_case_opened", "support_case_replied"],
   school_admin: ["chat_message", "support_case_replied"],
@@ -83,14 +81,13 @@ const KINDS_BY_ROLE: Record<NotificationRole, NotificationKind[]> = {
   student: ["task_assigned", "task_graded", "content_published", "chat_message"],
 };
 
-/** The notification kinds that make sense for a role. */
 export function notificationKindsForRole(role: NotificationRole) {
   const allowed = new Set(KINDS_BY_ROLE[role]);
   return NOTIFICATION_KINDS.filter((entry) => allowed.has(entry.kind));
 }
 
 /** The role the notification preferences belong to: the platform role wins when there is one,
- *  otherwise the primary membership of the school. */
+ * otherwise the primary membership of the school. */
 export function notificationRoleFor(input: {
   platformRole: "platform_admin" | null;
   memberships: { role: SchoolRole; is_primary: boolean }[];
@@ -100,8 +97,8 @@ export function notificationRoleFor(input: {
   return primary?.role ?? "student";
 }
 
-/** How long ago the notification arrived, in words: `Intl.RelativeTimeFormat` does the work, in the
- *  language of the browser. */
+/** How long ago the notification arrived, in words: `Intl.RelativeTimeFormat` does the work, in
+ * the language of the browser. */
 export function timeAgo(iso: string, now: number = Date.now()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";

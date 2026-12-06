@@ -8,8 +8,7 @@ import type {
   UnreadCount,
 } from "@/lib/api/types";
 
-// The public surface of the notification hooks, checked as types: the
-// shapes the panel and the preferences screen rely on.
+// Checked as types: the shapes the panel and the preferences screen rely on.
 
 describe("the notification kinds", () => {
   it("are the ones the backend produces", () => {

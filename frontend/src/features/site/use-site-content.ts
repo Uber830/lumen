@@ -1,7 +1,5 @@
-// The content of the public site.
-// One call fills the whole landing: the copy, the figures and the catalog come
-// from the same response, so the page never waits on a second request. It is
-// cached for five minutes, the window the API serves it with.
+// One call fills the whole landing: the copy, the figures and the catalog come from the
+// same response. Cached for five minutes, the window the API serves it with.
 
 import { useQuery } from "@tanstack/react-query";
 

@@ -1,6 +1,5 @@
-/**
- * The colour of each area; one outside the list takes the colour of the first letter of its name.
- */
+/** The colour of each area; one outside the list takes the colour of the first
+ * letter of its name. */
 const AREA_COVERS: Record<string, string> = {
   Matemáticas: "bg-chart-1",
   Lenguaje: "bg-chart-2",
@@ -16,7 +15,6 @@ const AREA_COVERS: Record<string, string> = {
 
 const FALLBACK_COVERS = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"];
 
-/** The colour of the cover of an area. */
 export function coverOf(area: string): string {
   const known = AREA_COVERS[area];
   if (known) return known;
@@ -25,7 +23,7 @@ export function coverOf(area: string): string {
   return FALLBACK_COVERS[sum % FALLBACK_COVERS.length];
 }
 
-/** Who a piece of material is for, in words: the catalogue speaks in keys, the panel in people. */
+/** The audience in words: the catalogue speaks in keys, the panel in people. */
 const AUDIENCE_LABEL: Record<string, string> = {
   all: "Para todos",
   teachers: "Solo docentes",
@@ -33,7 +31,6 @@ const AUDIENCE_LABEL: Record<string, string> = {
   admins: "Solo administradores",
 };
 
-/** The label of an audience, with the fallback for an unknown one. */
 export function audienceLabel(audience: string): string {
   return AUDIENCE_LABEL[audience] ?? "Para todos";
 }

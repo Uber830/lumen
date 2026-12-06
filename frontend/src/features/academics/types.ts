@@ -1,11 +1,8 @@
-// Academics domain types.
 // The entities (periods, courses, subjects, assignments, enrolments, members) and the input
-// shapes of the academics hooks; everything the module exposes is typed here. Shared enums
-// live in `@/lib/api/types` and are re-exported, so consumers have a single import.
+// shapes of the academics hooks. Shared enums live in `@/lib/api/types` and are re-exported,
+// so consumers have a single import.
 
 import type { AcademicPeriodModality, EnrollmentStatus, SchoolRole } from "@/lib/api/types";
-
-// --- Entities --------------------------------------------------------------
 
 export type AcademicPeriod = {
   id: string;
@@ -91,29 +88,23 @@ export type SchoolMember = {
   full_name: string;
   email: string | null;
   phone: string | null;
-  // The profile picture, when the member uploaded one.
   avatar_url: string | null;
   // When the membership was deactivated, or null when active.
   revoked_at: string | null;
   // True once the user has set a password (redeemed their activation).
   account_activated: boolean;
-  // Whether the member can reach the content of the school, and why not
-  // when they cannot. One signal, not two loose badges.
+  // Whether the member can reach the content of the school, and why not when they cannot. One
+  // signal, not two loose badges.
   access?: "activado" | "pendiente";
   access_reason?: string | null;
   // The courses of the member: taught by a teacher, attended by a student.
   courses?: string[];
-  // The subjects the teacher teaches.
   subjects?: string[];
-  // The courses of a student, by id.
   course_ids?: string[];
-  // The course subjects of a teacher, by id.
   course_subject_ids?: string[];
   // The average of a student: `null` when it has no grades.
   average?: number | null;
 };
-
-// --- Hook inputs -----------------------------------------------------------
 
 export type CreateAcademicPeriodInput = {
   name: string;

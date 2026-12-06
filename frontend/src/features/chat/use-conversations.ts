@@ -1,7 +1,5 @@
-// Creating a conversation.
-// A thread between two people or a group: the creator and everyone in `memberIds` are members
-// of it. The API checks that every member belongs to the school, so a conversation can never
-// reach outside the tenant.
+// The creator and everyone in `memberIds` are members of the thread. The API checks that
+// every member belongs to the school, so a conversation never reaches outside the tenant.
 
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 
@@ -12,7 +10,6 @@ const conversationKeys = {
   list: (schoolId: string) => ["chat_conversations", schoolId] as const,
 };
 
-/** Start a conversation with the given members. */
 export function useCreateChatConversation(
   schoolId: string,
 ): UseMutationResult<

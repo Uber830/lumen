@@ -1,7 +1,4 @@
-// The data of the student views.
-// The pure functions that turn what the API sends into the figures the student
-// screens share: the tasks still owed, the urgency of a task, the teacher of a
-// subject, the average of a period and the work already graded.
+// Pure functions that turn what the API sends into the figures the student screens share.
 
 import type { AcademicPeriod } from "@/features/academics/types";
 import type { GradedWork, StudentUrgency } from "@/features/student/types";
@@ -16,14 +13,13 @@ function startOfDay(value: Date): number {
   return new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
 }
 
-/** The tasks the student already handed in. */
 export function deliveredTaskIds(submissions: TaskSubmission[]): Set<string> {
   return new Set(
     submissions.filter((submission) => submission.status !== "draft").map((s) => s.task_id),
   );
 }
 
-/** The tasks the student still owes, the soonest first. */
+/** Tasks the student still owes, the soonest first. */
 export function pendingTasks(tasks: TaskSummary[], submissions: TaskSubmission[]): TaskSummary[] {
   const delivered = deliveredTaskIds(submissions);
   return tasks
@@ -38,8 +34,8 @@ function dueValue(dueAt: string | null): number {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-/** The evaluations the student still owes: not started, or started and not sent. The ones sent,
- *  graded or expired are not owed. */
+/** Evaluations the student still owes: not started, or started and not sent. The ones sent,
+ * graded or expired are not owed. */
 export function pendingEvaluations(evaluations: StudentEvaluation[]): StudentEvaluation[] {
   return evaluations.filter((evaluation) => {
     const attempt = evaluation.attempt;
@@ -48,7 +44,6 @@ export function pendingEvaluations(evaluations: StudentEvaluation[]): StudentEva
   });
 }
 
-/** How urgent a task is, in the words the reader knows. */
 export function urgencyOf(dueAt: string | null, now: Date = new Date()): StudentUrgency {
   if (!dueAt) return { label: "Sin fecha", tone: "muted" };
   const due = new Date(dueAt);
@@ -61,8 +56,8 @@ export function urgencyOf(dueAt: string | null, now: Date = new Date()): Student
   return { label: "Pendiente", tone: "muted" };
 }
 
-/** The teacher of a subject: the API brings the teachers with the subjects each one teaches, so the
- *  subject is the way in. A row that cannot be matched says so. */
+/** The teacher of a subject: the API brings the teachers with the subjects each one teaches,
+ * so the subject is the way in. A row that cannot be matched says so. */
 export function teacherOfSubject(
   teachers: StudentTeacher[],
   subjectName: string | null | undefined,
@@ -71,13 +66,12 @@ export function teacherOfSubject(
   return teachers.find((teacher) => teacher.subjects.includes(subjectName)) ?? null;
 }
 
-/** The name of the period the school is in, when it says which one it is. */
 export function currentPeriodName(periods: AcademicPeriod[]): string | null {
   return periods.find((period) => period.is_current)?.name ?? null;
 }
 
-/** The average of the rows in one period: the mean of the scores of that column, since the sheet
- *  keeps the score of every period. */
+/** Average of the rows in one period: the mean of the scores of that column, since the sheet
+ * keeps the score of every period. */
 export function averageOfPeriod(rows: StudentGradeRow[], periodName: string): number | null {
   const values = rows
     .map((row) => row.grades[periodName])
@@ -95,8 +89,8 @@ export function yearAverage(rows: StudentGradeRow[]): number | null {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
-/** The average of one subject in one period; without a period to read, the average of the whole
- *  year is the one shown. */
+/** Average of one subject in one period; without a period to read, the average of the whole
+ * year is the one shown. */
 export function averageOfRowInPeriod(
   row: StudentGradeRow,
   periodName: string | null,
@@ -106,8 +100,8 @@ export function averageOfRowInPeriod(
   return value === undefined || value === null ? row.average : value;
 }
 
-/** The period a day belongs to: the periods carry their own dates, so the work graded on a day
- *  belongs to the period that was open that day. */
+/** The period a day belongs to: the periods carry their own dates, so the work graded on a
+ * day belongs to the period that was open that day. */
 export function periodOfDate(
   date: string | null,
   periods: AcademicPeriod[],
@@ -128,13 +122,12 @@ export function periodOfDate(
   return null;
 }
 
-/** The score of a task, written the way it is read. */
 function formatScore(score: number, digits = 1): string {
   return score.toFixed(digits).replace(".", ",");
 }
 
-/** The work graded in one period: it belongs to the period open the day it was graded. A period
- *  outside the school's cannot be told, so everything is shown. */
+/** The work graded in one period: it belongs to the period open the day it was graded. A
+ * period outside the school's cannot be told, so everything is shown. */
 export function worksOfPeriod(
   works: GradedWork[],
   periods: AcademicPeriod[],
@@ -145,7 +138,7 @@ export function worksOfPeriod(
 }
 
 /** The work the student already has a grade for, from the submissions (tasks) and the attempts
- *  (evaluations); the day they were graded sets their period. */
+ * (evaluations); the day they were graded sets their period. */
 export function gradedWorks(args: {
   tasks: TaskSummary[];
   submissions: TaskSubmission[];
@@ -204,14 +197,12 @@ export function gradedWorks(args: {
   return works.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
 }
 
-/** The pieces a note is made of: the work of the student in that subject and period. */
 type WorkComposition = {
   tasks: number;
   evaluations: number;
   total: number;
 };
 
-/** Count the pieces of work that make up a note. */
 export function compositionOf(works: GradedWork[]): WorkComposition {
   let tasks = 0;
   let evaluations = 0;
@@ -222,10 +213,7 @@ export function compositionOf(works: GradedWork[]): WorkComposition {
   return { tasks, evaluations, total: tasks + evaluations };
 }
 
-/**
- * The composition of a note, written the way it is read:
- * "2 tareas · 1 evaluación".
- */
+/** The composition of a note, written the way it is read: "2 tareas · 1 evaluación". */
 export function compositionLabel(composition: WorkComposition): string {
   if (composition.total === 0) return "Sin trabajos calificados";
   const parts: string[] = [];
@@ -240,7 +228,6 @@ export function compositionLabel(composition: WorkComposition): string {
   return parts.join(" · ");
 }
 
-/** The graded works grouped by the subject they belong to. */
 export function worksBySubject(works: GradedWork[]): Map<string, GradedWork[]> {
   const groups = new Map<string, GradedWork[]>();
   for (const work of works) {
@@ -251,8 +238,8 @@ export function worksBySubject(works: GradedWork[]): Map<string, GradedWork[]> {
   return groups;
 }
 
-/** How a note moved between the last two periods, which are the last two of the list because the
- *  periods come oldest first. */
+/** How a note moved between the last two periods, which are the last two of the list because
+ * the periods come oldest first. */
 export function trendOf(
   row: StudentGradeRow,
   periodNames: string[],

@@ -12,9 +12,7 @@ import {
   type AuditEntry,
 } from "@/lib/platform/types";
 
-/**
- * The drawer of an audit event: who did what and when, plus the conversation of its support case.
- */
+/** Who did what and when, plus the conversation of its support case. */
 
 const LEVEL_LABEL = {
   info: "Info",
@@ -37,8 +35,7 @@ export function AuditEventPanel({
   schoolName?: string | null;
   onClose: () => void;
 }) {
-  // Only a case event carries a conversation; the rest of the trail is
-  // about the catalog or the network.
+  // Only a case event carries a conversation; the rest is about the catalog or the network.
   const caseId = event?.subject_type === "support_case" ? event.subject_id : null;
   const supportCase = useCase(caseId);
   const detail = supportCase.data;

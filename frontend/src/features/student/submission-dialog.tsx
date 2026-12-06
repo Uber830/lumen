@@ -1,7 +1,5 @@
-// The delivery of a task.
-// The dialog to hand in a task: the file that goes with it and the comment that
-// explains it. The file goes to the storage of the API and the delivery is a row
-// of `task_submissions`: the first save creates it and the next ones update it.
+// The file goes to the storage of the API; the delivery is a row of `task_submissions`:
+// the first save creates it and the next ones update it.
 
 import { Download, FileText, Loader2, Paperclip, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -34,8 +32,8 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? "Sin fecha" : date.toLocaleDateString("es-CO");
 }
 
-/** The delivery of a task: mounted for one task at a time, keyed by the task, so the form always
- *  starts from the delivery that is already saved. */
+/** Mounted for one task at a time, keyed by the task, so the form always starts from
+ * the delivery that is already saved. */
 export function SubmissionDialog({
   task,
   submission,

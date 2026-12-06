@@ -1,4 +1,3 @@
-/** The answer of a successful login: a teacher of a school, nothing else. */
 export function signedInSession() {
   return {
     tokens: {

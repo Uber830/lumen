@@ -3,7 +3,6 @@ import type { MyCourseSubject } from "@/features/teacher/types";
 import type { LibraryPage } from "@/lib/library/library";
 import type { TaskSummary } from "@/lib/storage/types";
 
-/** The session of a signed-in teacher. */
 export const session = {
   primarySchoolId: "s1",
   user: { id: "u1" },

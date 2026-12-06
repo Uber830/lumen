@@ -1,7 +1,4 @@
-/**
- * A stand-in for the browser's EventSource: the tests push frames by
- * hand and check who hears them.
- */
+/** A stand-in for the browser's EventSource: the tests push frames by hand. */
 export class FakeEventSource {
   static instances: FakeEventSource[] = [];
   static readonly CONNECTING = 0;
@@ -25,13 +22,11 @@ export class FakeEventSource {
     this.readyState = FakeEventSource.CLOSED;
   }
 
-  /** The server sends a frame. */
   emit(payload: string): void {
     this.onmessage?.({ data: payload });
   }
 }
 
-/** The connection the module opened; it fails when there is none. */
 export function openedSource(): FakeEventSource {
   const instance = FakeEventSource.instances[0];
   if (!instance) throw new Error("the stream was not opened");

@@ -1,7 +1,6 @@
-// The shelf of the library, for the roles that read it.
-// The teacher and the student read the library without publishing or deciding
-// who sees what, and they get the same shelf the administrator uses. The
-// audience is the gate and lives in the server: the browser shows what comes back.
+// The teacher and the student read the library without publishing or deciding who sees what, and
+// they get the same shelf the administrator uses. The audience is the gate and lives in the
+// server: the browser shows what comes back.
 
 import { Eye, Search } from "lucide-react";
 import { useState } from "react";
@@ -18,7 +17,7 @@ import {
 } from "@/components/ui-kit";
 import { LibraryPreview } from "@/features/resources/library-preview";
 import { ResourceCard } from "@/features/resources/resource-card";
-import { audienceLabel, coverOf } from "@/features/resources/resource-meta";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import { LIBRARY_PAGE_SIZE, useLibrary, type LibraryItem } from "@/lib/library/library";
 
 /** The size of a piece, in the units a person reads. */
@@ -45,12 +44,7 @@ function libraryMetaOf(item: LibraryItem): string {
   return `${item.area} · ${courses} · ${formatLibrarySize(item.file_size_bytes)}`;
 }
 
-export function LibraryGrid({
-  actionLabel = "Ver",
-}: {
-  /** The name of the action that opens the piece. */
-  actionLabel?: string;
-}) {
+export function LibraryGrid({ actionLabel = "Ver" }: { actionLabel?: string }) {
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("all");
   const [page, setPage] = useState(1);
@@ -59,8 +53,8 @@ export function LibraryGrid({
 
   const library = useLibrary({ q: query, area, page });
 
-  // A new filter starts again on the first page: the second page of the
-  // previous filter is not the second page of this one.
+  // A new filter starts again on the first page: the second page of the previous filter is not the
+  // second page of this one.
   const applyQuery = (value: string) => {
     setQuery(value);
     setPage(1);
@@ -128,7 +122,6 @@ export function LibraryGrid({
           </div>
         ) : library.data && library.data.items.length > 0 ? (
           <>
-            {/* The shelf: every piece as a card, with its cover. */}
             <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {library.data.items.map((item) => (
                 <li key={item.id}>
@@ -152,8 +145,8 @@ export function LibraryGrid({
                       </>
                     }
                     actions={
-                      /* The control is only the icon: the card does not
-                         lose the space with the names. */
+                      /* The control is only the icon: the card does not lose the space with
+                         the names. */
                       <div className="flex items-center gap-1.5">
                         <Button
                           variant="outline"
@@ -189,7 +182,6 @@ export function LibraryGrid({
         )}
       </SectionCard>
 
-      {/* The piece, as it is: the eye. It opens over the shelf. */}
       <LibraryPreview
         key={previewId ?? "vista-previa-cerrada"}
         materialId={previewId}

@@ -1,12 +1,10 @@
-// The countdown of a timed attempt.
-// The clock is anchored to the moment the attempt started, not to the moment the
-// screen mounted: a reload does not give the time back, and the backend closes
-// the attempt anyway.
+// The clock is anchored to the moment the attempt started, not to the moment the screen mounted: a
+// reload does not give the time back, and the backend closes the attempt anyway.
 
 import { useEffect, useRef, useState } from "react";
 
 /** The seconds left of a timed attempt, or null without a time limit. `onExpire` fires when it runs
- *  out; it is kept in a ref so the interval is not restarted. */
+ * out; it is kept in a ref so the interval is not restarted. */
 export function useCountdown({
   startedAt,
   durationSeconds,
@@ -19,8 +17,8 @@ export function useCountdown({
   const [remaining, setRemaining] = useState<number | null>(null);
   const expireRef = useRef<(() => void) | undefined>(undefined);
 
-  // The callback is kept fresh here, not during the render: writing a
-  // ref while rendering is not allowed.
+  // The callback is kept fresh here, not during the render: writing a ref while rendering is not
+  // allowed.
   useEffect(() => {
     expireRef.current = onExpire;
   }, [onExpire]);
@@ -42,9 +40,8 @@ export function useCountdown({
       }
     };
 
-    // The first tick waits a tick of the event loop: updating the
-    // state synchronously inside the effect would force a second
-    // render on every mount.
+    // The first tick waits a tick of the event loop: updating the state synchronously inside the effect
+    // would force a second render on every mount.
     const first = setTimeout(tick, 0);
     const timer = setInterval(tick, 1000);
 

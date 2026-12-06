@@ -12,7 +12,7 @@ import {
 import { Tag } from "@/components/ui-kit";
 import { useCatalog, useGrantMaterialSchools } from "@/lib/platform/hooks";
 
-/** Enable material for several schools at once: it only adds access, nobody loses a piece. */
+/** It only adds access: nobody loses a piece. */
 export function EnableMaterials({
   open,
   schoolIds,

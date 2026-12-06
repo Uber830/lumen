@@ -1,9 +1,5 @@
-// School domain types: the school profile and its visible identity.
-// Consumed by the admin "Personalización" view, the brand of the app-shell and the dashboard.
-// The visible identity of a school is its name, its shield and its colour.
-
-/** The school's branding, as it travels in the session: the colour, the logo and the name the
- *  app needs to paint itself, so the first frame already has them. */
+/** The branding as it travels in the session: what the app needs to paint itself, so the
+ * first frame already has it. */
 export type SchoolBranding = {
   id: string;
   name: string;

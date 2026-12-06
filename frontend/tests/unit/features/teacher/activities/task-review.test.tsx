@@ -1,6 +1,3 @@
-// The review of a task: the material that travels with the task and the
-// action that grades the delivery at the foot of the sheet.
-
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -69,14 +66,12 @@ async function renderContainer(element: React.ReactNode): Promise<HTMLElement> {
   return container;
 }
 
-/** The button whose text says what the teacher wants to do. */
 function buttonOf(container: HTMLElement, text: string): HTMLButtonElement | undefined {
   return [...container.querySelectorAll("button")].find((button) =>
     button.textContent?.includes(text),
   );
 }
 
-/** Write in an input the way the teacher does. */
 async function type(container: HTMLElement, selector: string, value: string): Promise<void> {
   const input = container.querySelector<HTMLInputElement>(selector);
   if (input) await typeInto(input, value);

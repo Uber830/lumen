@@ -1,4 +1,3 @@
-// The notes of one student.
 // The other half of the grade grid: which notes the average comes from. Every note is a line
 // with its activity, the date of delivery, what the student got and what it was worth; the
 // note of the period is at the foot, the one the teacher records and publishes.
@@ -17,24 +16,17 @@ import { Chip } from "@/components/ui-kit";
 import type { EvaluationAttempt } from "@/lib/api/types";
 import type { Task, TaskSubmission } from "@/lib/storage/types";
 
-/** One note of a student, with the activity it comes from. */
 type StudentGradeLine = {
   id: string;
-  /** The name of the activity the note comes from. */
   title: string;
-  /** What kind of activity it is: a task or an evaluation. */
   kind: "task" | "evaluation";
-  /** The date the student delivered it. */
   deliveredAt: string | null;
-  /** What the student got. */
   score: number | null;
   /** What the activity was worth. */
   max: number | null;
-  /** What the teacher wrote when they graded it. */
   feedback: string | null;
 };
 
-/** The date of a delivery, as the sheet shows it. */
 function formatDate(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -66,21 +58,17 @@ export function StudentGrades({
   onClose: () => void;
   studentId: string;
   studentName: string;
-  /** The course subject the notes belong to. */
   courseLabel: string;
-  /** The period the grade of the grid belongs to. */
   periodName: string;
   tasks: Task[];
   submissions: TaskSubmission[];
   attempts: EvaluationAttempt[];
   evaluations: Array<{ id: string; title: string }>;
-  /** The note of the period that the teacher records. */
   periodGrade: string | null;
 }) {
   const taskById = new Map(tasks.map((task) => [task.id, task]));
   const evaluationById = new Map(evaluations.map((evaluation) => [evaluation.id, evaluation]));
 
-  // Every note of the student, the tasks and the evaluations apart.
   const taskLines: StudentGradeLine[] = submissions
     .filter((submission) => submission.student_id === studentId)
     .map((submission) => {
@@ -178,7 +166,6 @@ export function StudentGrades({
   );
 }
 
-/** One group of notes: the tasks, or the evaluations. */
 function GradeSection({
   icon: Icon,
   title,

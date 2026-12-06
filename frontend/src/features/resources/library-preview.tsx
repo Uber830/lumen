@@ -1,7 +1,5 @@
-// The preview of a piece of the library.
-// The piece is shown as it is, so the reader sees what it is before deciding.
-// The API serves the file without downloading it: an image as an image, a pdf
-// in the browser reader, a video with its controls; an unpaintable format says so.
+// The API serves the file without downloading it: an image as an image, a pdf in the
+// browser reader, a video with its controls; an unpaintable format says so.
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
 import { Button } from "@/components/ui-kit";

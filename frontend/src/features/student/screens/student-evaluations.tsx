@@ -1,7 +1,6 @@
-// The evaluations of the student.
-// The screen lives here and not in the route file so the router can split it.
-// An evaluation is answered in the app with a timer and a single opportunity, so
-// it has its own screen and words ("Rendir", "En revisión"), never a task's.
+// The screen lives here and not in the route file so the router can split it. An evaluation is
+// answered in the app with a timer and a single opportunity, so it has its own screen and words
+// ("Rendir", "En revisión"), never a task's.
 
 import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { AlertTriangle, ClipboardCheck, Clock, Loader2, Play, X } from "lucide-react";
@@ -47,7 +46,7 @@ function formatDate(value: string | null): string {
 }
 
 /** The state of an evaluation for the student, in the words of an exam and not of a delivery: the
- *  student answers, renders and waits for the review. */
+ * student answers, renders and waits for the review. */
 type EvaluationState = "pendiente" | "en_curso" | "en_revision" | "calificada" | "vencida";
 
 function stateOf(evaluation: StudentEvaluation): EvaluationState {
@@ -120,7 +119,6 @@ export function Evaluaciones() {
     return [...names.entries()].map(([id, name]) => ({ id, name }));
   }, [subjects.items, rows]);
 
-  // The name of the subject the list is filtered by, when it is filtered.
   const filteredSubject = subjectOptions.find((option) => option.id === subjectId) ?? null;
 
   const visible = useMemo(() => {
@@ -134,9 +132,8 @@ export function Evaluaciones() {
     });
   }, [rows, query, subjectId]);
 
-  // The evaluation whose result is being read, and the sheet of it: the
-  // questions, the answers of the student and the truth, when the teacher
-  // already closed it.
+  // The evaluation whose result is being read, and the sheet of it: the questions, the answers of the
+  // student and the truth, when the teacher already closed it.
   const result = rows.find((row) => row.id === resultId) ?? null;
   const review = useAttemptReview(result?.attempt?.id ?? null);
 
@@ -360,7 +357,6 @@ export function Evaluaciones() {
         </p>
       ) : null}
 
-      {/* The result of an evaluation the student already answered. */}
       <Dialog
         open={result !== null}
         onOpenChange={(next) => (next ? undefined : setResultId(null))}

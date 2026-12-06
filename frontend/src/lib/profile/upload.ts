@@ -1,7 +1,5 @@
-// The profile photo.
-// The image goes to the backend as multipart, which writes it to the server store and records
-// the path on the caller's profile. The browser never writes a file by itself: the API
-// validates the upload and decides where it goes.
+// The image goes to the backend as multipart: the browser never writes a file by
+// itself, the API validates the upload and decides where it goes.
 
 import { apiBaseUrl } from "@/lib/api/client";
 
@@ -20,9 +18,8 @@ type UploadAvatarResult = {
   avatarUrl: string;
 };
 
-/** Upload a profile photo and persist its URL on the caller's profile. The file is validated
- *  client-side for quick feedback, then posted to the backend, which performs the actual
- *  Storage write and returns the updated session. */
+/** The file is validated client-side for quick feedback, then posted to the backend,
+ * which performs the actual write and returns the updated session. */
 export async function uploadAvatar(
   _userId: string,
   file: File,

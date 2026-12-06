@@ -1,7 +1,6 @@
-// The classes of the teacher.
-// The list is ready but waits for the launch to be shown, like the ICFES module of the
-// platform. When it opens, a class is a course subject with its students, its material, the
-// work waiting for a note and how the group is doing in the period.
+// The list is ready but waits for the launch to be shown, like the ICFES module of the platform.
+// When it opens, a class is a course subject with its students, its material, the work waiting
+// for a note and how the group is doing in the period.
 
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { BookOpen, ChevronRight, ClipboardList, GraduationCap, Info } from "lucide-react";
@@ -32,7 +31,6 @@ import { cn } from "@/lib/utils";
 /** The list of classes is ready but waits for the launch, like the ICFES module of the platform. */
 const CLASES_VISIBLES = false;
 
-/** The average of a course subject, as the table shows it. */
 function averageLabel(average: number | null): string {
   if (average === null) return "—";
   return average.toFixed(1).replace(".", ",");
@@ -67,10 +65,8 @@ export function Clases() {
     [myCourseSubjects.items],
   );
 
-  /**
-   * The deliveries that wait for a note, by course subject: the tasks
-   * that were handed in and the evaluations that were answered.
-   */
+  /** The deliveries that wait for a note, by course subject: the tasks that were handed in and the
+   * evaluations that were answered. */
   const pendingByCourseSubject = useMemo(() => {
     const pending: Record<string, number> = {};
 
@@ -262,7 +258,6 @@ export function Clases() {
         />
       </SectionCard>
 
-      {/* The foot of the view: what the list says about the classes. */}
       <p className="mt-6 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <GraduationCap className="size-[13px]" strokeWidth={1.9} aria-hidden />
         <span>
@@ -276,9 +271,8 @@ export function Clases() {
   );
 }
 
-/**
- * The notice that replaces the list until the module is published, as the platform does for ICFES.
- */
+/** The notice that replaces the list until the module is published, as the platform does for
+ * ICFES. */
 function ClasesProximamente() {
   return (
     <>

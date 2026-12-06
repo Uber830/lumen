@@ -1,7 +1,6 @@
-// The student's material.
-// The content the teachers post to the course subjects the student is enrolled
-// in, and the student's progress on it. The API decides what may be read; this
-// module joins the names and keeps the progress.
+// The content the teachers post to the course subjects the student is enrolled in, and the student's
+// progress on it. The API decides what may be read; this module joins the names and keeps the
+// progress.
 
 import {
   useMutation,
@@ -20,7 +19,6 @@ const contentKeys = {
   progress: (schoolId: string) => ["my_content_progress", schoolId] as const,
 };
 
-/** A content item with the names of the course subject it belongs to. */
 type MyContentItem = ContentItem & {
   subject_name: string;
   course_name: string;
@@ -52,7 +50,6 @@ export function useMyContent(schoolId: string | null): UseQueryResult<MyContentI
   });
 }
 
-/** The content the student already completed. */
 export function useMyContentProgress(
   schoolId: string | null,
 ): UseQueryResult<ContentProgress[], Error> {
@@ -64,7 +61,7 @@ export function useMyContentProgress(
 }
 
 /** Mark a content item as completed. The API keeps it idempotent: marking twice returns the same
- *  row. */
+ * row. */
 export function useMarkContentCompleted(
   schoolId: string,
 ): UseMutationResult<ContentProgress, Error, string> {
@@ -78,7 +75,6 @@ export function useMarkContentCompleted(
   });
 }
 
-/** Take the mark of a content item back. */
 export function useUnmarkContentCompleted(
   schoolId: string,
 ): UseMutationResult<void, Error, string> {

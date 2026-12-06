@@ -1,25 +1,20 @@
-// The confirmation modal (shared).
-// Every destructive action in the app confirms through this component: same panel, wording
-// and buttons. `window.confirm` is not used anywhere. Self-contained overlay, no portal or
-// dialog library.
+// Every destructive action in the app confirms through this component: same panel, wording and
+// buttons. `window.confirm` is not used anywhere. Self-contained overlay, no portal or dialog
+// library.
 
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 type ConfirmDialogProps = {
-  /** Whether the modal is on screen. */
   open: boolean;
   /** The question, in the language of the app: "Eliminar el curso 4to A?". */
   title: string;
   /** What happens if the user confirms. One or two short sentences. */
   description?: ReactNode;
-  /** The label of the destructive button. */
   confirmLabel?: string;
-  /** The label of the button that leaves things as they are. */
   cancelLabel?: string;
   /** True while the action is running: the modal stays open, disabled. */
   pending?: boolean;
-  /** Called when the user confirms. */
   onConfirm: () => void;
   /** Called when the user cancels (button, backdrop or Escape). */
   onCancel: () => void;
@@ -39,9 +34,8 @@ export function ConfirmDialog({
   const descriptionId = useId();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
 
-  // Close on Escape, the expected behaviour for a modal. While the
-  // action is running the modal stays put: closing it would hide the
-  // result of the request that is still in flight.
+  // Close on Escape, the expected behaviour for a modal. While the action is running the modal
+  // stays put: closing it would hide the result of the request that is still in flight.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -51,8 +45,8 @@ export function ConfirmDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, pending, onCancel]);
 
-  // Put the focus on the destructive button, so the keyboard user knows
-  // where the modal opened. Escape still cancels from anywhere.
+  // Put the focus on the destructive button, so the keyboard user knows where the modal opened.
+  // Escape still cancels from anywhere.
   useEffect(() => {
     if (open) confirmRef.current?.focus();
   }, [open]);

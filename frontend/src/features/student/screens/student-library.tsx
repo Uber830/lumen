@@ -1,4 +1,3 @@
-// The library of the student.
 // The screen lives here and not in the route file so the router can split it.
 
 import { PageHeader } from "@/components/ui-kit";

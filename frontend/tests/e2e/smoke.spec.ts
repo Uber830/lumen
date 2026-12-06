@@ -23,8 +23,7 @@ test.describe("smoke", () => {
   test("the login does not offer a self-service registration", async ({ page }) => {
     await page.goto("/login");
 
-    // The schools are onboarded by the platform team: the public site
-    // only invites to contact them.
+    // The schools are onboarded by the platform team: the site only invites to contact them.
     await expect(page.getByRole("link", { name: /Regístrelo/i })).toHaveCount(0);
     await expect(page.getByText(/Solicite su acceso/i)).toBeVisible();
   });

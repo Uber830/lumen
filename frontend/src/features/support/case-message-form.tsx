@@ -1,7 +1,6 @@
-// The form of a message in the support thread.
-// The school and the platform team write in the same thread, so both use this one form: the
-// design lives here once. Square corners, the fields and the buttons of the panel, and the
-// same way of attaching files.
+// The school and the platform team write in the same thread, so both use this one form: the design
+// lives here once. Square corners, the fields and the buttons of the panel, and the same way of
+// attaching files.
 
 import { Send } from "lucide-react";
 import type { ReactNode } from "react";
@@ -43,7 +42,6 @@ export function CaseMessageForm({
 }: {
   /** The name of the window: "Nueva solicitud", "Responder al caso". */
   title: string;
-  /** The line under the name: what this message is about. */
   description?: string;
   /** Who the message is for. It is shown as a row of tags. */
   recipients?: string[];
@@ -53,7 +51,6 @@ export function CaseMessageForm({
   onMessageChange: (value: string) => void;
   messageLabel?: string;
   messagePlaceholder?: string;
-  /** The line under the message: what happens with it. */
   messageHint?: string;
   attachments: PickedAttachment[];
   onAttachmentsChange: (next: PickedAttachment[]) => void;

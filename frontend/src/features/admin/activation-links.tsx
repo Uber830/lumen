@@ -1,7 +1,6 @@
-// The activation links card (admin).
-// When an admin creates a teacher or a student, the API returns a one-time activation token:
-// the admin shares the link so the new member sets a password and signs in. The teachers and
-// the students pages share this card, so both show the same thing.
+// When an admin creates a teacher or a student, the API returns a one-time activation token: the
+// admin shares the link so the new member sets a password and signs in. The teachers and the
+// students pages share this card, so both show the same thing.
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +12,6 @@ export type ActivationLink = {
   link: string;
 };
 
-/** One activation link with a copy-to-clipboard button. */
 function ActivationRow({ email, link }: ActivationLink) {
   const [copied, setCopied] = useState(false);
 
@@ -23,8 +21,8 @@ function ActivationRow({ email, link }: ActivationLink) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard denied (e.g. insecure context): fall back to a prompt
-      // so the admin can still copy the link manually.
+      // Clipboard denied (e.g. insecure context): fall back to a prompt so the admin can still copy the
+      // link manually.
       window.prompt("Copiá el enlace de activación:", link);
     }
   }
@@ -92,7 +90,6 @@ export function CopyableActivationLink({ link }: { link: string }) {
   );
 }
 
-/** The card that lists the activation links the admin can share. */
 export function ActivationLinksCard({
   links,
   roleLabel,

@@ -1,4 +1,3 @@
-// The visible identity of the school.
 // The name, the shield and the primary colour; the school changes its own identity and the
 // platform does not write here. The backend returns the WCAG ratio of the colour against the
 // panel and refuses to save one below 4.5:1; the interface shows the ratio and the reason.
@@ -21,7 +20,6 @@ type ColorContrast = {
   minimum: number;
 };
 
-/** The visible identity of the school. */
 type SchoolIdentity = {
   display_name: string;
   name: string;
@@ -41,7 +39,6 @@ export const COLOR_SAMPLES = [
   { name: "Ámbar", value: "#8A5A00" },
 ] as const;
 
-/** The surfaces the accent of the school sits on. */
 const PANEL_BACKGROUND = "#fcfcfd";
 const PANEL_SURFACE = "#ffffff";
 
@@ -91,7 +88,6 @@ const identityKeys = {
   settings: () => ["school", "settings"] as const,
 };
 
-/** The identity of the school, with the contrast of its colour. */
 export function useSchoolIdentity(): UseQueryResult<SchoolIdentity, Error> {
   return useQuery({
     queryKey: identityKeys.settings(),
@@ -146,7 +142,6 @@ export function useUploadSchoolLogo(): UseMutationResult<SchoolIdentity, Error, 
   });
 }
 
-/** The base URL of the API, the same one the client uses. */
 function apiBaseUrl(): string {
   return (import.meta.env.VITE_API_URL ?? "http://localhost:8010").replace(/\/$/, "");
 }

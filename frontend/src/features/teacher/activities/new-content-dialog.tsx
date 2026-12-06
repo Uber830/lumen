@@ -1,6 +1,4 @@
-// The dialog of a new piece of content of a course subject.
 // A link, a note or a file: the three live in one dialog because they are the same act.
-// A file is uploaded to the material of the course subject, so the student opens it in the app.
 
 import { useState } from "react";
 
@@ -18,7 +16,6 @@ import { Field, TextArea, TextInput } from "@/features/teacher/activities/form-f
 import { uploadClassContent } from "@/lib/storage/files";
 import { useCreateContentItem } from "@/lib/storage/hooks";
 
-/** The three kinds of content the teacher can publish. */
 type ContentKind = "link" | "text" | "document";
 
 const KINDS: { id: ContentKind; label: string }[] = [

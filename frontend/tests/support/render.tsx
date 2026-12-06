@@ -1,9 +1,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
-/**
- * Mount `element` in the document: no Testing Library; `cleanup` is an arrow, safe to destructure.
- */
+/** No Testing Library; `cleanup` is an arrow, safe to destructure. */
 export async function mount(element: ReactNode) {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -26,7 +24,6 @@ export async function mount(element: ReactNode) {
   return { container, cleanup };
 }
 
-/** Mount `element`, read the text it drew and take it down. */
 export async function mountText(element: ReactNode): Promise<string> {
   const { container, cleanup } = await mount(element);
   const text = container.textContent ?? "";

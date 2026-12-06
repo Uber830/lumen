@@ -3,14 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { TEAM } from "./credentials";
 import { login, openPanel, READY } from "./panel";
 
-// The panel of the platform: the support desk answers from the case, the
-// library says what can be done with a piece, and the upload assistant
-// asks who is going to see it.
-
-/**
- * A piece of the platform with its own file: the seeded catalog carries the rows of the files,
- * not the files themselves. Created through the API of the session and removed at the end.
- */
+/** A piece of the platform with its own file: the seeded catalog carries the rows of the files,
+ * not the files themselves. Created through the API of the session and removed at the end. */
 async function crearPiezaConArchivo(page: Page, titulo: string): Promise<string> {
   const api = process.env.VITE_API_URL ?? "http://localhost:8010";
   const id = await page.evaluate(
@@ -60,8 +54,7 @@ test.describe("el panel de la plataforma", () => {
     // The list is cut in pages, like the one of the school.
     await expect(page.getByText(/Mostrando/)).toBeVisible(READY);
 
-    // The table does not answer: the reply is written in the case, which
-    // opens from the row.
+    // The table does not answer: the reply is written in the case, which opens from the row.
     const filas = page.locator("table tbody tr");
     await expect(filas.first()).toBeVisible(READY);
     await expect(filas.first().getByRole("button", { name: /^Responder/i })).toHaveCount(0);
@@ -71,7 +64,6 @@ test.describe("el panel de la plataforma", () => {
     await expect(caso.getByRole("button", { name: /^Responder/i })).toBeVisible(READY);
     await page.keyboard.press("Escape");
 
-    // And the team can start the conversation with a school.
     await page
       .getByRole("button", { name: /Enviar solicitud/i })
       .first()
@@ -87,8 +79,8 @@ test.describe("el panel de la plataforma", () => {
   test("la biblioteca muestra el recurso, lo edita y lo resume", async ({ page }) => {
     await login(page, TEAM, /\/super/);
 
-    // The piece of the test has a real file: the seeded one does not, and
-    // its preview would have nothing to show.
+    // The piece of the test has a real file: the seeded one does not, and its preview would have
+    // nothing to show.
     const titulo = `Pieza de la biblioteca e2e ${Date.now()}`;
     const id = await crearPiezaConArchivo(page, titulo);
 
@@ -97,20 +89,16 @@ test.describe("el panel de la plataforma", () => {
     const tarjeta = page.locator("ul li article").filter({ hasText: titulo }).first();
     await expect(tarjeta).toBeVisible(READY);
 
-    // The three controls are only the icon: the card does not lose the
-    // space with the names.
+    // The three controls are only the icon: the card does not lose the space with the names.
     await expect(tarjeta.getByRole("button")).toHaveCount(3);
 
-    // The eye: the piece is seen before deciding anything about it.
     await tarjeta.getByRole("button", { name: /^Ver/ }).click();
     const vista = page.getByRole("dialog").last();
     await expect(vista.getByRole("heading", { level: 2 })).toBeVisible(READY);
-    // The file is shown: an image, a frame or a video.
     await expect(vista.locator("img, iframe, video")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
 
-    // The pencil: the values are changed there.
     await tarjeta.getByRole("button", { name: /^Editar/ }).click();
     const editor = page.getByRole("dialog").last();
     await expect(editor.getByLabel(/Título/i)).toBeVisible();
@@ -124,8 +112,7 @@ test.describe("el panel de la plataforma", () => {
     // Gestionar: the summary of the piece, with no fields to change.
     await tarjeta.getByRole("button", { name: /^Gestionar/ }).click();
     const panel = page.getByRole("dialog").last();
-    // The title of the panel is the only level-two heading: the others
-    // are the sections inside.
+    // The title of the panel is the only level-two heading: the others are the sections inside.
     await expect(panel.getByRole("heading", { level: 2 })).toBeVisible(READY);
     await expect(panel.locator("input, select, textarea")).toHaveCount(0);
     await expect(panel.getByText(/Estado del material/i)).toBeVisible();
@@ -171,7 +158,6 @@ test.describe("el panel de la plataforma", () => {
       0,
     );
 
-    // With "ciertos" it appears.
     await asistente.getByRole("button", { name: /Ciertos colegios/i }).click();
     await expect(asistente.getByRole("button", { name: /Colegio Sagrado Corazón/i })).toBeVisible(
       READY,

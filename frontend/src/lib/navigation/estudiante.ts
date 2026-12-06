@@ -1,6 +1,3 @@
-// The menu of the student.
-// Two groups: what the school gives (library shelf, enrolled subjects) and what the student
-// owes (tasks handed in with a file, evaluations answered in the app, grades, conversations).
 // "Materiales" is not an entry: `/estudiante/materiales` works, but nothing links to it yet.
 
 import {

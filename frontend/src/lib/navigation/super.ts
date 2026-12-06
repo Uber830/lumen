@@ -1,7 +1,6 @@
-// The menu of the platform role.
 // The platform role has no section of plans: the plans of the schools are not its business.
 
-import { Building2, BookOpen, History, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { Building2, BookOpen, History, LayoutDashboard } from "lucide-react";
 
 import type { NavGroup } from "./types";
 

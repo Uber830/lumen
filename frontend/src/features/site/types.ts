@@ -1,7 +1,6 @@
-// The contract of the public site.
-// These types mirror GET /v1/public/site, and every visible string of the
-// landing comes from it: nothing is hardcoded, so the platform team edits the
-// page from the database without a redeploy. Field names are the API's own.
+// These types mirror GET /v1/public/site, and every visible string of the landing comes from it:
+// nothing is hardcoded, so the platform team edits the page from the database without a redeploy.
+// Field names are the API's own.
 
 export type SiteActionVariant = "solid" | "outline" | "accent";
 

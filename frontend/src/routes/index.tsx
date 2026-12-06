@@ -1,5 +1,4 @@
-// The typeface of the title, preloaded: it is the first thing the
-// reader waits for.
+// The typeface of the title, preloaded: it is the first thing the reader waits for.
 import spaceGroteskWoff2 from "@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -55,7 +54,6 @@ export const Route = createFileRoute("/")({
         crossOrigin: "anonymous",
         href: spaceGroteskWoff2,
       },
-      // The site has its own mark: the sun of El Índice.
       { rel: "icon", href: "/favicon-lumen.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon-lumen-32.png", type: "image/png", sizes: "32x32" },
       { rel: "apple-touch-icon", href: "/favicon-lumen-180.png" },

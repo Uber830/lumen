@@ -1,4 +1,3 @@
-// The editorial catalog of the platform role: the hooks of the API.
 // Every call goes to `/v1/platform`, which only the platform team can use, and the listing asks
 // for one page with its filters: the browser never downloads the whole catalog. A school's
 // access is saved optimistically and rolled back with the reason when the server refuses it.
@@ -77,8 +76,8 @@ interface CaseFilters {
   per_page?: number;
 }
 
-/** The figures of the global panel. Only the platform team may ask for them, so the query
- *  stays asleep for the other roles. */
+/** Figures of the global panel. Only the platform team may ask for them, so the query stays
+ * asleep for the other roles. */
 export function usePlatformMetrics(enabled = true): UseQueryResult<PlatformMetrics, Error> {
   return useQuery({
     queryKey: platformKeys.metrics,
@@ -96,7 +95,6 @@ export function useCatalogOptions(): UseQueryResult<CatalogOptions, Error> {
   });
 }
 
-/** The catalog, filtered and paginated. */
 export function useCatalog(
   filters: CatalogFilters,
 ): UseQueryResult<Page<import("@/lib/platform/types").MaterialSummary>, Error> {
@@ -116,7 +114,6 @@ export function useCatalog(
   });
 }
 
-/** One material with its files, its access and its history. */
 export function useMaterial(id: string | null): UseQueryResult<MaterialDetail, Error> {
   return useQuery({
     queryKey: platformKeys.material(id),
@@ -125,7 +122,6 @@ export function useMaterial(id: string | null): UseQueryResult<MaterialDetail, E
   });
 }
 
-/** The schools of the network, with their coverage. */
 export function usePlatformSchools(
   filters: SchoolFilters,
 ): UseQueryResult<Page<SchoolSummary>, Error> {
@@ -142,7 +138,6 @@ export function usePlatformSchools(
   });
 }
 
-/** The audit trail. */
 export function useAudit(filters: AuditFilters): UseQueryResult<Page<AuditEntry>, Error> {
   return useQuery({
     queryKey: platformKeys.audit(filters),
@@ -158,7 +153,7 @@ export function useAudit(filters: AuditFilters): UseQueryResult<Page<AuditEntry>
   });
 }
 
-/** Create a material. It is born as a draft. */
+/** Create a material; it is born as a draft. */
 export function useCreateMaterial(): UseMutationResult<MaterialDetail, Error, CreateMaterialInput> {
   const qc = useQueryClient();
   return useMutation({
@@ -185,7 +180,6 @@ export function useUpdateMaterial(): UseMutationResult<
   });
 }
 
-/** Move a material to another state. */
 export function useChangeMaterialStatus(): UseMutationResult<
   MaterialDetail,
   Error,
@@ -203,8 +197,8 @@ export function useChangeMaterialStatus(): UseMutationResult<
 }
 
 /** Replace the schools that can see a material. The server answers 409 when a published
- *  material loses a school and the change was not confirmed: the caller asks the user and
- *  sends the same request with `confirm: true`. */
+ * material loses a school and the change was not confirmed: the caller asks the user and sends
+ * the same request with `confirm: true`. */
 export function useSetMaterialSchools(): UseMutationResult<
   MaterialDetail,
   ApiError,
@@ -236,8 +230,8 @@ export function useDeleteMaterial(): UseMutationResult<void, Error, string> {
   });
 }
 
-/** Upload a file of the catalog. The file travels as multipart: the API checks the format and
- *  the size, computes the digest and answers whether the file is already in the catalog. */
+/** Upload a catalog file as multipart: the API checks format and size, computes the digest
+ * and answers whether the file is already in the catalog. */
 export function useUploadFile(): UseMutationResult<UploadResult, Error, File> {
   return useMutation({
     mutationFn: async (file: File) => {
@@ -262,9 +256,7 @@ export function useUploadFile(): UseMutationResult<UploadResult, Error, File> {
     },
   });
 }
-// The schools
 
-/** One school with its figures and its coverage of the catalog. */
 export function useSchool(id: string | null): UseQueryResult<SchoolDetail, Error> {
   return useQuery({
     queryKey: platformKeys.school(id),
@@ -273,7 +265,6 @@ export function useSchool(id: string | null): UseQueryResult<SchoolDetail, Error
   });
 }
 
-/** The school that is registered, with the activation of its administrator. */
 export function useRegisterSchool(): UseMutationResult<
   RegisteredSchool,
   Error,
@@ -295,7 +286,7 @@ export function useRegisterSchool(): UseMutationResult<
 }
 
 /** Give access to a material to more schools. Nobody loses access here: the schools that
- *  already had it keep it. */
+ * already had it keep it. */
 export function useGrantMaterialSchools(): UseMutationResult<
   MaterialDetail,
   ApiError,
@@ -313,8 +304,8 @@ export function useGrantMaterialSchools(): UseMutationResult<
 }
 
 /** Enable or disable one material for one school: the switch of the sheet of a school. A
- *  published material that loses a school without confirmation answers 409; the caller asks
- *  the user and sends the same request with `confirm: true`. */
+ * published material that loses a school without confirmation answers 409; the caller asks the
+ * user and sends the same request with `confirm: true`. */
 export function useSetSchoolMaterialAccess(): UseMutationResult<
   SchoolDetail,
   ApiError,
@@ -334,8 +325,6 @@ export function useSetSchoolMaterialAccess(): UseMutationResult<
   });
 }
 
-// The support desk
-
 /** The closed catalogs of the desk: levels, states and channels. */
 export function useCaseOptions(): UseQueryResult<CaseOptions, Error> {
   return useQuery({
@@ -345,8 +334,8 @@ export function useCaseOptions(): UseQueryResult<CaseOptions, Error> {
   });
 }
 
-/** The content of the file of a piece, fetched with the session cookie so the browser can
- *  show it without a public address: the material is consulted, not downloaded. */
+/** Fetched with the session cookie so the browser can show it without a public address:
+ * the material is consulted, not downloaded. */
 export async function fetchPlatformMaterialFile(fileId: string): Promise<Blob> {
   const response = await fetch(`${apiBaseUrl}/v1/platform/files/${fileId}`, {
     credentials: "include",
@@ -357,12 +346,11 @@ export async function fetchPlatformMaterialFile(fileId: string): Promise<Blob> {
   return await response.blob();
 }
 
-/** The cases of the desk, filtered and paginated. */
 export function useCases(filters: CaseFilters): UseQueryResult<Page<CaseSummary>, Error> {
   const qc = useQueryClient();
 
-  // The bell says that a case arrived or that the school wrote in one:
-  // the list is asked again, so the new case shows up without a reload.
+  // The bell says that a case arrived or that the school wrote in one: the list is asked again,
+  // so the new case shows up without a reload.
   useEvent("notification", () => {
     void qc.invalidateQueries({ queryKey: platformKeys.cases(filters) });
   });
@@ -382,7 +370,6 @@ export function useCases(filters: CaseFilters): UseQueryResult<Page<CaseSummary>
   });
 }
 
-/** One case with its conversation and the movements of the platform. */
 export function useCase(id: string | null): UseQueryResult<CaseDetail, Error> {
   return useQuery({
     queryKey: platformKeys.case(id),
@@ -392,7 +379,7 @@ export function useCase(id: string | null): UseQueryResult<CaseDetail, Error> {
 }
 
 /** Open a conversation with a school. The case belongs to the school: it appears in its own
- *  support desk, with the message of the team at the head of the thread. */
+ * support desk, with the message of the team at the head of the thread. */
 export function useCreateCase(): UseMutationResult<
   CaseDetail,
   Error,
@@ -426,7 +413,7 @@ export function useAnswerCase(): UseMutationResult<
 }
 
 /** Upload a file to attach to the answer of a case. The file goes to the store of the school
- *  of the case: the school and the support team read the same copy. */
+ * of the case: the school and the support team read the same copy. */
 export function useUploadCaseAttachment(): UseMutationResult<
   { id: string; name: string; size: number },
   Error,
@@ -456,7 +443,6 @@ export function useUploadCaseAttachment(): UseMutationResult<
   });
 }
 
-/** Close a case. */
 export function useResolveCase(): UseMutationResult<CaseDetail, Error, string> {
   const qc = useQueryClient();
   return useMutation({

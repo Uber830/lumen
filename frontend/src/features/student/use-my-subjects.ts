@@ -1,14 +1,12 @@
-// "My subjects" — the materias a student is enrolled in.
-// A course offers several subjects (course_subjects) and the student is enrolled
-// in the course, so the "which are mine" filter happens here: it matches
-// student_id against the signed-in user and keeps only active enrolments.
+// A course offers several subjects (course_subjects) and the student is enrolled in the course, so
+// the "which are mine" filter happens here: it matches student_id against the signed-in user and
+// keeps only active enrolments.
 
 import { useMemo } from "react";
 
 import { useCourseSubjects, useStudentEnrollments } from "@/features/academics/hooks";
 import type { CourseSubjectSummary } from "@/features/academics/types";
 
-/** One subject the student takes, with its course and display names. */
 export type MySubject = CourseSubjectSummary;
 
 type MySubjectsResult = {
@@ -21,7 +19,7 @@ type MySubjectsResult = {
 };
 
 /** The subjects the signed-in student is enrolled in: the active enrolments expanded into the
- *  course subjects of those courses, with their names. */
+ * course subjects of those courses, with their names. */
 export function useMySubjects(schoolId: string | null, studentId: string | null): MySubjectsResult {
   const enrollments = useStudentEnrollments(schoolId);
   const courseSubjects = useCourseSubjects(schoolId);
@@ -31,7 +29,6 @@ export function useMySubjects(schoolId: string | null, studentId: string | null)
       return { items: [] as MySubject[], courseIds: [] as string[] };
     }
 
-    // The courses this student is actively enrolled in.
     const myCourseIds = new Set<string>();
     for (const e of enrollments.data) {
       if (e.student_id === studentId && e.status === "active") {

@@ -1,7 +1,6 @@
-// The member management drawer (admin).
 // Opens when an admin clicks a teacher or a student: their data (Correo, curso, ingreso, acceso,
-// estado) to edit and their access to soft-revoke, which the backend refuses for the admin or
-// the last admin. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
+// estado) to edit and their access to soft-revoke, which the backend refuses for the admin or the
+// last admin. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
 import { Info, KeyRound, Link2, Power, PowerOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -19,17 +18,15 @@ export function MemberManageDialog({
   onEdit,
 }: {
   member: SchoolMember;
-  /** How the role is named in the button: "docente" or "estudiante". */
   roleLabel: string;
   onClose: () => void;
-  /** Opens the edit form of the person. */
   onEdit: () => void;
 }) {
   const updateMembership = useUpdateMembership();
   const createActivationLink = useCreateActivationLink();
 
-  // The link the admin can share. It comes with the member; when the
-  // admin asks for a new one, it is kept here until the list catches up.
+  // The link the admin can share. It comes with the member; when the admin asks for a new one, it
+  // is kept here until the list catches up.
   const [issuedToken, setIssuedToken] = useState<string | null>(null);
 
   // Close on Escape, the expected behaviour for a modal.
@@ -43,12 +40,12 @@ export function MemberManageDialog({
 
   const isRevoked = member.revoked_at !== null;
   const activated = member.account_activated;
-  // The link is not stored: it is issued on demand and the previous one
-  // stops working. The admin sees it right after asking for it.
+  // The link is not stored: it is issued on demand and the previous one stops working. The admin
+  // sees it right after asking for it.
   const token = issuedToken;
 
-  // One signal, not two: whether the member can reach the content of the
-  // school. The backend says why when the answer is "pendiente".
+  // One signal, not two: whether the member can reach the content of the school. The backend says
+  // why when the answer is "pendiente".
   const hasAccess = member.access === "activado";
   const accessReason =
     member.access_reason ??
@@ -60,11 +57,8 @@ export function MemberManageDialog({
           ? "Todavía no tiene cursos asignados."
           : "La cuenta está pendiente de activación: compartí el enlace de abajo.");
 
-  // A teacher teaches many courses and subjects: they do not live in
-  // this drawer. The courses and the subjects of a person are changed
-  // in the assign view, where each one is a row.
-  const isTeacher = roleLabel === "docente";
-
+  // A teacher teaches many courses and subjects: they do not live in this drawer. The courses and
+  // the subjects of a person are changed in the assign view, where each one is a row.
   async function toggle() {
     try {
       await updateMembership.mutateAsync({
@@ -113,7 +107,6 @@ export function MemberManageDialog({
           </button>
         </div>
 
-        {/* The data of the person, as the panel writes it. */}
         <dl className="mt-5 grid grid-cols-[118px_1fr] gap-x-3.5 gap-y-2.5 text-[13.2px]">
           <dt className="text-[12.4px] text-muted-foreground">Correo</dt>
           <dd className="min-w-0 truncate">{member.email ?? "Sin correo"}</dd>

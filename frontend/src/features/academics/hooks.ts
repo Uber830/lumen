@@ -1,4 +1,3 @@
-// The academic hooks: periods, courses, subjects, assignments, enrollments.
 // They talk to the API, not to PostgREST from the browser. Types live in `./types`; this file
 // only wires React Query to the API, so the shapes stay in one place.
 
@@ -19,17 +18,12 @@ import type {
   CreateAcademicPeriodInput,
   CreateCourseInput,
   CreateCourseSubjectInput,
-  CreateStudentEnrollmentInput,
   CreateSubjectInput,
   CreateTeacherAssignmentInput,
   SchoolMember,
   StudentEnrollment,
   Subject,
   TeacherAssignment,
-  UpdateAcademicPeriodInput,
-  UpdateCourseInput,
-  UpdateSubjectInput,
-  UpdateTeacherAssignmentInput,
 } from "@/features/academics/types";
 import { api } from "@/lib/api/client";
 import { cycleKeys } from "@/lib/school/cycles";
@@ -53,8 +47,6 @@ function invalidateStructure(qc: ReturnType<typeof useQueryClient>, schoolId: st
   void qc.invalidateQueries({ queryKey: ["school", "subjects"] });
   void qc.invalidateQueries({ queryKey: ["school", "assignments"] });
 }
-
-// Academic periods
 
 export function useAcademicPeriods(
   schoolId: string | null,
@@ -80,8 +72,6 @@ export function useCreateAcademicPeriod(
     },
   });
 }
-
-// Courses
 
 export function useCourses(schoolId: string | null): UseQueryResult<CourseSummary[], Error> {
   return useQuery({
@@ -113,8 +103,6 @@ export function useDeleteCourse(schoolId: string): UseMutationResult<void, Error
   });
 }
 
-// Subjects
-
 export function useSubjects(schoolId: string | null): UseQueryResult<Subject[], Error> {
   return useQuery({
     queryKey: schoolId ? queryKeys.subjects(schoolId) : ["subjects", "none"],
@@ -144,8 +132,6 @@ export function useDeleteSubject(schoolId: string): UseMutationResult<void, Erro
     },
   });
 }
-
-// Course subjects
 
 export function useCourseSubjects(
   schoolId: string | null,
@@ -178,8 +164,6 @@ export function useDeleteCourseSubject(schoolId: string): UseMutationResult<void
     },
   });
 }
-
-// Teacher assignments
 
 export function useTeacherAssignments(
   schoolId: string | null,
@@ -219,8 +203,6 @@ export function useDeleteTeacherAssignment(
   });
 }
 
-// Student enrollments
-
 export function useStudentEnrollments(
   schoolId: string | null,
 ): UseQueryResult<StudentEnrollment[], Error> {
@@ -230,8 +212,6 @@ export function useStudentEnrollments(
     queryFn: () => api.get<StudentEnrollment[]>("/v1/academics/student-enrollments"),
   });
 }
-
-// Members
 
 export function useSchoolMembers(
   schoolId: string | null,

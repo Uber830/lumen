@@ -32,9 +32,7 @@ export const Route = createFileRoute("/super/")({
 
 const STATUS_ORDER: MaterialStatus[] = ["published", "review", "draft", "archived"];
 
-/**
- * How many schools fit in the coverage card: fixed height, no scroll bar; the rest is not drawn.
- */
+/** How many schools fit in the coverage card: fixed height, no scroll bar. */
 const MAX_COVERAGE = 12;
 
 function SuperDashboard() {

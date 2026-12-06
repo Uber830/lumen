@@ -1,5 +1,3 @@
-// The footer of the public site.
-
 import type { SiteFooter } from "../types";
 import { CONTAINER, SiteLogo } from "./ui";
 

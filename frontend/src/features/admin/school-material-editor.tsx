@@ -1,7 +1,6 @@
-// The form that edits a resource of the school.
 // The pencil of the library: title, type, area, who it is for and description. The file never
-// changes: to replace it the school loads the resource again. The piece is its own component
-// so the form starts from the values of the open piece: the parent gives it a key.
+// changes: to replace it the school loads the resource again. The piece is its own component so
+// the form starts from the values of the open piece: the parent gives it a key.
 
 import { Save, X } from "lucide-react";
 import { useState } from "react";
@@ -65,7 +64,6 @@ function MaterialForm({
   onSaved,
 }: {
   detail: MaterialDetail;
-  /** Called when the piece is already saved. */
   onSaved: (message: string) => void;
 }) {
   const options = useSchoolMaterialOptions();

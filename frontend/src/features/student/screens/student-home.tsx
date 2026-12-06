@@ -1,7 +1,6 @@
-// The home of the student.
-// The screen lives here and not in the route file so the router can split it.
-// It shows the figures the student can act on, counting tasks and evaluations
-// apart; the material is left out on purpose (not a debt, not linked from here).
+// The screen lives here and not in the route file so the router can split it. It shows the figures
+// the student can act on, counting tasks and evaluations apart; the material is left out on
+// purpose (not a debt, not linked from here).
 
 import { useRouteContext } from "@tanstack/react-router";
 import { BookOpen, Clock, GraduationCap } from "lucide-react";
@@ -29,7 +28,6 @@ import { useStudentGrades } from "@/lib/grades/student";
 import { useLibrary } from "@/lib/library/library";
 import { useTasks } from "@/lib/storage/hooks";
 
-/** The first name, for a friendly greeting. */
 function firstName(fullName: string | null | undefined): string {
   if (!fullName) return "";
   return fullName.trim().split(/\s+/)[0] ?? "";
@@ -47,8 +45,7 @@ export function StudentHome() {
   const periods = useAcademicPeriods(schoolId);
   const library = useLibrary({ q: "", area: "all", page: 1 });
 
-  // The period the school is in: the average of it is the figure the
-  // student reads first.
+  // The period the school is in: the average of it is the figure the student reads first.
   const periodName = useMemo(
     () => currentPeriodName(periods.data ?? []) ?? grades.data?.periods.at(-1)?.name ?? null,
     [periods.data, grades.data],
@@ -64,8 +61,8 @@ export function StudentHome() {
     [tasks.data, submissions.data],
   );
 
-  // The evaluations the student still has to answer: they are counted
-  // apart from the tasks, so the total says what it is made of.
+  // The evaluations the student still has to answer: they are counted apart from the tasks, so the
+  // total says what it is made of.
   const owedEvaluations = useMemo(
     () =>
       (evaluations.data ?? []).filter((evaluation) => {
@@ -91,8 +88,8 @@ export function StudentHome() {
   const libraryTotal = library.data?.total ?? 0;
   const pendingTotal = owed.length + owedEvaluations.length;
 
-  // The summary says how many of each thing there are: a task and an
-  // evaluation are two different debts and they are never counted as one.
+  // The summary says how many of each thing there are: a task and an evaluation are two different
+  // debts and they are never counted as one.
   const summary = (() => {
     const parts: string[] = [];
     if (owed.length > 0) {

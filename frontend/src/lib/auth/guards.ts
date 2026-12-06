@@ -2,9 +2,6 @@ import { redirect } from "@tanstack/react-router";
 
 import { getCurrentSession, type SessionContext } from "@/lib/auth/functions";
 
-/**
- * The signed-in state, or a redirect to the login.
- */
 export async function requireSession(): Promise<SessionContext> {
   const session = await getCurrentSession();
   if (!session) {
@@ -13,7 +10,7 @@ export async function requireSession(): Promise<SessionContext> {
   return session;
 }
 
-/** The user's home by role; another role's route redirects there instead of showing an error. */
+/** The user's home by role; another role's route redirects there instead of erroring. */
 export function homeFor(
   session: SessionContext,
 ): "/" | "/super" | "/admin" | "/docente" | "/estudiante" {

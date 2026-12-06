@@ -1,4 +1,3 @@
-// Grade hooks for the teacher's grade sheet.
 // The grades of a course subject for the teacher's editable grid; the student-facing sheet is
 // `./student.ts`. Scores are decimals on the 0-5 scale and travel as strings to keep the exact
 // value: the UI parses them where it computes averages.
@@ -12,16 +11,15 @@ import {
 } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
-import type { Grade, RecordGradeInput, UpdateGradeInput } from "@/lib/grades/types";
+import type { Grade, RecordGradeInput } from "@/lib/grades/types";
 
-/** The query key for the grades of a course subject (optionally a period). */
 export function gradesKey(courseSubjectId: string, academicPeriodId?: string | null) {
   return ["grades", courseSubjectId, academicPeriodId ?? "all"] as const;
 }
 
-/** The grades recorded for a course subject. The backend scopes reads to what the caller may
- *  see: for a teacher, the course subjects they are assigned to. Pass an academic period to
- *  narrow the grid to a single term. */
+/** The grades recorded for a course subject. The backend scopes reads to what the caller may see:
+ * for a teacher, the course subjects they are assigned to. Pass an academic period to narrow the
+ * grid to a single term. */
 export function useGrades(
   courseSubjectId: string | null,
   academicPeriodId?: string | null,
@@ -37,8 +35,8 @@ export function useGrades(
   });
 }
 
-/** Record a grade. Writing a grade that already exists for the same student, course subject
- *  and period updates it (the backend upserts), so one mutation covers both cases. */
+/** Record a grade. Writing a grade that already exists for the same student, course subject and
+ * period updates it (the backend upserts), so one mutation covers both cases. */
 export function useRecordGrade(): UseMutationResult<Grade, Error, RecordGradeInput> {
   const qc = useQueryClient();
   return useMutation({

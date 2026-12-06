@@ -1,6 +1,4 @@
-// The route of the student.
-// The route file only declares the route and the metadata of the page: the screen lives in
-// its own module, so the router can split it.
+// The screen lives in its own module, so the router can split it.
 
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -21,8 +19,7 @@ export const Route = createFileRoute("/estudiante/tareas")({
       },
     ],
   }),
-  // The list can be opened for one subject: "Mis materias" sends the
-  // student here with the subject already chosen.
+  // "Mis materias" sends the student here with the subject already chosen.
   validateSearch: (search: Record<string, unknown>): { materia?: string } => ({
     materia: typeof search.materia === "string" ? search.materia : undefined,
   }),

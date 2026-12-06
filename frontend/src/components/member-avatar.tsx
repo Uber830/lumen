@@ -1,6 +1,5 @@
-// The member avatar.
-// One component for the picture of a person in the school: the photo when the member has one,
-// their initials when they do not, so a teacher looks the same in every list.
+// One component for the picture of a person in the school: the photo when the member has one, their
+// initials when they do not, so a teacher looks the same in every list.
 
 import { fileUrl } from "@/lib/storage/files";
 import { cn } from "@/lib/utils";
@@ -20,7 +19,6 @@ type MemberAvatarProps = {
   className?: string;
 };
 
-/** The first letters of the first two words of a name. */
 function initials(name: string): string {
   return name
     .split(" ")

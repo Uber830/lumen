@@ -1,6 +1,5 @@
-// The member edit modal (admin).
-// Opens from the drawer of a teacher or a student: name, email and, for a student, the courses;
-// a teacher's courses change in Asignaciones. What the form sends is what the member ends up
+// Opens from the drawer of a teacher or a student: name, email and, for a student, the courses; a
+// teacher's courses change in Asignaciones. What the form sends is what the member ends up
 // having. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
 import { Check, X } from "lucide-react";
@@ -13,9 +12,7 @@ type EditableMember = {
   membership_id: string;
   full_name: string | null;
   email: string | null;
-  /** The courses of a student, by id. */
   course_ids?: string[];
-  /** The course subjects of a teacher, by id. */
   course_subject_ids?: string[];
 };
 
@@ -26,20 +23,17 @@ export function MemberEditDialog({
   onSaved,
 }: {
   member: EditableMember;
-  /** Whether the member is a teacher or a student. */
   role: "teacher" | "student";
   onClose: () => void;
-  /** Called when the changes are saved. */
   onSaved: () => void;
 }) {
   const updateMember = useUpdateMember();
 
   const [fullName, setFullName] = useState(member.full_name ?? "");
   const [email, setEmail] = useState(member.email ?? "");
-  // The course of a student. The courses of a teacher are not here:
-  // they are changed in Asignaciones.
-  // A student belongs to **one** course: the school has one grade per
-  // student, and a student in two courses has no average and no tasks.
+  // The course of a student. The courses of a teacher are not here: they are changed in
+  // Asignaciones. A student belongs to **one** course: the school has one grade per student, and a
+  // student in two courses has no average and no tasks.
   const [courseId, setCourseId] = useState<string>(
     role === "student" ? (member.course_ids?.[0] ?? "") : "",
   );
@@ -59,9 +53,8 @@ export function MemberEditDialog({
         membershipId: member.membership_id,
         full_name: fullName.trim(),
         email: email.trim(),
-        // The courses of a student are part of the form. The courses
-        // of a teacher are not: they are changed in Asignaciones, where
-        // each one is a row. Not sending them leaves them as they are.
+        // The courses of a student are part of the form. The courses of a teacher are not: they are
+        // changed in Asignaciones, where each one is a row. Not sending them leaves them as they are.
         ...(role === "student" ? { course_ids: courseId ? [courseId] : [] } : {}),
       });
       onSaved();
@@ -133,9 +126,6 @@ export function MemberEditDialog({
             />
           </label>
 
-          {/* The course of a student is part of the form. The courses
-              of a teacher are not: they are changed in Asignaciones,
-              where each one is a row. */}
           {!isTeacher && (
             <fieldset>
               <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

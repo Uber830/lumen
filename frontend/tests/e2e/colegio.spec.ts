@@ -16,8 +16,8 @@ test.describe("el panel del colegio", () => {
     await login(page, ADMIN, /\/admin/);
     await openPanel(page, "/admin/contenido");
 
-    // The library is a shelf of resources: each one is a card with its
-    // cover, its name and the button that opens it.
+    // The library is a shelf of resources: each one is a card with its cover, its name and the button
+    // that opens it.
     const tarjetas = page.locator("ul li article");
     await expect(tarjetas.first()).toBeVisible(READY);
     await expect(tarjetas.first().getByRole("button", { name: /^Ver/ })).toBeVisible();
@@ -34,8 +34,7 @@ test.describe("el panel del colegio", () => {
     await openPanel(page, "/admin/icfes-colegio");
 
     await expect(page.getByRole("heading", { name: "ICFES" })).toBeVisible(READY);
-    // The module is still being tuned: the panel says so instead of
-    // showing half-made simulations.
+    // The module is still being tuned: the panel says so instead of showing half-made simulations.
     await expect(page.getByText("Próximamente")).toBeVisible(READY);
   });
 
@@ -44,8 +43,8 @@ test.describe("el panel del colegio", () => {
     await openPanel(page, "/admin/soporte");
 
     await expect(page.getByRole("heading", { name: "Soporte" })).toBeVisible(READY);
-    // The list is long and cut in pages, like the one of Asignaciones:
-    // the footer shows even when everything fits in one page.
+    // The list is long and cut in pages, like the one of Asignaciones: the footer shows even when
+    // everything fits in one page.
     await expect(page.getByText(/Mostrando/)).toBeVisible(READY);
 
     await page

@@ -1,5 +1,5 @@
-// The fixture of the public site: a payload with the same shape the API returns,
-// so the tests do not break every time the platform team edits the copy.
+// A payload with the same shape the API returns, so the tests do not break every time
+// the platform team edits the copy.
 
 import type { SitePayload } from "@/features/site/types";
 

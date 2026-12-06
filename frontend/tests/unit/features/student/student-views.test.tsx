@@ -79,11 +79,10 @@ describe("the home of the student", () => {
     expect(text).toContain("Promedio del periodo");
     expect(text).toContain("4,20");
     expect(text).toContain("Ecuaciones de primer grado");
-    // The two kinds of work are counted apart: the card says how many of
-    // each one there are.
+    // The two kinds of work are counted apart: the card says how many of each one there are.
     expect(text).toContain("1 tarea · 1 evaluación");
-    // The home is the place of the work that is owed. The material of the
-    // subjects waits for its moment: it is not shown here.
+    // The home is the place of the work that is owed. The material of the subjects waits for its
+    // moment: it is not shown here.
     expect(text).not.toContain("Continúa donde lo dejaste");
   });
 });
@@ -97,8 +96,8 @@ describe("the subjects of the student", () => {
     expect(text).toContain("Noveno A");
     expect(text).toContain("Ana Pérez");
     expect(text).toContain("4,20");
-    // The index says what the student still owes in each subject, and
-    // the count is the way into the list where that work is done.
+    // The index says what the student still owes in each subject, and the count is the way into the
+    // list where that work is done.
     expect(text).toContain("Te falta entregar");
     expect(text).toContain("1 tarea");
   });
@@ -154,8 +153,8 @@ describe("the grades of the student", () => {
     const { Calificaciones } = await import("@/features/student/screens/student-grades");
     const text = await mountText(<Calificaciones />);
 
-    // The note of the period is the work of the student: the screen says
-    // how many tasks and how many evaluations make it up.
+    // The note of the period is the work of the student: the screen says how many tasks and how many
+    // evaluations make it up.
     expect(text).toContain("Los trabajos que ya tienen nota");
     expect(text).toContain("Matemática");
     expect(text).toContain("1 tarea");

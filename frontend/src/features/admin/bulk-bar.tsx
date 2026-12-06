@@ -1,4 +1,3 @@
-// The bulk bar (admin).
 // The bar that appears above a table when the administrator picks several rows: how many are
 // selected, the actions that apply to them and a way to leave the selection behind.
 
@@ -9,11 +8,8 @@ export function BulkBar({
   onClear,
   children,
 }: {
-  /** How many rows are selected. */
   count: number;
-  /** Leaves the selection behind. */
   onClear: () => void;
-  /** The actions of the selection. */
   children: ReactNode;
 }) {
   if (count === 0) return null;

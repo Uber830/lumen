@@ -26,10 +26,6 @@ function EstudianteChat() {
   const teachers = useMyTeachers(session.primarySchoolId);
   const classmates = useMyClassmates(session.primarySchoolId);
 
-  /**
-   * The people the student can write to: their teachers and the
-   * classmates of their courses.
-   */
   const contacts = useMemo<ChatContact[]>(() => {
     const teacherContacts = (teachers.data ?? []).map((teacher) => ({
       user_id: teacher.user_id,

@@ -1,4 +1,5 @@
-/* The panel of the application: site tokens (`idx-site`); cards have a border, no shadow. */
+/* The panel of the application: the school admin, the teacher and the student.
+   It works with the tokens of the site (`idx-site`); cards have a border, no shadow. */
 
 .lumen-panel {
   /* The surfaces, from the deepest to the closest to the reader. */

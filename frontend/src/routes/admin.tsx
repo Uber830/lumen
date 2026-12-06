@@ -9,7 +9,6 @@ export const Route = createFileRoute("/admin")({
     const session = await requireSession();
     const isSchoolAdmin = session.memberships.some((m) => m.role === "school_admin");
     if (!isSchoolAdmin) {
-      // The route is not for this user: they go to their own home.
       throw redirect({ to: homeFor(session) });
     }
     return { session };

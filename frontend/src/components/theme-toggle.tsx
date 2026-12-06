@@ -1,7 +1,5 @@
-// Theme toggle: Sistema / Claro / Oscuro, per user.
-// A header control that cycles the three preferences and persists the choice. The class
-// toggling lives in `lib/theme.ts`; this owns the UI state and keeps "system" in sync with
-// the OS.
+// A header control that cycles the three preferences and persists the choice. The class toggling
+// lives in `lib/theme.ts`; this owns the UI state and keeps "system" in sync with the OS.
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -29,9 +27,9 @@ const ICON = {
 } as const;
 
 export function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "menu" | "icon-only" }) {
-  // `useSyncExternalStore` asks the server for its snapshot while hydrating ("system"), so
-  // the markup matches and React reports no hydration mismatch; the icon changes right
-  // after. The inline head script already applied the class: no flash of the wrong theme.
+  // `useSyncExternalStore` asks the server for its snapshot while hydrating ("system"), so the markup
+  // matches and React reports no hydration mismatch; the icon changes right after. The inline head
+  // script already applied the class: no flash of the wrong theme.
   const pref = useSyncExternalStore(subscribeTheme, getStoredTheme, getServerTheme);
 
   // While "system" is active, follow OS changes live.
@@ -50,8 +48,8 @@ export function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "menu" | 
 
   const Icon = ICON[pref];
 
-  // The "menu" variant is the row at the bottom of the sidebar: the
-  // current theme is spelled out, so the icon is not the only hint.
+  // The "menu" variant is the row at the bottom of the sidebar: the current theme is spelled out,
+  // so the icon is not the only hint.
   if (variant === "menu") {
     return (
       <button
@@ -78,8 +76,8 @@ export function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "menu" | 
     );
   }
 
-  // The "icon-only" variant is the button of the folded sidebar: there is
-  // no room for the label, so the icon and the title carry the meaning.
+  // The "icon-only" variant is the button of the folded sidebar: there is no room for the label, so
+  // the icon and the title carry the meaning.
   if (variant === "icon-only") {
     return (
       <button

@@ -1,6 +1,4 @@
-// The card of a resource of the school, in full.
-// A read-only sheet: the values are changed with the pencil. It shows what the school needs
-// to know about its own piece: what it is, who it is for and the file that carries it.
+// A read-only sheet: the values are changed with the pencil.
 
 import { FileText, X } from "lucide-react";
 
@@ -9,7 +7,6 @@ import { Chip, Tag } from "@/components/ui-kit";
 import { audienceLabel } from "@/features/resources/resource-meta";
 import { formatShortDate, useSchoolMaterialDetail } from "@/lib/school/material";
 
-/** The kind of the file, written the way a person says it. */
 const KIND_LABELS: Record<string, string> = {
   pdf: "PDF",
   docx: "Documento",

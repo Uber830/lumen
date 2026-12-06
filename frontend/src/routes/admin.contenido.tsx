@@ -1,16 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  BookOpen,
-  CheckCircle2,
-  Eye,
-  Info,
-  Pencil,
-  Search,
-  Settings2,
-  Trash2,
-  Upload,
-  Users,
-} from "lucide-react";
+import { BookOpen, Eye, Info, Pencil, Search, Settings2, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -28,7 +17,7 @@ import { SchoolMaterialEditor } from "@/features/admin/school-material-editor";
 import { SchoolMaterialPreview } from "@/features/admin/school-material-preview";
 import { SchoolResourceDialog } from "@/features/admin/school-resource-dialog";
 import { ResourceCard } from "@/features/resources/resource-card";
-import { audienceLabel, coverOf } from "@/features/resources/resource-meta";
+import { audienceLabel } from "@/features/resources/resource-meta";
 import {
   formatFileSize,
   MATERIAL_PAGE_SIZE,
@@ -36,7 +25,6 @@ import {
   useSchoolMaterial,
   type MaterialListItem,
 } from "@/lib/school/material";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/contenido")({
   head: () => ({
@@ -51,15 +39,6 @@ export const Route = createFileRoute("/admin/contenido")({
   component: Contenido,
 });
 
-/** The kind of the file, written the way a person says it. */
-const KIND_LABELS: Record<string, string> = {
-  pdf: "PDF",
-  docx: "Documento",
-  epub: "Libro",
-  mp4: "Video",
-  zip: "Comprimido",
-};
-
 /** The line under the name of a resource: area, courses and size. */
 function metaOf(item: MaterialListItem): string {
   const courses =
@@ -70,27 +49,21 @@ function metaOf(item: MaterialListItem): string {
 }
 
 function Contenido() {
-  // The filters live in the URL state of the view: the browser can go
-  // back and the page keeps them.
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("all");
   const [audience, setAudience] = useState("all");
   const [page, setPage] = useState(1);
-  // The three controls of a resource of the school: the eye, the pencil
-  // and the characteristics.
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [editorId, setEditorId] = useState<string | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
-  // The form that loads a resource of the school, and the one that
-  // removes it.
   const [uploadOpen, setUploadOpen] = useState(false);
   const [toDelete, setToDelete] = useState<MaterialListItem | null>(null);
 
   const material = useSchoolMaterial({ q: query, area, audience, page });
   const deleteMaterial = useDeleteSchoolMaterial();
 
-  // A new filter starts again on the first page: the second page of
-  // the previous filter is not the second page of this one.
+  // A new filter starts again on the first page: the second page of the previous filter is not
+  // the second page of this one.
   const applyQuery = (value: string) => {
     setQuery(value);
     setPage(1);
@@ -206,7 +179,6 @@ function Contenido() {
           </div>
         ) : material.data && material.data.items.length > 0 ? (
           <>
-            {/* The shelf: every resource as a card, with its cover. */}
             <ul className="grid auto-rows-fr gap-4 px-[18px] py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {material.data.items.map((item) => (
                 <li key={item.id}>
@@ -230,11 +202,9 @@ function Contenido() {
                       </>
                     }
                     actions={
-                      /* The controls are only the icon: the card does not
-                         lose the space with the names. */
+                      /* The controls are only the icon: the card does not lose the space with
+                         the names. */
                       <div className="flex items-center gap-1.5">
-                        {/* The eye: the piece is seen before deciding
-                            anything about it. */}
                         <Button
                           variant="outline"
                           size="xs"
@@ -248,7 +218,6 @@ function Contenido() {
                             seen. The ones of the Lumen team are only consulted. */}
                         {item.origin === "colegio" ? (
                           <>
-                            {/* The pencil: the values of the resource. */}
                             <Button
                               variant="outline"
                               size="xs"
@@ -258,8 +227,6 @@ function Contenido() {
                               aria-label={`Editar ${item.title}`}
                               title="Editar el recurso"
                             />
-                            {/* The characteristics: the card of the piece
-                                and of its file. */}
                             <Button
                               variant="outline"
                               size="xs"
@@ -318,29 +285,24 @@ function Contenido() {
         </p>
       </SectionCard>
 
-      {/* The resource, as it is: the eye. It opens over the shelf, without
-          leaving the view. */}
       <SchoolMaterialPreview
         key={previewId ?? "vista-previa-cerrada"}
         materialId={previewId}
         onClose={() => setPreviewId(null)}
       />
 
-      {/* The pencil: the values of the resource of the school. */}
       <SchoolMaterialEditor
         key={editorId ?? "editor-cerrado"}
         materialId={editorId}
         onClose={() => setEditorId(null)}
       />
 
-      {/* The characteristics: the card of the piece and of its file. */}
       <SchoolMaterialCard
         key={cardId ?? "ficha-cerrada"}
         materialId={cardId}
         onClose={() => setCardId(null)}
       />
 
-      {/* The form that loads a resource of the school. */}
       <SchoolResourceDialog open={uploadOpen} onClose={() => setUploadOpen(false)} />
 
       {/* Removing a resource of the school asks for confirmation: the

@@ -6,7 +6,6 @@ import { useSchoolSupportCases, useUploadSupportAttachment } from "@/lib/school/
 
 import { mount } from "../../../support/render";
 
-/** Mount a probe that uses the hooks and wait for the request to settle. */
 async function renderProbe(Probe: () => React.ReactNode) {
   const client = new QueryClient();
   const mounted = await mount(
@@ -105,8 +104,7 @@ describe("the upload of an attachment", () => {
   });
 
   it("goes to the endpoint of the API", async () => {
-    // The file goes straight to the address of the API in a FormData:
-    // it is a string, and calling it as a function breaks the upload.
+    // `apiBaseUrl` is a string: calling it as a function breaks the upload.
     const { apiBaseUrl } = await import("@/lib/api/client");
     let upload: ReturnType<typeof useUploadSupportAttachment> | null = null;
 

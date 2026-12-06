@@ -1,7 +1,5 @@
-// The grades of the group of a teacher.
-// The dashboard and the list of classes want the same numbers for the current period. That is
-// one query per course subject, read all at once with `useQueries`: a hook cannot be called
-// in a loop, and React Query keeps the cache of each course subject on its own.
+// One query per course subject, read all at once with `useQueries`: a hook cannot be
+// called in a loop, and React Query keeps the cache of each course subject on its own.
 
 import { useQueries } from "@tanstack/react-query";
 
@@ -16,7 +14,6 @@ function averageOf(scores: number[]): number | null {
   return scores.reduce((total, score) => total + score, 0) / scores.length;
 }
 
-/** The average of every course subject of a teacher in a period, and the average of the group. */
 export function useGroupGrades(
   courseSubjectIds: string[],
   academicPeriodId: string | null,

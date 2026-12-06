@@ -13,7 +13,7 @@ import {
 import type { Notification } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
-/** The shell's bell: unread badge and panel, hand-rolled since components/ui is not wired in. */
+/** Hand-rolled since components/ui is not wired in. */
 export function NotificationBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -55,7 +55,6 @@ export function NotificationBell({ userId }: { userId: string }) {
 
       {open && (
         <>
-          {/* The overlay closes the panel when the user clicks away. */}
           <button
             type="button"
             aria-label="Cerrar notificaciones"

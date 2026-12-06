@@ -1,14 +1,11 @@
-// The answers of an evaluation, in words.
-// A multiple choice is a letter, a true/false is a word and an open question is what the
-// student wrote; the truth of the evaluation is written the same way. Both sides of a
-// question are read here, so the teacher and the student see the same thing said the same way.
+// A multiple choice is a letter, a true/false is a word and an open question is what the student
+// wrote; the truth of the evaluation is written the same way. Both sides of a question are read
+// here, so the teacher and the student see the same thing said the same way.
 
 import type { EvaluationAnswerKey, EvaluationQuestion } from "@/lib/api/types";
 
-/** The letters of the options, in order. */
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
-/** What the student answered, in words. */
 export function readAnswer(
   question: EvaluationQuestion,
   answer:
@@ -31,8 +28,8 @@ export function readAnswer(
   }
 
   if (question.kind === "multiple") {
-    // The set is read in the order of the options, so the answer of the
-    // student and the truth can be compared as they are written.
+    // The set is read in the order of the options, so the answer of the student and the truth can be
+    // compared as they are written.
     const marked = [...(answer.closed_options ?? [])].sort((a, b) => a - b);
     if (marked.length === 0) return null;
     return marked
@@ -51,7 +48,6 @@ export function readAnswer(
   return answer.text_answer?.trim() ? answer.text_answer.trim() : null;
 }
 
-/** The truth behind the question, in words. */
 export function readKey(
   question: EvaluationQuestion,
   key: EvaluationAnswerKey | undefined,

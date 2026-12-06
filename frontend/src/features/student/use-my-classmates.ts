@@ -1,13 +1,10 @@
-// The classmates of the student.
-// A student writes to the teachers of their courses and to the classmates they
-// share a course with. The API returns only those two groups, so the picker of
-// a new conversation shows the people they actually know.
+// The API returns only the teachers of their courses and the classmates they share a
+// course with, so the picker shows the people they actually know.
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
 
-/** A classmate of the student, with the courses they share. */
 type StudentClassmate = {
   user_id: string;
   full_name: string;

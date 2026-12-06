@@ -3,10 +3,7 @@ import type { Page } from "@playwright/test";
 import { signedInSession } from "../support/session-fixture";
 import { siteFixture } from "../support/site-fixture";
 
-/**
- * Answer the public site with the fixture: the e2e job of the continuous
- * integration does not run the backend, so the test checks the page only.
- */
+/** The e2e job does not run the backend, so the test checks the page only. */
 export async function mockSite(page: Page) {
   await page.route("**/v1/public/site", async (route) => {
     await route.fulfill({
@@ -18,7 +15,6 @@ export async function mockSite(page: Page) {
   });
 }
 
-/** Answer the login with this status, body and headers. */
 export async function stubLogin(
   page: Page,
   status: number,
@@ -35,10 +31,7 @@ export async function stubLogin(
   });
 }
 
-/**
- * A signed-in teacher: the login answers with a session and the panel it
- * lands on is a stub, because the navigation is what these tests check.
- */
+/** The panel it lands on is a stub: the navigation is what these tests check. */
 export async function stubSignedInTeacher(page: Page) {
   await stubLogin(page, 200, signedInSession());
   await page.route("**/docente", async (route) => {

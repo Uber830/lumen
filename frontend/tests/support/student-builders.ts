@@ -2,7 +2,6 @@ import type { AcademicPeriod } from "@/features/academics/types";
 import type { StudentGradeRow } from "@/lib/grades/types";
 import type { TaskSubmission, TaskSummary } from "@/lib/storage/types";
 
-/** A task, with the fields the helpers read. */
 export function task(changes: Partial<TaskSummary> = {}): TaskSummary {
   return {
     id: "t1",
@@ -25,7 +24,6 @@ export function task(changes: Partial<TaskSummary> = {}): TaskSummary {
   };
 }
 
-/** A delivery of a task. */
 export function submission(changes: Partial<TaskSubmission> = {}): TaskSubmission {
   return {
     id: "sub1",
@@ -46,7 +44,6 @@ export function submission(changes: Partial<TaskSubmission> = {}): TaskSubmissio
   };
 }
 
-/** A row of the grade sheet of the student. */
 export function gradeRow(changes: Partial<StudentGradeRow> = {}): StudentGradeRow {
   return {
     course_subject_id: "cs1",
@@ -58,7 +55,6 @@ export function gradeRow(changes: Partial<StudentGradeRow> = {}): StudentGradeRo
   };
 }
 
-/** A period of the school. */
 export function period(changes: Partial<AcademicPeriod> = {}): AcademicPeriod {
   return {
     id: "p1",

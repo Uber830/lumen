@@ -1,7 +1,6 @@
-// The select field: a styled dropdown.
-// Replaces the native `<select>`, which cannot show a second line per option: a button that
-// opens a floating list in a portal on `document.body`, so the `overflow-hidden` cards never
-// clip it. Keyboard: Up/Down move, Home/End jump, Enter picks, Escape closes.
+// Replaces the native `<select>`, which cannot show a second line per option: a button that opens
+// a floating list in a portal on `document.body`, so the `overflow-hidden` cards never clip it.
+// Keyboard: Up/Down move, Home/End jump, Enter picks, Escape closes.
 
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -26,7 +25,6 @@ type SelectProps = {
   id?: string;
   disabled?: boolean;
   className?: string;
-  /** The text shown when there is nothing to pick. */
   emptyLabel?: string;
   "aria-label"?: string;
 };
@@ -104,8 +102,8 @@ export function Select({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
-  // Open with the current selection highlighted, and move the focus to the
-  // list so the keyboard works right away.
+  // Open with the current selection highlighted, and move the focus to the list so the keyboard
+  // works right away.
   useEffect(() => {
     if (!open) return;
     listRef.current?.focus();
@@ -232,10 +230,8 @@ export function Select({
             tabIndex={-1}
             aria-activedescendant={`${listboxId}-option-${activeIndex}`}
             onKeyDown={onListKeyDown}
-            // The modal of the panel blocks the scroll of the page with
-            // a listener on the document: without this, the wheel never
-            // reaches the list and the options below cannot be reached
-            // with the mouse.
+            // The modal of the panel blocks the scroll of the page with a listener on the document: without
+            // this, the wheel never reaches the list and the options below cannot be reached with the mouse.
             onWheel={(event) => event.stopPropagation()}
             style={{
               position: "fixed",
@@ -289,8 +285,7 @@ export function Select({
               })
             )}
           </div>,
-          // The list is drawn inside the panel: there it has the type and
-          // the colours of the app.
+          // The list is drawn inside the panel: there it has the type and the colours of the app.
           panelContainer() ?? document.body,
         )}
     </>

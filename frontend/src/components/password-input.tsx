@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type">;
 
-/** Password input with its own show/hide toggle; a drop-in for <input type="password">. */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   function PasswordInput({ className, id, ...rest }, ref) {
     const generatedId = useId();

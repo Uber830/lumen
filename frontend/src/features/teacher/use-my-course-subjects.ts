@@ -1,7 +1,6 @@
-// "My course subjects" — the materias a teacher actually teaches.
-// The academics endpoints return every assignment and course subject of the school, so the
-// "which ones are mine" filter happens here, matching teacher_id against the signed-in user.
-// The join is done once so the dashboard, the subject view and the grade sheet share the shape.
+// The academics endpoints return every assignment and course subject of the school, so the "which
+// ones are mine" filter happens here, matching teacher_id against the signed-in user. The join
+// is done once so the dashboard, the subject view and the grade sheet share the shape.
 
 import { useMemo } from "react";
 
@@ -21,7 +20,6 @@ export function useMyCourseSubjects(
   const items = useMemo<MyCourseSubject[]>(() => {
     if (!teacherId || !assignments.data || !courseSubjects.data) return [];
 
-    // The course subject rows, indexed for a single-pass join.
     const byId = new Map<string, CourseSubjectSummary>(
       courseSubjects.data.map((cs) => [cs.id, cs]),
     );

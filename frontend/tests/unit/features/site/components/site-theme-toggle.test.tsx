@@ -50,7 +50,6 @@ describe("SiteThemeToggle", () => {
     await click();
     await click();
 
-    // The dark theme is on, and it survives a reload.
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
 

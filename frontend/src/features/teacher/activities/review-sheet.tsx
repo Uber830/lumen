@@ -1,4 +1,3 @@
-// The review sheet of an activity.
 // The frame of a task and of an evaluation: the students of the course with their state, the
 // one being read, and the sheet with the work. The two bodies live in their own files.
 
@@ -18,7 +17,6 @@ import { Button } from "@/components/ui-kit";
 import type { ReviewState } from "@/features/teacher/activities/review-state";
 import { cn } from "@/lib/utils";
 
-/** One student of the activity that is being reviewed. */
 export type ReviewStudent = {
   id: string;
   name: string;
@@ -27,14 +25,12 @@ export type ReviewStudent = {
   detail?: string;
 };
 
-/** The tone of the state of the activity, for the chip of the head. */
 function stateTone(state: string): "ok" | "warn" | "muted" {
   if (state === "Calificada") return "ok";
   if (state === "Por calificar") return "warn";
   return "muted";
 }
 
-/** The frame of the review: the students with their state, the one being read, and the body. */
 export function ReviewSheet({
   open,
   onClose,
@@ -52,24 +48,19 @@ export function ReviewSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The name of the activity that is being reviewed. */
   title: string;
   /** "Tarea" or "Evaluación". */
   kind: string;
   /** The state of the activity: "Por calificar" or "Calificada". */
   state: string;
-  /** The course and the subject of the activity. */
   courseLabel: string;
   students: ReviewStudent[];
   currentId: string | null;
   onSelectStudent: (id: string) => void;
-  /** The consignas and the criteria of the activity. */
   consignas?: ReactNode;
   /** The name of the page of the sheet that is being read. */
   sheetNote?: ReactNode;
-  /** The work of the student that is being read. */
   children: ReactNode;
-  /** The actions of the foot: to grade, to close. */
   footer?: ReactNode;
 }) {
   const index = students.findIndex((student) => student.id === currentId);
@@ -188,7 +179,6 @@ export function ReviewSheet({
           </details>
         ) : null}
 
-        {/* The sheet: the work of the student that is being read. */}
         <div className="rounded-idx border border-border bg-card p-4">
           {sheetNote ? (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">

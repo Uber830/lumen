@@ -1,33 +1,31 @@
-// The files of the app.
 // The files live on the disk of the server: the browser sends them to the API and the API gives
 // them back, with no third-party storage in the middle. The rows keep the path of the file
 // (`avatars/<user>/avatar-1712.png`), never its address: the API decides who may read it.
 
 import { apiBaseUrl } from "@/lib/api/client";
 
-/** Where the API serves the files. */
 const FILES_PATH = "/v1/files";
 
 /** The address of a file the API has to serve. The rows keep a relative path
- *  (`avatars/<user>/avatar.png`); an absolute address is left as it is. */
+ * (`avatars/<user>/avatar.png`); an absolute address is left as it is. */
 export function fileUrl(stored: string | null | undefined): string | null {
   if (!stored) return null;
   if (/^https?:\/\//i.test(stored)) return stored;
   return `${apiBaseUrl}${FILES_PATH}/${stored.replace(/^\/+/, "")}`;
 }
 
-/** The name of a file, read from the path it has in the store. The store prefixes the name
- *  with the moment of the upload (`1750000000-factura.pdf`): that prefix is removed, so the
- *  list of attachments says what the files are. */
+/** The name of a file, read from the path it has in the store. The store prefixes the name with
+ * the moment of the upload (`1750000000-factura.pdf`): that prefix is removed, so the list of
+ * attachments says what the files are. */
 export function fileNameFromPath(path: string): string {
   const file = path.split("/").pop() ?? path;
   const dash = file.indexOf("-");
   return dash > 0 ? file.slice(dash + 1) : file;
 }
 
-/** A file name that is safe to put in a storage path. The browser sends the name the user
- *  gave the file: it can have spaces, accents or characters the file system does not like.
- *  The name keeps its extension, which the reader of the row uses to know the type. */
+/** A file name that is safe to put in a storage path. The browser sends the name the user gave
+ * the file: it can have spaces, accents or characters the file system does not like. The name
+ * keeps its extension, which the reader of the row uses to know the type. */
 export function safeFileName(name: string): string {
   const cleaned = name
     .normalize("NFD")
@@ -39,16 +37,14 @@ export function safeFileName(name: string): string {
   return cleaned || "archivo";
 }
 
-/** The response of the upload endpoints. */
 type UploadedFile = {
   /** The path of the file, the one the row keeps. */
   path: string;
-  /** The address the API serves it under. */
   url: string;
 };
 
 /** Upload a file to the API. The API answers with the path of the file and the address it is
- *  served under. */
+ * served under. */
 async function upload(path: string, file: File): Promise<UploadedFile> {
   const form = new FormData();
   form.append("file", file, file.name);
@@ -73,7 +69,6 @@ async function upload(path: string, file: File): Promise<UploadedFile> {
   return (await response.json()) as UploadedFile;
 }
 
-/** Upload the delivery of a task. */
 export async function uploadTaskSubmission(args: {
   taskId: string;
   file: File;
@@ -81,7 +76,6 @@ export async function uploadTaskSubmission(args: {
   return upload(`${FILES_PATH}/task-submissions/${args.taskId}`, args.file);
 }
 
-/** Upload the material of a class. */
 export async function uploadClassContent(args: {
   courseSubjectId: string;
   file: File;

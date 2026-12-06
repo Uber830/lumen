@@ -1,7 +1,6 @@
-// Password generator.
-// A fallback for the signup form. It must run in the browser and in the Workers runtime during
-// SSR (no Buffer, no Node-only API) and satisfy the zod policy: 8-128 characters with a mix
-// of classes. `crypto.getRandomValues` works in both, so no dependency is needed.
+// A fallback for the signup form. It must run in the browser and in the Workers runtime during SSR
+// (no Buffer, no Node-only API) and satisfy the zod policy: 8-128 characters with a mix of classes.
+// `crypto.getRandomValues` works in both, so no dependency is needed.
 
 const LOWERCASE = "abcdefghijklmnopqrstuvwxyz";
 const UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -15,13 +14,6 @@ type GeneratePasswordOptions = {
 };
 
 type CharacterClass = "lower" | "upper" | "digit" | "symbol";
-
-const CLASS_CHARS: Record<CharacterClass, string> = {
-  lower: LOWERCASE,
-  upper: UPPERCASE,
-  digit: DIGITS,
-  symbol: SYMBOLS,
-};
 
 const AMBIGUOUS = new Set("0O1lI|`'\";:;,.");
 
@@ -45,26 +37,25 @@ const DEFAULT_LENGTH = 18;
 const MIN_LENGTH = 8;
 const MAX_LENGTH = 128;
 
-/** A random password from `crypto.getRandomValues`, with at least one character of each of
- *  the four classes (lowercase, uppercase, digit, symbol) so it passes any strength check. */
+/** A random password from `crypto.getRandomValues`, with at least one character of each of the four
+ * classes (lowercase, uppercase, digit, symbol) so it passes any strength check. */
 export function generatePassword(options: GeneratePasswordOptions = {}): string {
   const length = clampLength(options.length ?? DEFAULT_LENGTH);
   const classes = charsetFor(options);
   const allChars = classes.lower + classes.upper + classes.digit + classes.symbol;
 
-  // Seed the result with one character from each class so the policy
-  // is always satisfied even when length === 4.
+  // Seed the result with one character from each class so the policy is always satisfied even when
+  // length === 4.
   const required: CharacterClass[] = ["lower", "upper", "digit", "symbol"];
   const chars: string[] = required.map((k) => pickOne(classes[k]));
 
-  // Fill the rest from the union of all classes.
   for (let i = chars.length; i < length; i += 1) {
     chars.push(pickOne(allChars));
   }
 
-  // Shuffle so the seeded class representatives are not always in the
-  // same four leading positions. crypto.getRandomValues only gives
-  // uniform random bytes, so a Fisher-Yates with that source is fine.
+  // Shuffle so the seeded class representatives are not always in the same four leading positions.
+  // crypto.getRandomValues only gives uniform random bytes, so a Fisher-Yates with that source is
+  // fine.
   shuffle(chars);
 
   return chars.join("");
@@ -83,9 +74,9 @@ function pickOne(charset: string): string {
     throw new Error("character set is empty; check the generator options");
   }
   const bytes = randomBytes(charset.length);
-  // Rejection sampling would be cleaner, but with charset.length <= 256
-  // and getRandomValues giving a uniform 0-255 distribution, the modulo
-  // bias is at most 256/255, negligible for password generation.
+  // Rejection sampling would be cleaner, but with charset.length <= 256 and getRandomValues giving a
+  // uniform 0-255 distribution, the modulo bias is at most 256/255, negligible for password
+  // generation.
   const idx = bytes[0]! % charset.length;
   return charset.charAt(idx);
 }
