@@ -66,7 +66,7 @@ FastAPI es responsable de:
 - Planes, suscripciones y entitlements, que son internas del proyecto.
 - Integraciones externas futuras.
 
-El backend accede a Postgres con SQLAlchemy 2.0 async + asyncpg. Cada
+El backend accede a Postgres con SQLAlchemy 2.1 async + asyncpg. Cada
 petición va con la identidad del llamador y las políticas se aplican en
 Python. No hay credenciales privilegiadas de un servicio externo: el backend
 es el dueño de la base y de los archivos.

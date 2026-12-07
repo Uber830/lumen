@@ -43,7 +43,7 @@ def _conflict(detail: str) -> ConflictError:
     return ConflictError(detail)
 
 
-async def _count(session: AsyncSession, statement: Select[tuple[int]]) -> int:
+async def _count(session: AsyncSession, statement: Select[Any]) -> int:
     """Run a count query and return the integer."""
     result = await session.execute(statement)
     return int(result.scalar_one())

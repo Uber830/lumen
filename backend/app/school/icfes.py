@@ -74,7 +74,7 @@ async def list_simulators(session: AsyncSession, school_id: uuid.UUID) -> dict[s
         .order_by(IcfesSimulator.scheduled_at.desc().nullslast(), IcfesSimulator.code)
     )
 
-    simulators = result.all()
+    simulators: list[Any] = list(result.all())
 
     activations = await _activations_of(
         session,
