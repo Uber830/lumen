@@ -11,7 +11,7 @@ jobs:
     name: "Frontend: lint, typecheck, unit tests, build"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
@@ -70,7 +70,7 @@ jobs:
       CORS_ALLOWED_ORIGINS: http://localhost:8080
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
         with:
@@ -146,7 +146,7 @@ jobs:
       LUMEN_SEED_PASSWORD: ${{ secrets.LUMEN_SEED_PASSWORD }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
         with:
