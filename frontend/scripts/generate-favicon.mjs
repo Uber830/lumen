@@ -3,8 +3,8 @@
  *
  * The mark is the one of `assets/brand/logo-lumen.svg`: a badge with the
  * tape "L" cut out of it. Drawing it here, instead of keeping a binary in
- * the repository, means the icon always follows the brand: rebuild the
- * SVG with `python3 tools/build_brand.py` and run this again.
+ * the repository, means the icon always follows the brand: update the SVG
+ * and run this again.
  *
  * Usage:
  *   npm run favicon
@@ -21,7 +21,7 @@ import sharp from "sharp";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = resolve(here, "..", "public");
-// The canonical mark, copied here by `tools/build_brand.py`.
+// The canonical mark of the brand (a copy of assets/brand/logo-lumen.svg).
 const brandPath = resolve(publicDir, "brand", "logo-lumen.svg");
 
 /** Pack several PNGs into an ICO file. */

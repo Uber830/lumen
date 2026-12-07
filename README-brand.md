@@ -12,24 +12,16 @@ se ve la segunda vuelta de cinta, en teal oscuro.
 | `assets/brand/logo-lumen-mono.svg` | La variante de un solo color (favicon, impresión). Sale del mismo path. |
 | `assets/brand/logo-lumen-{512,256,128,64,32,16}.png` | Las exportaciones con transparencia real. |
 | `assets/brand/favicon.svg` / `favicon.png` | El favicon: el SVG y su PNG de 32 px. |
-| `tools/brand_geometry.py` | **La fuente de la forma**: medidas, superelipse, cinta y pliegues. |
-| `tools/build_brand.py` | Genera el SVG, el monocolor, los PNG y el componente de React. |
-| `tools/verify_logo.py` | Mide IoU y error de color; deja la comparación en `build/`. |
+| `frontend/src/components/brand-mark.tsx` | El mismo dibujo como componente de React, el que usa la app. |
 
-## Cómo se regenera
+## Cómo se actualiza
 
-```bash
-pip install cairosvg numpy pillow            # o: uv run --with cairosvg --with numpy --with pillow
-python3 tools/build_brand.py                 # SVG, PNG y componente de React
-python3 tools/verify_logo.py                 # IoU y error de color
-python3 tools/verify_logo.py --ref assets/brand/logo-fuente.png   # contra el PNG de origen
-```
-
-`build_brand.py` copia los archivos a `frontend/public/brand/` y escribe
-`frontend/src/components/brand-mark.tsx`: la app y las exportaciones nunca
-se separan. Los PNG de la app (`frontend/public/favicon.*`,
-`favicon-lumen.*`, `og-lumen.*`) salen de los generadores de `frontend/`:
-`npm run favicon`, `npm run icons`, `npm run og`.
+El logo está congelado: la forma vive en `assets/brand/logo-lumen.svg` y en
+`frontend/src/components/brand-mark.tsx`, y los dos se editan a mano y se
+mantienen iguales. `frontend/public/brand/` guarda las copias que sirve la
+app. Los PNG de la app (`frontend/public/favicon.*`, `favicon-lumen.*`,
+`og-lumen.*`) salen de los generadores de `frontend/`: `npm run favicon`,
+`npm run icons`, `npm run og`.
 
 ## Los colores
 
