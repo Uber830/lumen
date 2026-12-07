@@ -20,7 +20,7 @@ import sharp from "sharp";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = resolve(here, "..", "public");
-// The canonical mark, copied here by `tools/build_brand.py`.
+// The canonical mark of the brand (a copy of assets/brand/logo-lumen.svg).
 const brandPath = resolve(publicDir, "brand", "logo-lumen.svg");
 
 async function main() {

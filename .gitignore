@@ -47,10 +47,6 @@ backend/dist/
 backend/build/
 backend/*.egg-info/
 
-# The comparisons that the logo verification leaves in build/.
-/build/
-tools/__pycache__/
-
 # The files of the catalog while they live on the disk of the server.
 backend/var/
 

@@ -182,4 +182,4 @@ se corre `./scripts/dev-db.sh reset`.
 | [docs/colegio.md](docs/colegio.md) | el rol de administrador de colegio: vistas, permisos y decisiones |
 | [docs/catalogo.md](docs/catalogo.md) | el catálogo editorial: ciclo de vida, cobertura y reglas |
 | [docs/site-style-guide.md](docs/site-style-guide.md) | la dirección visual del sitio público (landing y acceso) |
-| [README-brand.md](README-brand.md) | la marca: el vector del logo, los colores y cómo regenerarlo |
+| [README-brand.md](README-brand.md) | la marca: el vector del logo, los colores y dónde vive |

@@ -163,13 +163,12 @@ El parámetro `?next=` se respeta solo si es una ruta interna.
 
 Hay **un solo logo en toda la aplicación**: el badge verde con la L de cinta
 calada. Vive en `src/components/brand-logo.tsx` (que usa el componente
-generado `src/components/brand-mark.tsx`) y lo usan el sitio, el acceso y la
+`src/components/brand-mark.tsx`) y lo usan el sitio, el acceso y la
 marca del panel de todos los roles (`app-shell.tsx`).
 
-El dibujo no se edita a mano: la forma vive en `tools/brand_geometry.py` y
-`tools/build_brand.py` genera el SVG, los PNG y ese componente de React, de
-modo que la app y los archivos exportados nunca se separan. Las medidas, los
-colores y cómo regenerarlo están en [README-brand.md](../README-brand.md).
+El dibujo vive en dos archivos que se mantienen iguales a mano:
+`src/components/brand-mark.tsx` y `assets/brand/logo-lumen.svg`. Los colores
+y los archivos exportados están en [README-brand.md](../README-brand.md).
 
 El badge lleva sus propios colores, así que no cambia con el tema: en el
 rail oscuro del panel sigue siendo el mismo verde.
