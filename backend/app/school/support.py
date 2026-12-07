@@ -96,7 +96,8 @@ async def list_cases(
         .limit(per_page)
     )
 
-    cases = [
+    rows: list[Any] = list(result.all())
+    cases: list[dict[str, Any]] = [
         {
             "id": str(row[0]),
             "code": row[1],
@@ -110,7 +111,7 @@ async def list_cases(
             "opened_by_name": row[9] or row[10] or "Colegio",
             "messages": 0,
         }
-        for row in result.all()
+        for row in rows
     ]
 
     counts = await _message_counts(session, [uuid.UUID(case["id"]) for case in cases])
@@ -187,7 +188,7 @@ async def get_case(
             SupportCase.id == case_id,
         )
     )
-    row = result.one_or_none()
+    row: Any = result.one_or_none()
     if row is None:
         raise NotFoundError("Case not found.")
 

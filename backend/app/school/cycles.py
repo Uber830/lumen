@@ -94,8 +94,9 @@ async def list_assignments(
         )
     )
 
+    rows: list[Any] = list(result.all())
     assignments = []
-    for row in result.all():
+    for row in rows:
         (
             assignment_id,
             teacher_id,

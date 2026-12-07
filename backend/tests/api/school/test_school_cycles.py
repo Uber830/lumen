@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from sqlalchemy import delete
@@ -355,9 +356,14 @@ async def test_closing_a_period_is_the_principal_s(client, engine, seeded_school
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         from tests.conftest import TEST_USER_ID
 
-        for membership in (
-            await session.execute(select_memberships(cycle["school_id"], uuid.UUID(TEST_USER_ID)))
-        ).scalars():
+        memberships: list[Any] = list(
+            (
+                await session.execute(
+                    select_memberships(cycle["school_id"], uuid.UUID(TEST_USER_ID))
+                )
+            ).scalars()
+        )
+        for membership in memberships:
             membership.admin_role = SchoolAdminRole.SECUNDARIO
         await session.commit()
 

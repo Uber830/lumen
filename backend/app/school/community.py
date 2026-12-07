@@ -45,9 +45,9 @@ def _member_rows(
     *,
     query: str | None = None,
     status: str | None = None,
-) -> Select[tuple[Any, ...]]:
+) -> Select[uuid.UUID, uuid.UUID, str, str, str, datetime, datetime | None]:
     """The members of a role, with the filters already applied."""
-    statement = (
+    statement: Select[uuid.UUID, uuid.UUID, str, str, str, datetime, datetime | None] = (
         select(
             SchoolMembership.id,
             SchoolMembership.user_id,
@@ -81,7 +81,7 @@ def _member_rows(
     return statement
 
 
-async def _count(session: AsyncSession, statement: Select[tuple[Any, ...]]) -> int:
+async def _count(session: AsyncSession, statement: Any) -> int:
     """How many rows a statement would bring."""
     result = await session.execute(select(func.count()).select_from(statement.subquery()))
     return int(result.scalar() or 0)
@@ -540,7 +540,7 @@ async def list_subjects(
 
     result = await session.execute(statement.order_by(Subject.name))
 
-    subjects = [
+    subjects: list[dict[str, Any]] = [
         {
             "id": str(subject_id),
             "name": name,
