@@ -43,4 +43,7 @@ Thumbs.db
 # Docs / tests not needed at runtime
 *.md
 !app/**/*.md
+# The readme of the versions directory documents the folder; alembic never
+# reads it, so it stays out of the image too.
+alembic/**/*.md
 tests

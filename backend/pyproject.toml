@@ -3,7 +3,6 @@ name = "lumen-backend"
 version = "0.1.0"
 description = "Lumen FastAPI backend (Python functional style, uv-managed)."
 requires-python = ">=3.12"
-readme = "README.md"
 license = { text = "Proprietary" }
 
 dependencies = [
