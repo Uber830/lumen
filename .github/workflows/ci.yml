@@ -6,7 +6,65 @@ on:
   pull_request:
     branches: [main]
 
+# A new push cancels the run that is still in flight for the same branch or
+# pull request: in a burst of commits only the last one is carried to the
+# end, and the intermediate ones would never be deployed anyway.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    name: "Changes: does this run need the E2E suite?"
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.filter.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history: the filter diffs the range of a push, and
+          # the previous commit is not always reachable from a shallow
+          # clone.
+          fetch-depth: 0
+
+      - name: Detect the files that changed
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          decide() { echo "e2e=$1" >> "$GITHUB_OUTPUT"; }
+
+          if [ "$EVENT_NAME" = "pull_request" ] && base=$(git rev-parse --verify -q HEAD^1); then
+            head=$(git rev-parse HEAD)
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base=$BEFORE
+            head=$SHA
+          else
+            echo "no reliable base to diff against: the suite runs"
+            decide true
+            exit 0
+          fi
+
+          changed=$(git diff --name-only "$base" "$head")
+          echo "$changed"
+          if [ -z "$changed" ]; then
+            decide true
+            exit 0
+          fi
+
+          # Documentation, brand assets and editor metadata are the only
+          # paths the suite never touches. Anything else runs it: the
+          # filter is allowed to run the suite too often, never too little.
+          if echo "$changed" | grep -qvE '^(docs/|assets/|\.kiro/|\.vscode/|[^/]+\.md$)'; then
+            decide true
+          else
+            decide false
+          fi
+
   frontend:
     name: "Frontend: lint, typecheck, unit tests, build"
     runs-on: ubuntu-latest
@@ -113,7 +171,10 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
-    needs: [frontend, backend]
+    needs: [changes, frontend, backend]
+    # A change that only touches documentation or brand assets cannot
+    # break the panel, and the suite is the most expensive job of the run.
+    if: needs.changes.outputs.e2e == 'true'
 
     # The panel is walked with a real session: the tests sign in and
     # read the data of the school, so they need the schema, the seed
@@ -156,7 +217,9 @@ jobs:
 
       - name: Install the backend
         working-directory: backend
-        run: uv sync --frozen --extra dev
+        # The job only starts the API: the dev extra (pytest, ruff, mypy)
+        # is not needed here and is the largest download of the job.
+        run: uv sync --frozen
 
       - name: Apply the schema and the seed
         run: |
@@ -203,16 +266,22 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          # The browser build belongs to the version of @playwright/test
+          # in the lockfile, so the lockfile is the key.
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
       - name: Install Playwright browsers
         working-directory: frontend
         # --no-install forces npx to use the project's own Playwright.
         # Without it, npx downloads the latest release and installs a
         # browser the test runner does not know about.
         run: npx --no-install playwright install --with-deps chromium
-
-      - name: Build
-        working-directory: frontend
-        run: npm run build
 
       - name: E2E tests
         working-directory: frontend
@@ -225,3 +294,45 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 7
+
+  publish-backend-image:
+    name: "Publish Backend: GHCR"
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    # Only main produces images. The E2E suite is not a dependency on
+    # purpose: it already gated the pull request that reached main, and
+    # the deployment step that will consume the image is the one that has
+    # to wait for it.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/uber830/lumen-backend:latest
+            ghcr.io/uber830/lumen-backend:${{ github.sha }}
+          # The layers of the previous build: without this every run
+          # resolves the uv dependencies from scratch.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

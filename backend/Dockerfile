@@ -4,9 +4,14 @@
 # Stage 1: resolve dependencies with uv and build the project.
 # ---------------------------------------------------------------------------
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
+# The environment is created at the path it will have in the runtime image.
+# The console scripts of a venv carry an absolute shebang, so one built under
+# /build and copied to /app would point at an interpreter that is not there,
+# and the container would die with "no such file or directory".
 ENV UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
-    UV_PYTHON_DOWNLOADS=never
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/.venv
 
 WORKDIR /build
 
@@ -43,7 +48,10 @@ RUN groupadd --gid 1000 lumen \
     && useradd --uid 1000 --gid 1000 --create-home --shell /bin/bash lumen
 
 WORKDIR /app
-COPY --from=builder --chown=lumen:lumen /build /app
+COPY --from=builder --chown=lumen:lumen /app/.venv /app/.venv
+COPY --from=builder --chown=lumen:lumen /build/app /app/app
+COPY --from=builder --chown=lumen:lumen /build/alembic /app/alembic
+COPY --from=builder --chown=lumen:lumen /build/alembic.ini /app/alembic.ini
 
 USER lumen
 
