@@ -84,11 +84,15 @@ class SchoolStatus(StrEnum):
     """Lifecycle status of a tenant.
 
     Mirrors the `school_status` enum.
+
+    A school is never suspended: the platform team registers it
+    and gives it its plan, and that is all it can do with it. The
+    state does not exist in the model, so no endpoint can put a
+    school in it.
     """
 
     ACTIVE = "active"
     TRIAL = "trial"
-    SUSPENDED = "suspended"
 
 
 class PlanInterval(StrEnum):

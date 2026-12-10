@@ -15,6 +15,7 @@ import { EnableMaterials } from "@/features/platform/enable-materials";
 import { RegisterSchool } from "@/features/platform/register-school";
 import { SchoolPanel } from "@/features/platform/school-panel";
 import { usePlatformSchools } from "@/lib/platform/hooks";
+import { SCHOOL_STATUS_LABEL, SCHOOL_STATUS_TONE } from "@/lib/platform/types";
 
 export const Route = createFileRoute("/super/colegios")({
   head: () => ({
@@ -99,8 +100,7 @@ function Colegios() {
           >
             <option value="">Todos los estados</option>
             <option value="active">Activo</option>
-            <option value="suspended">Suspendido</option>
-            <option value="inactive">Inactivo</option>
+            <option value="trial">En prueba</option>
           </select>
 
           <p className="ml-auto text-xs text-muted-foreground">
@@ -224,8 +224,8 @@ function Colegios() {
                       </td>
                       <td className="px-5 py-3">
                         <StatusPill
-                          label={school.status === "active" ? "Activo" : school.status}
-                          tone={school.status === "active" ? "success" : "muted"}
+                          label={SCHOOL_STATUS_LABEL[school.status] ?? school.status}
+                          tone={SCHOOL_STATUS_TONE[school.status] ?? "muted"}
                         />
                       </td>
                       <td className="px-5 py-3 text-right">

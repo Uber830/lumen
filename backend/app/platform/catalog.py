@@ -25,7 +25,8 @@ from sqlalchemy import ColumnElement, Integer, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.enums import SchoolRole, SchoolStatus
+from app.core.errors import ValidationError
+from app.db.enums import SchoolRole
 from app.db.models import (
     AuditLog,
     Entitlement,
@@ -96,6 +97,11 @@ MAX_PER_PAGE = 50
 # How many school names a row of the listing shows before counting the
 # rest.
 SCHOOLS_VISIBLE = 2
+
+# The states a school can have. A school is never suspended: the
+# platform team registers it and gives it its plan, and that is all it
+# can do with it.
+SCHOOL_STATUSES: tuple[str, ...] = ("active", "trial")
 
 
 # ---------------------------------------------------------------------------
@@ -472,9 +478,8 @@ async def metrics(session: AsyncSession) -> dict[str, Any]:
     Every number comes from the database: the panel does not carry
     figures of its own.
     """
-    schools_result = await session.execute(
-        select(func.count()).select_from(School).where(School.status != SchoolStatus.SUSPENDED)
-    )
+    # Every school of the network counts: none of them is ever suspended.
+    schools_result = await session.execute(select(func.count()).select_from(School))
     schools = int(schools_result.scalar_one())
 
     materials_result = await session.execute(select(func.count()).select_from(Material))
@@ -658,6 +663,14 @@ async def list_schools(
         pattern = f"%{query.strip()}%"
         conditions.append(School.name.ilike(pattern) | School.short_code.ilike(pattern))
     if status:
+        # The filter speaks the vocabulary of the states a school can
+        # have: there is no suspended school to filter by.
+        if status not in SCHOOL_STATUSES:
+            raise ValidationError(
+                "The state of a school must be one of the states it can have.",
+                code="unknown_school_status",
+                extra={"available": list(SCHOOL_STATUSES)},
+            )
         conditions.append(School.status == status)
     if plan:
         conditions.append(
@@ -851,6 +864,7 @@ __all__ = [
     "MATERIAL_TYPES",
     "MAX_PER_PAGE",
     "SCHOOLS_VISIBLE",
+    "SCHOOL_STATUSES",
     "TRANSITIONS",
     "VISIBLE_TO",
     "MaterialRow",

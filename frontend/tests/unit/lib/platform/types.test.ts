@@ -9,6 +9,8 @@ import {
   CASE_STATUS_TONE,
   MATERIAL_STATUS_LABEL,
   MATERIAL_STATUS_TONE,
+  SCHOOL_STATUS_LABEL,
+  SCHOOL_STATUS_TONE,
   type CaseLevel,
   type CaseStatus,
   type MaterialStatus,
@@ -73,5 +75,20 @@ describe("the desk of the support", () => {
     expect(auditEventLabel("school.access_granted")).toBe("Acceso al material habilitado");
     // A movement that the panel does not know keeps its own name.
     expect(auditEventLabel("algo.nuevo")).toBe("algo.nuevo");
+  });
+});
+
+/** A school is registered and given its plan: it is never suspended. */
+describe("the states of a school", () => {
+  it("has a name and a tone for every state", () => {
+    expect(SCHOOL_STATUS_LABEL.active).toBe("Activo");
+    expect(SCHOOL_STATUS_LABEL.trial).toBe("En prueba");
+    expect(SCHOOL_STATUS_TONE.active).toBe("success");
+    expect(SCHOOL_STATUS_TONE.trial).toBe("muted");
+  });
+
+  it("does not know a suspended school", () => {
+    expect(Object.keys(SCHOOL_STATUS_LABEL)).not.toContain("suspended");
+    expect(Object.keys(SCHOOL_STATUS_LABEL)).not.toContain("inactive");
   });
 });

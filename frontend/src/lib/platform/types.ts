@@ -377,6 +377,18 @@ export const SUPPORT_ACCESS_STATUS_TONE: Record<
   revocado: "danger",
 };
 
+/** The states a school can have. The platform never suspends one: it registers it
+ * and gives it its plan, and that is all it can do with it. */
+export const SCHOOL_STATUS_LABEL: Record<string, string> = {
+  active: "Activo",
+  trial: "En prueba",
+};
+
+export const SCHOOL_STATUS_TONE: Record<string, "success" | "muted"> = {
+  active: "success",
+  trial: "muted",
+};
+
 /** The roles of a school, as the console of the support reads them. */
 export const SCHOOL_ROLE_LABEL: Record<string, string> = {
   school_admin: "Administración",

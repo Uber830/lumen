@@ -12,7 +12,12 @@ import {
   useSetSchoolMaterialAccess,
 } from "@/lib/platform/hooks";
 import type { AdminPinResponse } from "@/lib/platform/types";
-import { MATERIAL_STATUS_LABEL, MATERIAL_STATUS_TONE } from "@/lib/platform/types";
+import {
+  MATERIAL_STATUS_LABEL,
+  MATERIAL_STATUS_TONE,
+  SCHOOL_STATUS_LABEL,
+  SCHOOL_STATUS_TONE,
+} from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 
 /** Figures and catalog coverage; a 409 lists the schools to confirm. */
@@ -146,8 +151,8 @@ export function SchoolPanel({
                   <dt className="text-muted-foreground">Estado</dt>
                   <dd>
                     <StatusPill
-                      label={detail.status === "active" ? "Activo" : detail.status}
-                      tone={detail.status === "active" ? "success" : "muted"}
+                      label={SCHOOL_STATUS_LABEL[detail.status] ?? detail.status}
+                      tone={SCHOOL_STATUS_TONE[detail.status] ?? "muted"}
                     />
                   </dd>
                   <dt className="text-muted-foreground">Estudiantes</dt>
