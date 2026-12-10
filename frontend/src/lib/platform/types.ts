@@ -346,6 +346,76 @@ export const CASE_CATEGORY_LABEL: Record<CaseCategory, string> = {
   otro: "Otro",
 };
 
+// The access of the platform team to a school: read-only, audited and expiring on its own.
+export type SupportAccessStatus = "activo" | "expirado" | "revocado";
+
+export interface SupportAccess {
+  membership_id: string;
+  school_id: string;
+  user_id: string;
+  username: string;
+  full_name: string | null;
+  /** When the access ends by itself. */
+  support_until: string;
+  /** Why the access was given: the case it works on. */
+  reason: string;
+  status: SupportAccessStatus;
+}
+
+export const SUPPORT_ACCESS_STATUS_LABEL: Record<SupportAccessStatus, string> = {
+  activo: "Activo",
+  expirado: "Expirado",
+  revocado: "Revocado",
+};
+
+export const SUPPORT_ACCESS_STATUS_TONE: Record<
+  SupportAccessStatus,
+  "success" | "muted" | "danger"
+> = {
+  activo: "success",
+  expirado: "muted",
+  revocado: "danger",
+};
+
+/** The roles of a school, as the console of the support reads them. */
+export const SCHOOL_ROLE_LABEL: Record<string, string> = {
+  school_admin: "Administración",
+  teacher: "Docente",
+  student: "Estudiante",
+  support: "Soporte",
+};
+
+export interface SupportMember {
+  user_id: string;
+  full_name: string | null;
+  username: string;
+  role: string;
+  status: string;
+  joined_at: string;
+}
+
+export interface SupportCourse {
+  id: string;
+  name: string;
+  grade_label: string;
+  students: number;
+}
+
+/** The read-only view of a school: its figures, its courses and its people. */
+export interface SupportSchoolView {
+  school_id: string;
+  name: string;
+  short_code: string;
+  city: string | null;
+  status: string;
+  /** The digits the members of the school type to sign in. */
+  access_code: string;
+  students: number;
+  teachers: number;
+  courses: SupportCourse[];
+  members: SupportMember[];
+}
+
 /** The movements of the platform as the panel reads them. The backend writes the type of the
  * event; the label is the one the platform team reads. */
 const AUDIT_EVENT_LABEL: Record<string, string> = {
@@ -357,6 +427,8 @@ const AUDIT_EVENT_LABEL: Record<string, string> = {
   "school.access_revoked": "Acceso al material retirado",
   "support.case_answered": "El equipo respondió un caso",
   "support.case_resolved": "Caso cerrado",
+  "support.access_granted": "El equipo entró a mirar el colegio",
+  "support.access_revoked": "El equipo dejó de mirar el colegio",
 };
 
 export function auditEventLabel(eventType: string): string {
