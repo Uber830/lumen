@@ -321,6 +321,9 @@ class SchoolDetail(BaseModel):
     city: str | None = None
     status: str
     plan: str | None = None
+    # The code its members type to sign in. The platform team prints it on
+    # the access cards, so it is part of the school they manage.
+    access_code: str = ""
     students: int = 0
     teachers: int = 0
     covered: int = 0
