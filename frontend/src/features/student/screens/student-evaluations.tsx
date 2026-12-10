@@ -2,7 +2,6 @@
 // answered in the app with a timer and a single opportunity, so it has its own screen and words
 // ("Rendir", "En revisión"), never a task's.
 
-import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { AlertTriangle, ClipboardCheck, Clock, Loader2, Play, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -84,19 +83,22 @@ function dueValue(dueAt: string | null): number {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-export function Evaluaciones() {
-  const { session } = useRouteContext({ from: "/estudiante/evaluaciones" });
-  const schoolId = session.primarySchoolId;
-  const studentId = session.user.id;
-
+export function Evaluaciones({
+  schoolId,
+  studentId,
+  materia,
+  onMateria,
+}: {
+  schoolId: string | null;
+  studentId: string;
+  /** The subject the list is filtered by. It lives in the address of the module. */
+  materia?: string;
+  /** The reader changes the filter from here: the address is what keeps it. */
+  onMateria: (materia: string | undefined) => void;
+}) {
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
-
-  // The subject the list is filtered by lives in the address: the filter
-  // can arrive from "Mis materias" and the reader can change it here.
-  const navigate = useNavigate({ from: "/estudiante/evaluaciones" });
-  const { materia } = useSearch({ from: "/estudiante/evaluaciones" });
   const subjectId = materia ?? "all";
 
   const evaluations = useStudentEvaluations(schoolId, studentId);
@@ -184,12 +186,7 @@ export function Evaluaciones() {
 
           <SelectField
             value={subjectId}
-            onChange={(value) => {
-              void navigate({
-                to: "/estudiante/evaluaciones",
-                search: value === "all" ? {} : { materia: value },
-              });
-            }}
+            onChange={(value) => onMateria(value === "all" ? undefined : value)}
             label="Filtrar por materia"
             options={[
               { id: "all", label: "Todas las materias" },
@@ -202,7 +199,7 @@ export function Evaluaciones() {
               {filteredSubject.name}
               <button
                 type="button"
-                onClick={() => void navigate({ to: "/estudiante/evaluaciones", search: {} })}
+                onClick={() => onMateria(undefined)}
                 className="inline-flex items-center rounded-idx hover:bg-primary/10"
                 title="Ver las evaluaciones de todas las materias"
               >

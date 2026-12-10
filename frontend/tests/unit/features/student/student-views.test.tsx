@@ -106,7 +106,13 @@ describe("the subjects of the student", () => {
 describe("the tasks of the student", () => {
   it("lists the works and the action they need", async () => {
     const { Tareas } = await import("@/features/student/screens/student-tasks");
-    const text = await mountText(<Tareas />);
+    const text = await mountText(
+      <Tareas
+        schoolId={session.primarySchoolId}
+        studentId={session.user.id}
+        onMateria={() => {}}
+      />,
+    );
 
     expect(text).toContain("Ecuaciones de primer grado");
     expect(text).toContain("Pendiente");
@@ -115,7 +121,13 @@ describe("the tasks of the student", () => {
 
   it("does not mix the evaluations into the list of the tasks", async () => {
     const { Tareas } = await import("@/features/student/screens/student-tasks");
-    const text = await mountText(<Tareas />);
+    const text = await mountText(
+      <Tareas
+        schoolId={session.primarySchoolId}
+        studentId={session.user.id}
+        onMateria={() => {}}
+      />,
+    );
 
     // The evaluation lives in its own screen: it never shows up here.
     expect(text).not.toContain("Evaluación de ecuaciones");
@@ -126,7 +138,13 @@ describe("the tasks of the student", () => {
 describe("the evaluations of the student", () => {
   it("lists the exams and how to take them", async () => {
     const { Evaluaciones } = await import("@/features/student/screens/student-evaluations");
-    const text = await mountText(<Evaluaciones />);
+    const text = await mountText(
+      <Evaluaciones
+        schoolId={session.primarySchoolId}
+        studentId={session.user.id}
+        onMateria={() => {}}
+      />,
+    );
 
     expect(text).toContain("Evaluaciones");
     expect(text).toContain("Evaluación de ecuaciones");
@@ -141,7 +159,9 @@ describe("the evaluations of the student", () => {
 describe("the grades of the student", () => {
   it("shows the average of the period", async () => {
     const { Calificaciones } = await import("@/features/student/screens/student-grades");
-    const text = await mountText(<Calificaciones />);
+    const text = await mountText(
+      <Calificaciones schoolId={session.primarySchoolId} studentId={session.user.id} />,
+    );
 
     expect(text).toContain("Calificaciones");
     expect(text).toContain("Promedios por materia");
@@ -151,7 +171,9 @@ describe("the grades of the student", () => {
 
   it("says what the note of each subject is made of", async () => {
     const { Calificaciones } = await import("@/features/student/screens/student-grades");
-    const text = await mountText(<Calificaciones />);
+    const text = await mountText(
+      <Calificaciones schoolId={session.primarySchoolId} studentId={session.user.id} />,
+    );
 
     // The note of the period is the work of the student: the screen says how many tasks and how many
     // evaluations make it up.

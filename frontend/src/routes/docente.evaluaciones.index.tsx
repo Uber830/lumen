@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouteContext } from "@tanstack/react-router";
 
 import { Evaluaciones } from "@/features/teacher/views/teacher-evaluations";
 
@@ -19,5 +19,13 @@ export const Route = createFileRoute("/docente/evaluaciones/")({
       },
     ],
   }),
-  component: Evaluaciones,
+  component: EvaluacionesDelDocente,
 });
+
+// The screen lives outside the route and receives the session as properties, so it can also
+// live inside a module. The route is the one that reads the session.
+function EvaluacionesDelDocente() {
+  const { session } = useRouteContext({ from: "/docente/evaluaciones/" });
+
+  return <Evaluaciones schoolId={session.primarySchoolId} teacherId={session.user.id} />;
+}

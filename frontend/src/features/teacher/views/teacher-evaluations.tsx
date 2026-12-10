@@ -1,4 +1,3 @@
-import { useRouteContext } from "@tanstack/react-router";
 import { FileCheck2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -37,11 +36,13 @@ const COLUMNS: ActivityColumn[] = [
   { header: "", width: "160px" },
 ];
 
-export function Evaluaciones() {
-  const { session } = useRouteContext({ from: "/docente/evaluaciones/" });
-  const schoolId = session.primarySchoolId;
-  const teacherId = session.user.id;
-
+export function Evaluaciones({
+  schoolId,
+  teacherId,
+}: {
+  schoolId: string | null;
+  teacherId: string;
+}) {
   const myCourseSubjects = useMyCourseSubjects(schoolId, teacherId);
   const evaluations = useTeacherEvaluations(schoolId);
 

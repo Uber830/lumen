@@ -1,4 +1,3 @@
-import { useRouteContext } from "@tanstack/react-router";
 import { ClipboardList, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -44,11 +43,7 @@ const COLUMNS: ActivityColumn[] = [
   { header: "", width: "160px" },
 ];
 
-export function Tareas() {
-  const { session } = useRouteContext({ from: "/docente/tareas/" });
-  const schoolId = session.primarySchoolId;
-  const teacherId = session.user.id;
-
+export function Tareas({ schoolId, teacherId }: { schoolId: string | null; teacherId: string }) {
   const myCourseSubjects = useMyCourseSubjects(schoolId, teacherId);
   const tasks = useTasks(schoolId);
 
