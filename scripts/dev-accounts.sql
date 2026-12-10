@@ -4,17 +4,17 @@
 -- One account of each role, so the whole cycle of the application can be
 -- walked without registering anything:
 --
---   super@lumen.co            the platform team: the catalog, the schools
---                              and the support desk.
---   ana.restrepo@sagcor.edu.co the administrator of the demo school: the
---                              courses, the people, the assignments and the
---                              periods.
---   docente01@sagcor.edu.co   a teacher of the demo school: the subjects,
---                              the grades and the ICFES bank.
---   estudiante001@sagcor.edu.co a student of the demo school: the classes,
---                              the materials, the tasks and the grades.
+--   super             the platform team: the catalog, the schools and
+--                       the support desk.
+--   ana.restrepo      the administrator of the demo school: the courses,
+--                       the people, the assignments and the periods.
+--   docente01         a teacher of the demo school: the subjects, the
+--                       grades and the ICFES bank.
+--   estudiante001     a student of the demo school: the classes, the
+--                       materials, the tasks and the grades.
 --
--- All of them use the password `lumen-dev`.
+-- All of them use the PIN `LUMEN2`, and they sign in with the code of
+-- the demo school: `485213`.
 --
 -- The script only guarantees that these accounts are usable: it resets
 -- the password, and it makes sure the role and the membership are there.
@@ -26,14 +26,14 @@
 -- Rollback:
 --   delete from public.school_memberships where user_id in (...);
 --   delete from public.platform_roles where user_id = ...;
---   delete from public.users where email in (...);
+--   delete from public.users where username in (...);
 -- =========================================================================
 
 \set ON_ERROR_STOP on
 
--- The hash of `lumen-dev`, the same one the seeds use. It is the argon2
--- hash of that password: the accounts are for the local development only.
-\set demo_password_hash '$argon2id$v=19$m=65536,t=3,p=4$wtOvcQICBBqWwbf4NyIw5g$CAjBXJJ+6PFlxgNt/MRqGeIScWbtzwmVuOPC5Ant7V4'
+-- The hash of `LUMEN2`, the same one the seeds use. It is the argon2
+-- hash of that PIN: the accounts are for the local development only.
+\set demo_pin_hash '$argon2id$v=19$m=65536,t=3,p=4$1GavBBL2PhlbosD2rwIhzw$bIYj9N5vLLf/ekr5MotVtkS2mFp3oTI8v5KbKhACV8I'
 
 
 -- ---------------------------------------------------------------------------
@@ -59,13 +59,13 @@ end $$;
 -- The platform team
 -- ---------------------------------------------------------------------------
 update public.users
-set password_hash = :'demo_password_hash'
-where email = 'super@lumen.co';
+set pin_hash = :'demo_pin_hash'
+where username = 'super';
 
 insert into public.platform_roles (user_id, role, granted_at)
 select id, 'platform_admin', now()
 from public.users
-where email = 'super@lumen.co'
+where username = 'super'
 on conflict (user_id) do nothing;
 
 
@@ -73,11 +73,11 @@ on conflict (user_id) do nothing;
 -- The demo school: its administrator, a teacher and a student
 -- ---------------------------------------------------------------------------
 update public.users
-set password_hash = :'demo_password_hash'
-where email in (
-  'ana.restrepo@sagcor.edu.co',
-  'docente01@sagcor.edu.co',
-  'estudiante001@sagcor.edu.co'
+set pin_hash = :'demo_pin_hash'
+where username in (
+  'ana.restrepo',
+  'docente01',
+  'estudiante001'
 );
 
 insert into public.school_memberships (
@@ -93,11 +93,11 @@ select
   now()
 from public.schools s
 join (values
-  ('ana.restrepo@sagcor.edu.co', 'school_admin', 'principal', true),
-  ('docente01@sagcor.edu.co', 'teacher', null, false),
-  ('estudiante001@sagcor.edu.co', 'student', null, false)
-) as m(email, role, admin_role, is_primary) on true
-join public.users u on u.email = m.email
+  ('ana.restrepo', 'school_admin', 'principal', true),
+  ('docente01', 'teacher', null, false),
+  ('estudiante001', 'student', null, false)
+) as m(username, role, admin_role, is_primary) on true
+join public.users u on u.username = m.username
 where s.short_code = 'SAGCOR'
 on conflict (school_id, user_id, role) do nothing;
 
@@ -111,5 +111,5 @@ on conflict (school_id, user_id, role) do nothing;
 insert into public.profiles (id, full_name, given_name, family_name, created_at)
 select u.id, u.full_name, 'Ana', 'Restrepo', now()
 from public.users u
-where u.email = 'ana.restrepo@sagcor.edu.co'
+where u.username = 'ana.restrepo'
 on conflict (id) do update set full_name = excluded.full_name;

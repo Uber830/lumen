@@ -1,4 +1,4 @@
-"""Auth router: login, refresh, logout and the password flows.
+"""Auth router: login, refresh, logout and the access credentials.
 
 These endpoints own the identity of the application. The response shape is the one
 the frontend's `SessionContext` already expects, so the frontend migration is a
@@ -20,8 +20,8 @@ from app.auth.attempts import (
     OUTCOME_LOCKED,
     OUTCOME_SUCCESS,
     count_failures,
-    count_failures_by_email,
-    hash_email,
+    count_failures_by_username,
+    hash_username,
     is_locked,
     lock_account,
     record_attempt,
@@ -32,24 +32,21 @@ from app.auth.operations import (
     IssuedSession,
     UserSession,
     authenticate,
-    find_user_by_email,
-    issue_password_reset_token,
     issue_session,
+    issue_user_pin,
     load_session_context,
-    reset_password,
     revoke_refresh_token,
     rotate_refresh_token,
 )
 from app.auth.schemas import (
     AuthResponse,
-    ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
     MembershipInfo,
     MessageResponse,
+    PinResponse,
     ProfileInfo,
     RefreshRequest,
-    ResetPasswordRequest,
     SchoolBranding,
     SessionInfo,
     TokenPair,
@@ -104,7 +101,7 @@ def _session_info(context: UserSession) -> SessionInfo:
     profile = context.profile
     school = context.school
     return SessionInfo(
-        user={"id": str(context.user_id), "email": context.email},
+        user={"id": str(context.user_id), "username": context.username},
         profile=(
             ProfileInfo(
                 id=profile.id,
@@ -173,29 +170,32 @@ async def login(
     response: Response,
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> AuthResponse:
-    """Exchange a password for a session.
+    """Exchange the three credentials for a session.
 
-    The response carries the access token, the refresh token and the session context
-    (profile, memberships, platform role). The rate limit and the lock guard the
-    door, and the message is the same for a wrong password and for an email that
-    does not exist, so this endpoint cannot be used to find out who has an account.
+    The username says who the person is, the code says which school they
+    enter and the PIN says that it is really them. The response carries the
+    access token, the refresh token and the session context (profile,
+    memberships, platform role). The rate limit and the lock guard the
+    door, and the message is the same for a wrong username, a wrong code
+    and a wrong PIN, so this endpoint cannot be used to find out who has
+    an account.
     """
     settings = get_settings()
     user_agent, ip_address = _client_context(request)
-    email_hash = hash_email(body.email, settings.jwt_secret.get_secret_value())
+    username_hash = hash_username(body.username, settings.jwt_secret.get_secret_value())
 
     # The rate limit comes first: it has to stop the work, not just
     # the answer.
     failures = await count_failures(
         session,
-        email_hash=email_hash,
+        username_hash=username_hash,
         ip_address=ip_address,
         window=timedelta(seconds=settings.login_rate_limit_window_seconds),
     )
     if failures >= settings.login_rate_limit_attempts:
         await record_attempt(
             session,
-            email_hash=email_hash,
+            username_hash=username_hash,
             ip_address=ip_address,
             outcome=OUTCOME_INVALID,
         )
@@ -208,29 +208,35 @@ async def login(
         )
 
     try:
-        user = await authenticate(session, email=body.email, password=body.password)
+        user = await authenticate(
+            session,
+            username=body.username,
+            code=body.code,
+            pin=body.pin,
+            platform_code=settings.platform_access_code,
+        )
     except AuthenticationError:
         await record_attempt(
             session,
-            email_hash=email_hash,
+            username_hash=username_hash,
             ip_address=ip_address,
             outcome=OUTCOME_INVALID,
         )
         await _lock_if_needed(
-            session, email=body.email, email_hash=email_hash, ip_address=ip_address
+            session, username=body.username, username_hash=username_hash, ip_address=ip_address
         )
         await session.commit()
         raise AuthenticationError(
-            "El correo o la contraseña no coinciden.",
+            operations.INVALID_CREDENTIALS,
             code="invalid_credentials",
         ) from None
 
-    # The lock is checked after the password: answering "locked" to a
-    # wrong password would confirm that the account exists.
+    # The lock is checked after the PIN: answering "locked" to a
+    # wrong PIN would confirm that the account exists.
     if is_locked(user):
         await record_attempt(
             session,
-            email_hash=email_hash,
+            username_hash=username_hash,
             ip_address=ip_address,
             outcome=OUTCOME_LOCKED,
         )
@@ -239,7 +245,7 @@ async def login(
 
     await record_attempt(
         session,
-        email_hash=email_hash,
+        username_hash=username_hash,
         ip_address=ip_address,
         outcome=OUTCOME_SUCCESS,
     )
@@ -269,19 +275,19 @@ async def login(
 async def _lock_if_needed(
     session: AsyncSession,
     *,
-    email: str,
-    email_hash: str,
+    username: str,
+    username_hash: str,
     ip_address: str | None,
 ) -> None:
     """Lock an account that failed too many times."""
     settings = get_settings()
-    user = await find_user_by_email(session, email)
+    user = await operations.find_user_by_username(session, username)
     if user is None or is_locked(user):
         return
 
-    failures = await count_failures_by_email(
+    failures = await count_failures_by_username(
         session,
-        email_hash=email_hash,
+        username_hash=username_hash,
         window=timedelta(minutes=settings.login_lock_minutes),
     )
     if failures >= settings.login_lock_threshold:
@@ -374,10 +380,10 @@ async def update_me(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> SessionInfo:
-    """Update the caller's profile (and optionally their email).
+    """Update the caller's profile (and optionally their username).
 
-    Only the fields sent are changed; an email another account already uses returns
-    409.
+    Only the fields sent are changed; a username another account already uses
+    returns 409.
     """
     changes = body.model_dump(exclude_unset=True)
     await operations.update_profile(session, context.user_id, changes)
@@ -385,6 +391,22 @@ async def update_me(
     return _session_info(
         await load_session_context(session, context.user_id),
     )
+
+
+@router.post("/me/pin", response_model=PinResponse)
+async def issue_my_pin(
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> PinResponse:
+    """Issue a new PIN for the caller.
+
+    There is no email to send a recovery link to, so the person who forgot
+    their PIN asks whoever administers their school. The PIN travels only in
+    this answer: the database keeps the hash.
+    """
+    pin = await issue_user_pin(session, user_id=context.user_id)
+    await session.commit()
+    return PinResponse(pin=pin)
 
 
 @router.post("/me/avatar")
@@ -418,43 +440,6 @@ async def upload_avatar_me(
     return _session_info(
         await load_session_context(session, context.user_id),
     )
-
-
-@router.post("/forgot-password")
-async def forgot_password(
-    body: ForgotPasswordRequest,
-    session: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageResponse:
-    """Start the password-reset flow.
-
-    The response is the same whether or not the email is registered: revealing that
-    would turn this endpoint into an account enumerator.
-    """
-    user = await find_user_by_email(session, body.email)
-    if user is not None:
-        await issue_password_reset_token(session, user.id)
-        await session.commit()
-        # A deployment with an email provider sends the token here. The log carries the
-        # id, not the address: the logs are not a list of the people who use the platform.
-        logger.info("Password reset requested for user %s", user.id)
-
-    return MessageResponse(
-        message=(
-            "Si el correo esta registrado, te enviaremos un enlace para restablecer la contrasena."
-        )
-    )
-
-
-@router.post("/reset-password")
-async def reset_password_endpoint(
-    body: ResetPasswordRequest,
-    session: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageResponse:
-    """Set a new password with a reset token: every session of the user is revoked,
-    so a reset locks out whoever held the old password."""
-    await reset_password(session, body.token, body.password)
-    await session.commit()
-    return MessageResponse(message="Contrasena actualizada.")
 
 
 __all__ = ["router"]

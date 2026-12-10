@@ -2,6 +2,9 @@
 
 These run against a real Postgres (see the fixtures in conftest.py).
 They are skipped when no database is configured.
+
+The invitation carries the username and the PIN of the new member: the
+PIN travels in the answer and the database keeps only its hash.
 """
 
 from __future__ import annotations
@@ -25,24 +28,25 @@ def test_invitation_creates_user_when_admin(client, auth_header, seeded_school):
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "newteacher@example.com",
+            "username": "newteacher.test",
             "full_name": "New Teacher",
             "role": "teacher",
         },
     )
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["email"] == "newteacher@example.com"
+    assert body["username"] == "newteacher.test"
     assert body["role"] == "teacher"
     assert body["school_id"] == str(seeded_school)
     assert body["user_id"]
     assert body["membership_id"]
+    assert body["pin"]
 
 
-def test_invitation_rejects_duplicate_email(client, auth_header, seeded_school):
-    """Re-inviting an existing email returns 409."""
+def test_invitation_rejects_duplicate_username(client, auth_header, seeded_school):
+    """Re-inviting an existing username returns 409."""
     payload = {
-        "email": "taken@example.com",
+        "username": "taken.test",
         "full_name": "Taken",
         "role": "teacher",
     }
@@ -53,60 +57,65 @@ def test_invitation_rejects_duplicate_email(client, auth_header, seeded_school):
     assert second.status_code == 409
 
 
-def test_invitation_returns_an_activation_token(client, auth_header, seeded_school):
-    """The invitation response carries a token the new user redeems."""
+def test_invitation_returns_the_pin(client, auth_header, seeded_school):
+    """The invitation response carries the PIN of the new member."""
     response = client.post(
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "activate@example.com",
+            "username": "activate.test",
             "full_name": "To Activate",
             "role": "teacher",
         },
     )
     assert response.status_code == 201, response.text
-    assert response.json()["activation_token"]
+    assert response.json()["pin"]
 
 
-def test_invited_teacher_can_activate_and_log_in(client, auth_header, seeded_school):
-    """The full loop: invite a teacher, activate with the token, log in.
+async def test_the_invited_teacher_can_sign_in(client, auth_header, engine, seeded_school):
+    """The full loop: invite a teacher, sign in with the three credentials.
 
-    This is the gap the admin flow had: an invited user is created with
-    no password and could never sign in. The activation token lets them
-    set their first password and get in.
+    The PIN comes with the invitation, so the person can enter right
+    away: there is no activation link to redeem.
     """
-    email = "newteacher-login@example.com"
+    from app.db.models import School
 
     invite = client.post(
         "/v1/users/invitations",
         headers=auth_header,
-        json={"email": email, "full_name": "New Teacher", "role": "teacher"},
+        json={"username": "newteacher-login.test", "full_name": "New Teacher", "role": "teacher"},
     )
     assert invite.status_code == 201, invite.text
-    token = invite.json()["activation_token"]
-    assert token
+    pin = invite.json()["pin"]
+    assert pin
 
-    # Before activation, the account has no password and cannot log in.
-    before = client.post(
+    # The school code is the one of the seeded school.
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        school = await session.get(School, seeded_school)
+        code = school.access_code
+
+    sign_in_response = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "a chosen password"},
+        json={"username": "newteacher-login.test", "code": code, "pin": pin},
     )
-    assert before.status_code == 401
+    assert sign_in_response.status_code == 200, sign_in_response.text
+    assert sign_in_response.json()["tokens"]["access_token"]
 
-    # Redeem the activation token to set the first password.
-    activate = client.post(
-        "/v1/auth/reset-password",
-        json={"token": token, "password": "a chosen password"},
-    )
-    assert activate.status_code == 200, activate.text
 
-    # Now the teacher can log in.
-    after = client.post(
-        "/v1/auth/login",
-        json={"email": email, "password": "a chosen password"},
+def test_the_invitation_can_choose_the_pin(client, auth_header, seeded_school):
+    """The administrator may write the PIN down and hand it over."""
+    response = client.post(
+        "/v1/users/invitations",
+        headers=auth_header,
+        json={
+            "username": "chosen.test",
+            "full_name": "Chosen",
+            "role": "teacher",
+            "pin": "MYPIN7",
+        },
     )
-    assert after.status_code == 200, after.text
-    assert after.json()["tokens"]["access_token"]
+    assert response.status_code == 201, response.text
+    assert response.json()["pin"] == "MYPIN7"
 
 
 def test_invitation_validates_payload(client, auth_header):
@@ -115,7 +124,7 @@ def test_invitation_validates_payload(client, auth_header):
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "not-an-email",
+            "username": "not a username.test",
             "full_name": "",
             "role": "wizard",
         },
@@ -149,7 +158,7 @@ async def test_invitation_forbidden_when_not_school_admin(
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "new@example.com",
+            "username": "new.test",
             "full_name": "New",
             "role": "student",
         },
@@ -174,7 +183,7 @@ async def test_invitation_forbidden_without_membership(client, auth_header, engi
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "new@example.com",
+            "username": "new.test",
             "full_name": "New",
             "role": "student",
         },
@@ -189,9 +198,9 @@ def test_bulk_upload_creates_all_users(client, auth_header, seeded_school):
         headers=auth_header,
         json={
             "invitations": [
-                {"email": "t1@example.com", "full_name": "Teacher One", "role": "teacher"},
-                {"email": "t2@example.com", "full_name": "Teacher Two", "role": "teacher"},
-                {"email": "t3@example.com", "full_name": "Teacher Three", "role": "teacher"},
+                {"username": "t1.test", "full_name": "Teacher One", "role": "teacher"},
+                {"username": "t2.test", "full_name": "Teacher Two", "role": "teacher"},
+                {"username": "t3.test", "full_name": "Teacher Three", "role": "teacher"},
             ]
         },
     )
@@ -199,24 +208,26 @@ def test_bulk_upload_creates_all_users(client, auth_header, seeded_school):
     body = response.json()
     assert len(body["created"]) == 3
     assert body["failures"] == []
-    emails = sorted(c["email"] for c in body["created"])
-    assert emails == ["t1@example.com", "t2@example.com", "t3@example.com"]
+    usernames = sorted(c["username"] for c in body["created"])
+    assert usernames == ["t1.test", "t2.test", "t3.test"]
+    # Every created account carries its own PIN.
+    assert len({c["pin"] for c in body["created"]}) == 3
 
 
 async def test_bulk_upload_partial_failure_returns_per_row_errors(
     client, auth_header, engine, seeded_school
 ):
-    """If one row fails (e.g. duplicate email), the rest still run."""
+    """If one row fails (e.g. a duplicate username), the rest still run."""
     from app.db.models import User
 
-    # Seed one of the three emails so the second row collides. The
+    # Seed one of the three usernames so the second row collides. The
     # row is committed so the API (a separate connection) sees it.
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         session.add(
             User(
                 id=uuid.uuid4(),
-                email="t2@example.com",
-                password_hash="",
+                username="t2.test",
+                pin_hash="",
                 full_name="Existing",
             )
         )
@@ -227,9 +238,9 @@ async def test_bulk_upload_partial_failure_returns_per_row_errors(
         headers=auth_header,
         json={
             "invitations": [
-                {"email": "t1@example.com", "full_name": "Teacher One", "role": "teacher"},
-                {"email": "t2@example.com", "full_name": "Teacher Two", "role": "teacher"},
-                {"email": "t3@example.com", "full_name": "Teacher Three", "role": "teacher"},
+                {"username": "t1.test", "full_name": "Teacher One", "role": "teacher"},
+                {"username": "t2.test", "full_name": "Teacher Two", "role": "teacher"},
+                {"username": "t3.test", "full_name": "Teacher Three", "role": "teacher"},
             ]
         },
     )
@@ -237,7 +248,7 @@ async def test_bulk_upload_partial_failure_returns_per_row_errors(
     body = response.json()
     assert len(body["created"]) == 2
     assert len(body["failures"]) == 1
-    assert body["failures"][0]["email"] == "t2@example.com"
+    assert body["failures"][0]["username"] == "t2.test"
     assert "already exists" in body["failures"][0]["error"]
 
 
@@ -251,8 +262,8 @@ def test_bulk_upload_empty_list_returns_422(client, auth_header):
     assert response.status_code == 422
 
 
-def test_bulk_upload_rejects_duplicate_email_within_the_file(client, auth_header, seeded_school):
-    """Two rows with the same email: the first wins, the second fails.
+def test_bulk_upload_rejects_duplicate_username_within_the_file(client, auth_header, seeded_school):
+    """Two rows with the same username: the first wins, the second fails.
 
     The duplicate is caught before it reaches the database, so it does
     not abort the batch it rides in.
@@ -262,9 +273,9 @@ def test_bulk_upload_rejects_duplicate_email_within_the_file(client, auth_header
         headers=auth_header,
         json={
             "invitations": [
-                {"email": "dup@example.com", "full_name": "First", "role": "teacher"},
-                {"email": "DUP@example.com", "full_name": "Second", "role": "teacher"},
-                {"email": "unique@example.com", "full_name": "Third", "role": "teacher"},
+                {"username": "dup.test", "full_name": "First", "role": "teacher"},
+                {"username": "DUP.test", "full_name": "Second", "role": "teacher"},
+                {"username": "unique.test", "full_name": "Third", "role": "teacher"},
             ]
         },
     )
@@ -272,11 +283,13 @@ def test_bulk_upload_rejects_duplicate_email_within_the_file(client, auth_header
     body = response.json()
     assert len(body["created"]) == 2
     assert len(body["failures"]) == 1
-    assert body["failures"][0]["email"] == "DUP@example.com"
+    # The username is normalized before it reaches the route, so the
+    # failure reports it in lower case.
+    assert body["failures"][0]["username"] == "dup.test"
     assert body["failures"][0]["index"] == "1"
     assert "Duplicate" in body["failures"][0]["error"]
-    created_emails = sorted(c["email"] for c in body["created"])
-    assert created_emails == ["dup@example.com", "unique@example.com"]
+    created_usernames = sorted(c["username"] for c in body["created"])
+    assert created_usernames == ["dup.test", "unique.test"]
 
 
 def test_bulk_upload_handles_more_rows_than_one_batch(client, auth_header, seeded_school):
@@ -287,7 +300,7 @@ def test_bulk_upload_handles_more_rows_than_one_batch(client, auth_header, seede
     """
     count = 120
     invitations = [
-        {"email": f"bulk{i}@example.com", "full_name": f"Teacher {i}", "role": "teacher"}
+        {"username": f"bulk{i}.test", "full_name": f"Teacher {i}", "role": "teacher"}
         for i in range(count)
     ]
 
@@ -300,7 +313,7 @@ def test_bulk_upload_handles_more_rows_than_one_batch(client, auth_header, seede
     body = response.json()
     assert len(body["created"]) == count
     assert body["failures"] == []
-    assert len({c["email"] for c in body["created"]}) == count
+    assert len({c["username"] for c in body["created"]}) == count
 
 
 async def test_bulk_upload_failure_in_one_batch_does_not_lose_other_batches(
@@ -317,8 +330,8 @@ async def test_bulk_upload_failure_in_one_batch_does_not_lose_other_batches(
         session.add(
             User(
                 id=uuid.uuid4(),
-                email="batchdup@example.com",
-                password_hash="",
+                username="batchdup.test",
+                pin_hash="",
                 full_name="Existing",
             )
         )
@@ -326,12 +339,12 @@ async def test_bulk_upload_failure_in_one_batch_does_not_lose_other_batches(
 
     count = 80
     invitations = [
-        {"email": f"batch{i}@example.com", "full_name": f"Teacher {i}", "role": "teacher"}
+        {"username": f"batch{i}.test", "full_name": f"Teacher {i}", "role": "teacher"}
         for i in range(count)
     ]
     # Drop the collision at index 60, which is in the second batch.
     invitations[60] = {
-        "email": "batchdup@example.com",
+        "username": "batchdup.test",
         "full_name": "Collides",
         "role": "teacher",
     }
@@ -345,7 +358,7 @@ async def test_bulk_upload_failure_in_one_batch_does_not_lose_other_batches(
     body = response.json()
     assert len(body["created"]) == count - 1
     assert len(body["failures"]) == 1
-    assert body["failures"][0]["email"] == "batchdup@example.com"
+    assert body["failures"][0]["username"] == "batchdup.test"
     assert body["failures"][0]["index"] == "60"
 
 
@@ -357,7 +370,7 @@ async def test_created_user_has_a_profile(
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "profiled@example.com",
+            "username": "profiled.test",
             "full_name": "Profiled",
             "role": "student",
         },
@@ -369,19 +382,19 @@ async def test_created_user_has_a_profile(
     assert profile.scalar_one_or_none() is not None
 
 
-def test_invited_user_email_is_normalized(client, auth_header, seeded_school):
-    """Emails are stored lowercased so logins are case-insensitive."""
+def test_invited_username_is_normalized(client, auth_header, seeded_school):
+    """Usernames are stored lowercased, so sign-ins are case-insensitive."""
     response = client.post(
         "/v1/users/invitations",
         headers=auth_header,
         json={
-            "email": "MixedCase@Example.COM",
+            "username": "MixedCase.test",
             "full_name": "Mixed",
             "role": "student",
         },
     )
     assert response.status_code == 201, response.text
-    assert response.json()["email"] == "mixedcase@example.com"
+    assert response.json()["username"] == "mixedcase.test"
 
 
 # ---------------------------------------------------------------------------
@@ -389,31 +402,46 @@ def test_invited_user_email_is_normalized(client, auth_header, seeded_school):
 # ---------------------------------------------------------------------------
 
 
-def _invite_teacher(client, auth_header, email: str) -> dict[str, Any]:
+def _invite_teacher(client, auth_header, username: str) -> dict[str, Any]:
     """Invite a teacher and return the parsed response."""
     response = client.post(
         "/v1/users/invitations",
         headers=auth_header,
-        json={"email": email, "full_name": "A Teacher", "role": "teacher"},
+        json={"username": username, "full_name": "A Teacher", "role": "teacher"},
     )
     assert response.status_code == 201, response.text
     return response.json()
 
 
-def test_members_list_reports_activation_state(client, auth_header, seeded_school):
-    """A freshly invited teacher shows as not-yet-activated and active."""
-    _invite_teacher(client, auth_header, "state@example.com")
+def test_members_list_reports_the_state_of_the_account(client, auth_header, seeded_school):
+    """A freshly invited teacher has a PIN, so it can sign in."""
+    _invite_teacher(client, auth_header, "state.test")
 
     members = client.get("/v1/academics/members", headers=auth_header, params={"role": "teacher"})
     assert members.status_code == 200, members.text
     row = next(m for m in members.json() if m["full_name"] == "A Teacher")
-    assert row["account_activated"] is False
+    assert row["account_activated"] is True
+    assert row["username"] == "state.test"
     assert row["revoked_at"] is None
+
+
+def test_a_new_pin_can_be_issued_for_a_member(client, auth_header, seeded_school):
+    """The administrator re-issues the PIN of a member who lost it."""
+    invited = _invite_teacher(client, auth_header, "reissue.test")
+
+    response = client.post(
+        f"/v1/users/memberships/{invited['membership_id']}/pin",
+        headers=auth_header,
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["username"] == "reissue.test"
+    assert body["pin"] != invited["pin"]
 
 
 def test_deactivate_and_reactivate_a_teacher(client, auth_header, seeded_school):
     """Deactivating hides the teacher; reactivating brings them back."""
-    invited = _invite_teacher(client, auth_header, "toggle@example.com")
+    invited = _invite_teacher(client, auth_header, "toggle.test")
     membership_id = invited["membership_id"]
 
     # Deactivate.
@@ -489,7 +517,7 @@ async def test_cannot_deactivate_the_last_admin(client, auth_header, engine, see
     second = client.post(
         "/v1/users/invitations",
         headers=auth_header,
-        json={"email": "admin2@example.com", "full_name": "Admin Two", "role": "school_admin"},
+        json={"username": "admin2.test", "full_name": "Admin Two", "role": "school_admin"},
     )
     assert second.status_code == 201, second.text
 
@@ -521,7 +549,7 @@ async def test_update_membership_requires_admin(client, auth_header, engine, see
     invited = client.post(
         "/v1/users/invitations",
         headers=auth_header,
-        json={"email": "victim@example.com", "full_name": "Victim", "role": "teacher"},
+        json={"username": "victim.test", "full_name": "Victim", "role": "teacher"},
     )
     assert invited.status_code == 201, invited.text
     membership_id = invited.json()["membership_id"]

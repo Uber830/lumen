@@ -50,6 +50,7 @@ def _school_out(school: object) -> SchoolOut:
         id=school.id,  # type: ignore[attr-defined]
         name=school.name,  # type: ignore[attr-defined]
         short_code=school.short_code,  # type: ignore[attr-defined]
+        access_code=school.access_code,  # type: ignore[attr-defined]
         status=school.status.value,  # type: ignore[attr-defined]
         display_name=school.display_name,  # type: ignore[attr-defined]
         logo_url=school.logo_url,  # type: ignore[attr-defined]

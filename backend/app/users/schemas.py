@@ -1,8 +1,14 @@
-"""Pydantic request/response models for the users router."""
+"""Pydantic request/response models for the users router.
+
+A person is created with a username and a PIN. The PIN travels only
+in the answer: it is shown once, so the administrator can print it on
+the card the person carries. The email is optional and it is only a
+contact address: it is not used to sign in.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime
+import re
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -18,7 +24,14 @@ class UserInvitationRequest(BaseModel):
     school, where the requester must be a school_admin.
     """
 
-    email: EmailStr
+    # The text the person signs in with. It is unique in the platform.
+    username: str = Field(min_length=3, max_length=40)
+    # The PIN the person types. When it is missing, the backend issues
+    # one and returns it.
+    pin: str | None = Field(default=None, min_length=4, max_length=32)
+    # The contact address, when the school knows it. It is not the way
+    # the person signs in.
+    email: EmailStr | None = None
     full_name: str = Field(min_length=2, max_length=120)
     role: SchoolRole
     school_id: UUID | None = None
@@ -36,21 +49,36 @@ class UserInvitationRequest(BaseModel):
             raise ValueError("full_name must not be blank")
         return value
 
+    @field_validator("username")
+    @classmethod
+    def _strip_username(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not value:
+            raise ValueError("username must not be blank")
+        if not re.fullmatch(r"[a-z0-9._-]{3,40}", value):
+            raise ValueError(
+                "The username can only have lower-case letters, digits, dots, "
+                "hyphens and underscores."
+            )
+        return value
+
 
 class UserInvitationResponse(BaseModel):
+    """The account that was created, with the PIN to hand over."""
+
     user_id: UUID
-    email: EmailStr
+    username: str
+    email: EmailStr | None = None
     role: SchoolRole
     school_id: UUID
     membership_id: UUID
-    # Single-use token to set a first password. There is no email
-    # provider yet, so the admin shares the link. None when the user
-    # already had a password.
-    activation_token: str | None = None
+    # The PIN of the new account, in clear. It is not stored: the
+    # database keeps the hash. The administrator hands it over.
+    pin: str
 
 
 class BulkInvitationsRequest(BaseModel):
-    """Body for POST /v1/users/bulk-upload: one Auth user per row.
+    """Body for POST /v1/users/bulk-upload: one member per row.
 
     Failures are reported per row; the rest of the batch still runs.
     """
@@ -60,7 +88,7 @@ class BulkInvitationsRequest(BaseModel):
 
 class BulkInvitationFailure(BaseModel):
     index: str
-    email: EmailStr | None = None
+    username: str | None = None
     error: str
 
 
@@ -86,13 +114,25 @@ class MembershipResponse(BaseModel):
     revoked: bool
 
 
-class ActivationLinkResponse(BaseModel):
-    """The activation link of a member whose account is still pending."""
+class MemberPinResponse(BaseModel):
+    """The PIN of a member, issued again.
+
+    The plain PIN travels only here: the database keeps the hash.
+    """
 
     membership_id: UUID
     user_id: UUID
-    email: EmailStr
-    # The one-time token the member redeems to set their password.
-    activation_token: str
-    # When the link stops working.
-    expires_at: datetime
+    username: str
+    pin: str
+
+
+__all__ = [
+    "BulkInvitationFailure",
+    "BulkInvitationsRequest",
+    "BulkInvitationsResponse",
+    "MemberPinResponse",
+    "MembershipResponse",
+    "MembershipUpdate",
+    "UserInvitationRequest",
+    "UserInvitationResponse",
+]

@@ -17,11 +17,11 @@
 --
 -- The seed is idempotent: running it twice leaves the same database.
 --
--- The accounts use the development password ("lumen-dev"), like the
--- rest of the development data.
+-- The accounts use the development PIN (`LUMEN2`), like the rest of
+-- the development data.
 -- =========================================================================
 
-\set dev_password_hash '$argon2id$v=19$m=65536,t=3,p=4$wtOvcQICBBqWwbf4NyIw5g$CAjBXJJ+6PFlxgNt/MRqGeIScWbtzwmVuOPC5Ant7V4'
+\set dev_pin_hash '$argon2id$v=19$m=65536,t=3,p=4$1GavBBL2PhlbosD2rwIhzw$bIYj9N5vLLf/ekr5MotVtkS2mFp3oTI8v5KbKhACV8I'
 
 -- ---------------------------------------------------------------------------
 -- The school
@@ -30,10 +30,10 @@
 -- colour against the background of the panel before it is saved.
 -- ---------------------------------------------------------------------------
 insert into public.schools (
-  id, name, short_code, status, display_name, primary_color, created_at, updated_at
+  id, name, short_code, access_code, status, display_name, primary_color, created_at, updated_at
 ) values
   ('c0000000-0000-4000-8000-000000000001', 'Colegio Sagrado Corazón', 'SAGCOR',
-   'active', 'Colegio Sagrado Corazón', '#2E8FFF',
+   '485213', 'active', 'Colegio Sagrado Corazón', '#2E8FFF',
    '2026-01-05T08:00:00+00:00', '2026-01-05T08:00:00+00:00')
 on conflict (id) do nothing;
 
@@ -43,11 +43,11 @@ on conflict (id) do nothing;
 -- The principal runs the school; the secondary helps. The rank is what
 -- decides the permissions the API returns.
 -- ---------------------------------------------------------------------------
-insert into public.users (id, email, password_hash, full_name, email_verified, created_at) values
-  ('c0000000-0000-4000-8000-0000000000a1', 'ana.restrepo@sagcor.edu.co',
-   :'dev_password_hash', 'Ana Restrepo', true, '2026-01-05T08:00:00+00:00'),
-  ('c0000000-0000-4000-8000-0000000000a2', 'carlos.mendoza@sagcor.edu.co',
-   :'dev_password_hash', 'Carlos Mendoza', true, '2026-01-05T08:00:00+00:00')
+insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at) values
+  ('c0000000-0000-4000-8000-0000000000a1', 'ana.restrepo', 'ana.restrepo@sagcor.edu.co',
+   :'dev_pin_hash', 'Ana Restrepo', true, '2026-01-05T08:00:00+00:00'),
+  ('c0000000-0000-4000-8000-0000000000a2', 'carlos.mendoza', 'carlos.mendoza@sagcor.edu.co',
+   :'dev_pin_hash', 'Carlos Mendoza', true, '2026-01-05T08:00:00+00:00')
 on conflict (id) do nothing;
 
 insert into public.profiles (id, full_name, given_name, family_name, phone, created_at) values
@@ -87,11 +87,12 @@ on conflict (school_id) do nothing;
 -- The names come from a small list, repeated with the number of the
 -- teacher, so that the list of the school looks like a real one.
 -- ---------------------------------------------------------------------------
-insert into public.users (id, email, password_hash, full_name, email_verified, created_at)
+insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at)
 select
   ('d0000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  'docente' || lpad(n::text, 2, '0'),
   'docente' || lpad(n::text, 2, '0') || '@sagcor.edu.co',
-  :'dev_password_hash',
+  :'dev_pin_hash',
   (array[
     'Lucía Fernández', 'Andrés Quintero', 'Marcela Ríos', 'Javier Ospina',
     'Patricia Londoño', 'Sebastián Vega', 'Carolina Salas', 'Andrés Peláez',
@@ -120,11 +121,12 @@ on conflict (id) do nothing;
 -- ---------------------------------------------------------------------------
 -- The students
 -- ---------------------------------------------------------------------------
-insert into public.users (id, email, password_hash, full_name, email_verified, created_at)
+insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at)
 select
   ('e0000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+  'estudiante' || lpad(n::text, 3, '0'),
   'estudiante' || lpad(n::text, 3, '0') || '@sagcor.edu.co',
-  :'dev_password_hash',
+  :'dev_pin_hash',
   (array[
     'Mateo Acosta', 'Isabella Ruiz', 'Santiago Torres', 'Valentina Gómez',
     'Samuel Ramírez', 'Mariana Jansen', 'Tomás Herrera', 'Isabel Moreno'
@@ -524,7 +526,7 @@ insert into public.support_cases (
    'correo', 'info', 'en_espera', 'c0000000-0000-4000-8000-0000000000a1',
    '2026-11-13T16:20:00+00:00', null),
   ('ac000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000001',
-   'SOL-1045', 'Restablecimiento de contraseña de la administradora', 'duda_acceso',
+   'SOL-1045', 'Restablecimiento del PIN de la administradora', 'duda_acceso',
    'formulario_colegio', 'info', 'resuelto', 'c0000000-0000-4000-8000-0000000000a1',
    '2026-11-10T10:02:00+00:00', '2026-11-10T10:48:00+00:00')
 on conflict do nothing;
@@ -572,13 +574,13 @@ from (values
    'ac000000-0000-4000-8000-000000000003'::uuid,
    'c0000000-0000-4000-8000-0000000000a1'::uuid,
    'colegio'::text,
-   'La administradora principal no logra entrar con su correo institucional.',
+   'La administradora principal no logra entrar con su usuario y su código.',
    '2026-11-10T10:02:00+00:00'::timestamptz),
   ('ad000000-0000-4000-8000-000000000006'::uuid,
    'ac000000-0000-4000-8000-000000000003'::uuid,
    null::uuid,
    'plataforma'::text,
-   'Enviamos una clave temporal al correo institucional de la administradora principal.',
+   'Generamos un PIN nuevo para la administradora principal y se lo entregamos al colegio.',
    '2026-11-10T10:48:00+00:00'::timestamptz)
 ) as v(id, case_id, author_id, author_role, body, created_at)
 where exists (

@@ -1,4 +1,4 @@
-"""Tests for the core primitives: password hashing and token issuance."""
+"""Tests for the core primitives: PIN hashing and token issuance."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 import pytest
 
-from app.core.security import hash_password, needs_rehash, verify_password
+from app.core.security import hash_pin, needs_rehash, verify_pin
 from app.core.tokens import (
     create_access_token,
     decode_access_token,
@@ -17,49 +17,50 @@ from app.core.tokens import (
 )
 
 # ---------------------------------------------------------------------------
-# Password hashing
+# PIN hashing
 # ---------------------------------------------------------------------------
 
 
-def test_hash_password_produces_a_different_hash_each_time():
-    """Argon2 salts every hash, so the same password hashes differently."""
-    first = hash_password("correct horse battery staple")
-    second = hash_password("correct horse battery staple")
+def test_hash_pin_produces_a_different_hash_each_time():
+    """Argon2 salts every hash, so the same PIN hashes differently."""
+    first = hash_pin("correct horse battery staple")
+    second = hash_pin("correct horse battery staple")
     assert first != second
     assert first.startswith("$argon2")
 
 
-def test_hash_password_never_stores_the_plaintext():
-    password = "correct horse battery staple"
-    assert password not in hash_password(password)
+def test_hash_pin_never_stores_the_plaintext():
+    pin = "correct horse battery staple"
+    assert pin not in hash_pin(pin)
 
 
-def test_verify_password_accepts_the_right_password():
-    password = "correct horse battery staple"
-    assert verify_password(password, hash_password(password)) is True
+def test_verify_pin_accepts_the_right_pin():
+    pin = "correct horse battery staple"
+    assert verify_pin(pin, hash_pin(pin)) is True
 
 
-def test_verify_password_rejects_the_wrong_password():
-    stored = hash_password("correct horse battery staple")
-    assert verify_password("wrong password", stored) is False
+def test_verify_pin_rejects_the_wrong_pin():
+    stored = hash_pin("correct horse battery staple")
+    assert verify_pin("wrong pin", stored) is False
 
 
-def test_verify_password_rejects_a_malformed_hash():
+def test_verify_pin_rejects_a_malformed_hash():
     """A corrupt hash must fail closed, not raise."""
-    assert verify_password("anything", "not-a-hash") is False
+    assert verify_pin("anything", "not-a-hash") is False
 
 
-def test_verify_password_rejects_an_empty_hash():
-    assert verify_password("anything", "") is False
+def test_verify_pin_rejects_an_empty_hash():
+    """An account whose PIN was never issued cannot sign in."""
+    assert verify_pin("anything", "") is False
 
 
-def test_hash_password_rejects_an_empty_password():
+def test_hash_pin_rejects_an_empty_pin():
     with pytest.raises(ValueError):
-        hash_password("")
+        hash_pin("")
 
 
 def test_needs_rehash_is_false_for_a_fresh_hash():
-    assert needs_rehash(hash_password("whatever")) is False
+    assert needs_rehash(hash_pin("whatever")) is False
 
 
 def test_needs_rehash_is_true_for_a_corrupt_hash():
@@ -113,63 +114,30 @@ def test_a_missing_url_is_a_service_unavailable():
 
 
 # ---------------------------------------------------------------------------
-# The legacy bcrypt path (accounts migrated from Supabase Auth)
-# ---------------------------------------------------------------------------
-
-
-def _bcrypt_hash(password: str) -> str:
-    import bcrypt
-
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=10)).decode()
-
-
-def test_verify_password_accepts_a_bcrypt_hash():
-    """The migrated Supabase accounts keep their password."""
-    stored = _bcrypt_hash("correct horse battery staple")
-    assert stored.startswith("$2")
-    assert verify_password("correct horse battery staple", stored) is True
-
-
-def test_verify_password_rejects_the_wrong_password_for_a_bcrypt_hash():
-    stored = _bcrypt_hash("correct horse battery staple")
-    assert verify_password("wrong password", stored) is False
-
-
-def test_verify_password_fails_closed_on_a_truncated_bcrypt_hash():
-    """A malformed bcrypt hash must not raise `ValueError`."""
-    assert verify_password("anything", "$2a$10$not-a-real-hash") is False
-
-
-def test_needs_rehash_is_true_for_a_bcrypt_hash():
-    """The next successful login upgrades bcrypt to Argon2id."""
-    assert needs_rehash(_bcrypt_hash("whatever")) is True
-
-
-# ---------------------------------------------------------------------------
 # Access tokens
 # ---------------------------------------------------------------------------
 
 
 def test_create_access_token_carries_the_expected_claims():
     user_id = uuid.uuid4()
-    token = create_access_token(user_id=user_id, email="a@example.com")
+    token = create_access_token(user_id=user_id, username="a.test")
 
     claims = decode_access_token(token.access_token)
     assert claims["sub"] == str(user_id)
-    assert claims["email"] == "a@example.com"
+    assert claims["username"] == "a.test"
     assert claims["aud"] == "lumen-frontend"
     assert claims["iss"] == "lumen-api"
     assert claims["exp"] > claims["iat"]
 
 
 def test_create_access_token_expires_in_the_configured_window():
-    token = create_access_token(user_id=uuid.uuid4(), email="a@example.com")
+    token = create_access_token(user_id=uuid.uuid4(), username="a.test")
     delta = token.expires_at - datetime.now(UTC)
     assert timedelta(minutes=10) < delta <= timedelta(minutes=20)
 
 
 def test_decode_access_token_rejects_a_tampered_token():
-    token = create_access_token(user_id=uuid.uuid4(), email="a@example.com")
+    token = create_access_token(user_id=uuid.uuid4(), username="a.test")
     tampered = token.access_token[:-4] + "aaaa"
     with pytest.raises(jwt.PyJWTError):
         decode_access_token(tampered)
@@ -178,7 +146,7 @@ def test_decode_access_token_rejects_a_tampered_token():
 def test_decode_access_token_rejects_an_expired_token():
     token = create_access_token(
         user_id=uuid.uuid4(),
-        email="a@example.com",
+        username="a.test",
         expires_delta=timedelta(seconds=-10),
     )
     with pytest.raises(jwt.ExpiredSignatureError):

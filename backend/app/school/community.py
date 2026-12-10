@@ -53,8 +53,8 @@ def _member_rows(
             SchoolMembership.user_id,
             # A member invited by the platform has a user row but no profile yet.
             func.coalesce(Profile.full_name, User.full_name),
-            User.email,
-            User.password_hash,
+            User.username,
+            User.pin_hash,
             SchoolMembership.joined_at,
             SchoolMembership.revoked_at,
         )
@@ -75,7 +75,7 @@ def _member_rows(
         pattern = f"%{query.strip().lower()}%"
         statement = statement.where(
             func.lower(func.coalesce(Profile.full_name, User.full_name, "")).like(pattern)
-            | func.lower(func.coalesce(User.email, "")).like(pattern)
+            | func.lower(User.username).like(pattern)
         )
 
     return statement
@@ -89,7 +89,7 @@ async def _count(session: AsyncSession, statement: Any) -> int:
 
 def _access(
     *,
-    activated: bool,
+    has_pin: bool,
     revoked: bool,
     has_assignment: bool,
     is_student: bool,
@@ -104,8 +104,8 @@ def _access(
             "pendiente",
             "El acceso está revocado mientras el docente o estudiante siga inactivo.",
         )
-    if not activated:
-        return "pendiente", "La cuenta todavía no activó su contraseña."
+    if not has_pin:
+        return "pendiente", "La cuenta todavía no tiene un PIN asignado."
     if not has_assignment:
         return (
             "pendiente",
@@ -160,7 +160,7 @@ async def list_teachers(
     assignment_ids = await _assignment_ids_of(session, school_id, [row[1] for row in rows])
 
     items = []
-    for membership_id, user_id, full_name, email, password_hash, joined_at, revoked_at in rows:
+    for membership_id, user_id, full_name, username, pin_hash, joined_at, revoked_at in rows:
         teacher_courses = assignments.get(user_id, {})
         course_names = list(teacher_courses.keys())
         subject_names: list[str] = []
@@ -170,7 +170,7 @@ async def list_teachers(
                     subject_names.append(name)
 
         access, reason = _access(
-            activated=bool(password_hash),
+            has_pin=bool(pin_hash),
             revoked=revoked_at is not None,
             has_assignment=bool(course_names),
             is_student=False,
@@ -181,10 +181,10 @@ async def list_teachers(
                 "membership_id": str(membership_id),
                 "user_id": str(user_id),
                 "full_name": full_name,
-                "email": email,
+                "username": username,
                 "joined_at": joined_at,
                 "revoked_at": revoked_at,
-                "account_activated": bool(password_hash),
+                "account_activated": bool(pin_hash),
                 "courses": course_names,
                 "subjects": subject_names,
                 "course_subject_ids": assignment_ids.get(user_id, []),
@@ -304,10 +304,10 @@ async def list_students(
     averages = await _averages_of(session, school_id, student_ids, course_id)
 
     items = []
-    for membership_id, user_id, full_name, email, password_hash, joined_at, revoked_at in rows:
+    for membership_id, user_id, full_name, username, pin_hash, joined_at, revoked_at in rows:
         course_names = courses.get(user_id, [])
         access, reason = _access(
-            activated=bool(password_hash),
+            has_pin=bool(pin_hash),
             revoked=revoked_at is not None,
             has_assignment=bool(course_names),
             is_student=True,
@@ -318,10 +318,10 @@ async def list_students(
                 "membership_id": str(membership_id),
                 "user_id": str(user_id),
                 "full_name": full_name,
-                "email": email,
+                "username": username,
                 "joined_at": joined_at,
                 "revoked_at": revoked_at,
-                "account_activated": bool(password_hash),
+                "account_activated": bool(pin_hash),
                 "courses": course_names,
                 "course_ids": course_ids.get(user_id, []),
                 "average": averages.get(user_id),
@@ -586,7 +586,7 @@ async def update_member(
     membership_id: uuid.UUID,
     *,
     full_name: str | None = None,
-    email: str | None = None,
+    username: str | None = None,
     course_ids: list[uuid.UUID] | None = None,
     course_subject_ids: list[uuid.UUID] | None = None,
 ) -> dict[str, Any]:
@@ -622,20 +622,20 @@ async def update_member(
         # The user row keeps the name too, for before the profile exists.
         user.full_name = name
 
-    if email is not None:
-        new_email = email.strip().lower()
-        if new_email and new_email != user.email:
+    if username is not None:
+        new_username = username.strip().lower()
+        if new_username and new_username != user.username:
             # A row a legacy import left with mixed case would otherwise be
             # missed, and the school would end up with two accounts for one person.
             existing = await session.execute(
                 select(User.id).where(
-                    func.lower(User.email) == new_email,
+                    func.lower(User.username) == new_username,
                     User.id != user.id,
                 )
             )
             if existing.scalar_one_or_none() is not None:
-                raise ConflictError("A user with that email already exists.")
-            user.email = new_email
+                raise ConflictError("A user with that username already exists.")
+            user.username = new_username
 
     if membership.role == SchoolRole.STUDENT and course_ids is not None:
         if len(course_ids) > 1:
@@ -652,7 +652,7 @@ async def update_member(
         "user_id": str(user.id),
         "role": membership.role.value,
         "full_name": full_name.strip() if full_name is not None else user.full_name,
-        "email": user.email,
+        "username": user.username,
         "course_ids": [str(course_id) for course_id in (course_ids or [])],
         "course_subject_ids": [str(item) for item in (course_subject_ids or [])],
     }

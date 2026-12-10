@@ -20,9 +20,9 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ForbiddenError, NotFoundError
@@ -49,7 +49,7 @@ class RequestContext:
     """The caller's identity and memberships for one request."""
 
     user_id: uuid.UUID
-    email: str | None
+    username: str | None
     memberships: tuple[Membership, ...] = ()
     platform_role: str | None = None
     # The memberships are also indexed by school id for the lookups
@@ -144,7 +144,7 @@ async def load_context(
     session: AsyncSession,
     *,
     user_id: uuid.UUID,
-    email: str | None = None,
+    username: str | None = None,
 ) -> RequestContext:
     """Load the caller's context from the database.
 
@@ -156,6 +156,11 @@ async def load_context(
         .where(
             SchoolMembership.user_id == user_id,
             SchoolMembership.revoked_at.is_(None),
+            # A support membership that expired does not count anymore.
+            or_(
+                SchoolMembership.support_until.is_(None),
+                SchoolMembership.support_until > datetime.now(UTC),
+            ),
         )
         .order_by(
             SchoolMembership.is_primary.desc(),
@@ -183,7 +188,7 @@ async def load_context(
 
     return RequestContext(
         user_id=user_id,
-        email=email,
+        username=username,
         memberships=memberships,
         platform_role=platform_role.role.value if platform_role else None,
         _by_school={m.school_id: m for m in memberships},

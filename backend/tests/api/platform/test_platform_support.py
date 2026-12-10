@@ -33,6 +33,7 @@ def case_school(engine) -> Iterator[uuid.UUID]:
                     id=school_id,
                     name=f"Soporte Colegio {school_id.hex[:8]}",
                     short_code=f"SOP{school_id.hex[:6].upper()}",
+                    access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                     city="Bogotá",
                     status="active",
                 )
@@ -298,7 +299,7 @@ async def test_the_answer_is_recorded_in_the_audit_trail(
 
 async def test_the_endpoints_are_closed_to_everybody_else(client, make_user) -> None:
     """The desk belongs to the platform team."""
-    make_user(email=f"sop-{uuid.uuid4().hex[:8]}@example.com", password="a good password")
+    make_user(username=f"sop-{uuid.uuid4().hex[:8]}.test", pin="a good pin")
 
     response = client.get("/v1/platform/cases")
 

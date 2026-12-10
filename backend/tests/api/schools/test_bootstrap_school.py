@@ -46,8 +46,8 @@ async def _seed_user(session: AsyncSession) -> User:
     """Create a user to own the school."""
     user = User(
         id=uuid.uuid4(),
-        email=f"admin-{uuid.uuid4().hex[:8]}@example.com",
-        password_hash="",
+        username=f"admin-{uuid.uuid4().hex[:8]}.test",
+        pin_hash="",
         full_name="Admin",
     )
     session.add(user)

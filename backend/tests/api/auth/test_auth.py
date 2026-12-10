@@ -22,7 +22,7 @@ def test_verify_access_token_returns_current_user():
     """A token issued by the backend verifies."""
     user = verify_access_token(mint_token(), Settings())
     assert user.user_id == "11111111-1111-1111-1111-111111111111"
-    assert user.email == "admin@example.com"
+    assert user.username == "admin.test"
 
 
 def test_verify_access_token_rejects_an_expired_token():
@@ -61,7 +61,7 @@ def test_verify_access_token_rejects_a_token_without_an_expiry():
     token = jwt.encode(
         {
             "sub": "u1",
-            "email": "u@example.com",
+            "username": "u.test",
             "aud": "lumen-frontend",
             "iss": "lumen-api",
             "iat": now,
@@ -78,7 +78,7 @@ def test_verify_access_token_rejects_a_token_without_a_subject():
     now = int(time.time())
     token = jwt.encode(
         {
-            "email": "u@example.com",
+            "username": "u.test",
             "aud": "lumen-frontend",
             "iss": "lumen-api",
             "iat": now,
@@ -110,7 +110,7 @@ def test_protected_route_requires_token(client):
     response = client.post(
         "/v1/users/invitations",
         json={
-            "email": "new@example.com",
+            "username": "new.test",
             "full_name": "New User",
             "role": "teacher",
         },
@@ -124,7 +124,7 @@ def test_protected_route_rejects_a_garbage_token(client):
         "/v1/users/invitations",
         headers={"Authorization": "Bearer not.a.jwt"},
         json={
-            "email": "new@example.com",
+            "username": "new.test",
             "full_name": "New User",
             "role": "teacher",
         },

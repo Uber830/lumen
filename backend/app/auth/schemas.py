@@ -1,8 +1,6 @@
 """Pydantic request/response models for the auth router.
 
-These are the contract between the backend and the frontend. The
-frontend migrates to them in Phase 4; until then it keeps using
-the previous identity provider.
+These are the contract between the backend and the frontend.
 
 Error responses use the shape the frontend already knows how to read:
 
@@ -18,17 +16,28 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class LoginRequest(BaseModel):
-    """Body for POST /v1/auth/login."""
+    """Body for POST /v1/auth/login.
 
-    email: EmailStr
-    password: str = Field(min_length=1, max_length=128)
+    Three credentials: the username that says who the person is, the
+    code of the school that says where they enter, and the PIN that
+    says it is really them.
+    """
+
+    username: str = Field(min_length=1, max_length=40)
+    code: str = Field(min_length=1, max_length=16)
+    pin: str = Field(min_length=1, max_length=32)
     # Keep the session in this browser. It does not make the refresh
     # token last longer: it only stops the browser from forgetting it.
     remember_me: bool = False
+
+    @field_validator("username")
+    @classmethod
+    def _strip_username(cls, value: str) -> str:
+        return value.strip().lower()
 
 
 class RefreshRequest(BaseModel):
@@ -51,26 +60,6 @@ class LogoutRequest(BaseModel):
 
     refresh_token: str | None = Field(default=None, max_length=512)
     all_sessions: bool = False
-
-
-class ForgotPasswordRequest(BaseModel):
-    """Body for POST /v1/auth/forgot-password."""
-
-    email: EmailStr
-
-
-class ResetPasswordRequest(BaseModel):
-    """Body for POST /v1/auth/reset-password."""
-
-    token: str = Field(min_length=1, max_length=512)
-    password: str = Field(min_length=8, max_length=128)
-
-    @field_validator("password")
-    @classmethod
-    def _check_password(cls, value: str) -> str:
-        if value.strip() == "":
-            raise ValueError("password must not be blank")
-        return value
 
 
 class TokenPair(BaseModel):
@@ -116,9 +105,9 @@ class UpdateProfileRequest(BaseModel):
     rather than the attributes. A sent ``null`` clears the field; an
     omitted field leaves it untouched.
 
-    ``email`` lives on the user, not the profile; changing it is
-    guarded for uniqueness. ``avatar_url`` is set by the avatar upload
-    flow after the image lands in the file store.
+    ``username`` lives on the user and is how the person signs in, so it
+    is guarded for uniqueness. ``avatar_url`` is set by the avatar
+    upload flow after the image lands in the file store.
     """
 
     full_name: str | None = Field(default=None, max_length=120)
@@ -126,7 +115,7 @@ class UpdateProfileRequest(BaseModel):
     family_name: str | None = Field(default=None, max_length=120)
     phone: str | None = Field(default=None, max_length=40)
     avatar_url: str | None = Field(default=None, max_length=2048)
-    email: EmailStr | None = None
+    username: str | None = Field(default=None, max_length=40)
 
     @field_validator("full_name", "given_name", "family_name", "phone")
     @classmethod
@@ -135,6 +124,14 @@ class UpdateProfileRequest(BaseModel):
         if value is None:
             return None
         trimmed = value.strip()
+        return trimmed or None
+
+    @field_validator("username")
+    @classmethod
+    def _trim_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        trimmed = value.strip().lower()
         return trimmed or None
 
 
@@ -173,7 +170,7 @@ class SessionInfo(BaseModel):
 
 
 class AuthResponse(BaseModel):
-    """The response of register, login and refresh."""
+    """The response of login and refresh."""
 
     tokens: TokenPair
     session: SessionInfo
@@ -185,16 +182,26 @@ class MessageResponse(BaseModel):
     message: str
 
 
+class PinResponse(BaseModel):
+    """A PIN that has just been issued.
+
+    The plaintext travels only here: the database keeps the hash. The
+    person who receives it writes it down (or prints it) because it is
+    not shown again.
+    """
+
+    pin: str
+
+
 __all__ = [
     "AuthResponse",
-    "ForgotPasswordRequest",
     "LoginRequest",
     "LogoutRequest",
     "MembershipInfo",
     "MessageResponse",
+    "PinResponse",
     "ProfileInfo",
     "RefreshRequest",
-    "ResetPasswordRequest",
     "SessionInfo",
     "TokenPair",
     "UpdateProfileRequest",

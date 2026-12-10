@@ -602,7 +602,7 @@ async def test_list_members_joins_the_profile(client, session_factory):
     assert names == {"Admin", "Teacher", "Student"}
     for member in members:
         assert member["school_id"] == str(school.school_id)
-        assert member["email"]
+        assert member["username"]
 
 
 async def test_list_members_filtered_by_role(client, session_factory):
@@ -728,8 +728,8 @@ async def test_a_user_without_a_membership_cannot_read_the_structure(client, eng
 
         user = User(
             id=uuid.uuid4(),
-            email=f"lonely-{uuid.uuid4().hex[:8]}@example.com",
-            password_hash="",
+            username=f"lonely-{uuid.uuid4().hex[:8]}.test",
+            pin_hash="",
             full_name="Lonely",
         )
         session.add(user)

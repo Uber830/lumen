@@ -2,13 +2,12 @@
 
 The security properties under test:
 
-- A wrong password never reveals that the account exists.
-- The forgot-password flow answers the same way for a registered and
-  an unregistered email.
+- The three credentials travel together: the username, the code of the
+  school and the PIN.
+- A wrong PIN never reveals that the account exists.
 - A refresh token is single-use: rotating it revokes the old one, and
   replaying a revoked token kills every session of that user.
-- A password reset revokes every session.
-- A password is never stored in plaintext.
+- The PIN is never stored in plaintext.
 """
 
 from __future__ import annotations
@@ -23,20 +22,55 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.operations import (
     authenticate,
     create_user,
-    find_user_by_email,
-    issue_password_reset_token,
+    find_user_by_username,
     issue_session,
+    issue_user_pin,
     load_session_context,
-    reset_password,
     revoke_all_refresh_tokens,
     rotate_refresh_token,
+    set_user_pin,
+    unique_username,
 )
 from app.core.errors import AuthenticationError, ConflictError
-from app.core.security import verify_password
+from app.core.security import verify_pin
 from app.core.tokens import decode_access_token, hash_refresh_token
-from app.db.models import Profile, RefreshToken, User
+from app.db.models import Profile, RefreshToken, School, SchoolMembership
 
 pytestmark = pytest.mark.usefixtures("cleanup_users")
+
+# The code the platform team signs in with. It is the default of the
+# settings, and the suite runs in development.
+PLATFORM_CODE = "000000"
+
+
+async def _school_with_member(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    access_code: str = "123456",
+) -> uuid.UUID:
+    """A school the user belongs to, and its access code."""
+    school_id = uuid.uuid4()
+    session.add(
+        School(
+            id=school_id,
+            name=f"Colegio {school_id.hex[:8]}",
+            short_code=f"C{school_id.hex[:6].upper()}",
+            access_code=access_code,
+            status="active",
+        )
+    )
+    session.add(
+        SchoolMembership(
+            id=uuid.uuid4(),
+            school_id=school_id,
+            user_id=user_id,
+            role="school_admin",
+            is_primary=True,
+        )
+    )
+    await session.flush()
+    return school_id
 
 
 # ---------------------------------------------------------------------------
@@ -44,46 +78,46 @@ pytestmark = pytest.mark.usefixtures("cleanup_users")
 # ---------------------------------------------------------------------------
 
 
-async def test_create_user_stores_a_hashed_password(engine):
-    """The password is stored as an Argon2 hash, never in plaintext."""
+async def test_create_user_stores_a_hashed_pin(engine):
+    """The PIN is stored as an Argon2 hash, never in plaintext."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="hash@example.com",
-            password="correct horse battery staple",
+            username="hash.test",
+            pin="correct horse battery staple",
             full_name="Hash User",
         )
         await session.commit()
 
-        assert user.password_hash != "correct horse battery staple"
-        assert user.password_hash.startswith("$argon2")
-        assert verify_password("correct horse battery staple", user.password_hash)
+        assert user.pin_hash != "correct horse battery staple"
+        assert user.pin_hash.startswith("$argon2")
+        assert verify_pin("correct horse battery staple", user.pin_hash)
 
         # The profile is created alongside the user.
         profile = await session.execute(select(Profile).where(Profile.id == user.id))
         assert profile.scalar_one_or_none() is not None
 
 
-async def test_create_user_normalizes_the_email(engine):
-    """Emails are stored lowercased so logins are case-insensitive."""
+async def test_create_user_normalizes_the_username(engine):
+    """Usernames are stored lowercased, so sign-ins are case-insensitive."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="MixedCase@Example.COM",
-            password="a password",
+            username="MixedCase.test",
+            pin="a pin",
             full_name="Mixed",
         )
         await session.commit()
-        assert user.email == "mixedcase@example.com"
+        assert user.username == "mixedcase.test"
 
 
-async def test_create_user_rejects_a_duplicate_email(engine):
-    """The same email twice raises a conflict."""
+async def test_create_user_rejects_a_duplicate_username(engine):
+    """The same username twice raises a conflict."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         await create_user(
             session,
-            email="dupe@example.com",
-            password="a password",
+            username="dupe.test",
+            pin="a pin",
             full_name="First",
         )
         await session.commit()
@@ -91,22 +125,22 @@ async def test_create_user_rejects_a_duplicate_email(engine):
         with pytest.raises(ConflictError):
             await create_user(
                 session,
-                email="dupe@example.com",
-                password="another password",
+                username="dupe.test",
+                pin="another pin",
                 full_name="Second",
             )
 
 
 async def test_create_user_can_leave_the_account_pending(engine):
-    """An account without a password waits for its activation link."""
+    """An account without a PIN cannot sign in yet."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="pending@example.com",
+            username="pending.test",
             full_name="Pending",
         )
         await session.commit()
-        assert user.password_hash == ""
+        assert user.pin_hash == ""
 
 
 # ---------------------------------------------------------------------------
@@ -114,116 +148,263 @@ async def test_create_user_can_leave_the_account_pending(engine):
 # ---------------------------------------------------------------------------
 
 
-async def test_authenticate_accepts_the_right_password(engine):
+async def test_authenticate_accepts_the_three_credentials(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="auth@example.com",
-            password="the right password",
+            username="auth.test",
+            pin="the right pin",
             full_name="Auth",
         )
+        await _school_with_member(session, user_id=user.id)
         await session.commit()
 
-        found = await authenticate(session, email="auth@example.com", password="the right password")
+        found = await authenticate(
+            session,
+            username="auth.test",
+            code="123456",
+            pin="the right pin",
+            platform_code=PLATFORM_CODE,
+        )
         assert found.id == user.id
 
 
-async def test_authenticate_is_case_insensitive_on_the_email(engine):
+async def test_authenticate_is_case_insensitive_on_the_username(engine):
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        user = await create_user(
+            session,
+            username="case.test",
+            pin="a pin",
+            full_name="Case",
+        )
+        await _school_with_member(session, user_id=user.id)
+        await session.commit()
+
+        found = await authenticate(
+            session,
+            username="CASE.test",
+            code="123456",
+            pin="a pin",
+            platform_code=PLATFORM_CODE,
+        )
+        assert found.username == "case.test"
+
+
+async def test_authenticate_rejects_a_wrong_pin(engine):
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        user = await create_user(
+            session,
+            username="wrong.test",
+            pin="the right pin",
+            full_name="Wrong",
+        )
+        await _school_with_member(session, user_id=user.id)
+        await session.commit()
+
+        with pytest.raises(AuthenticationError):
+            await authenticate(
+                session,
+                username="wrong.test",
+                code="123456",
+                pin="the wrong pin",
+                platform_code=PLATFORM_CODE,
+            )
+
+
+async def test_authenticate_rejects_a_wrong_code(engine):
+    """The code says which school the person enters."""
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        user = await create_user(
+            session,
+            username="code.test",
+            pin="a pin",
+            full_name="Code",
+        )
+        await _school_with_member(session, user_id=user.id)
+        await session.commit()
+
+        with pytest.raises(AuthenticationError):
+            await authenticate(
+                session,
+                username="code.test",
+                code="999999",
+                pin="a pin",
+                platform_code=PLATFORM_CODE,
+            )
+
+
+async def test_authenticate_rejects_a_school_the_user_does_not_belong_to(engine):
+    """A valid code of another school is not enough: the membership is."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         await create_user(
             session,
-            email="case@example.com",
-            password="a password",
-            full_name="Case",
+            username="outsider.test",
+            pin="a pin",
+            full_name="Outsider",
         )
         await session.commit()
 
-        found = await authenticate(session, email="CASE@example.com", password="a password")
-        assert found.email == "case@example.com"
-
-
-async def test_authenticate_upgrades_a_migrated_bcrypt_hash(engine):
-    """An account copied from Supabase Auth logs in and is rehashed.
-
-    The migration keeps the bcrypt hash. The first login has to work,
-    and it has to replace the hash with Argon2id, or the legacy format
-    would live forever.
-    """
-    import bcrypt
-
-    legacy_hash = bcrypt.hashpw(b"a migrated password", bcrypt.gensalt(rounds=10)).decode()
-
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        other_id = uuid.uuid4()
         session.add(
-            User(
-                id=uuid.uuid4(),
-                email="migrated@example.com",
-                password_hash=legacy_hash,
-                full_name="Migrated",
+            School(
+                id=other_id,
+                name=f"Otro Colegio {other_id.hex[:6]}",
+                short_code=f"O{other_id.hex[:6].upper()}",
+                access_code="654321",
+                status="active",
             )
         )
         await session.commit()
 
-        found = await authenticate(
-            session, email="migrated@example.com", password="a migrated password"
-        )
-        assert found.id is not None
-
-        stored = (
-            await session.execute(select(User.password_hash).where(User.id == found.id))
-        ).scalar_one()
-        assert stored.startswith("$argon2"), stored
-
-
-async def test_authenticate_rejects_a_wrong_password(engine):
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        await create_user(
-            session,
-            email="wrong@example.com",
-            password="the right password",
-            full_name="Wrong",
-        )
-        await session.commit()
-
         with pytest.raises(AuthenticationError):
-            await authenticate(session, email="wrong@example.com", password="the wrong password")
+            await authenticate(
+                session,
+                username="outsider.test",
+                code="654321",
+                pin="a pin",
+                platform_code=PLATFORM_CODE,
+            )
 
 
 async def test_authenticate_does_not_reveal_that_the_account_is_missing(engine):
-    """An unknown email fails with the same message as a wrong password."""
+    """An unknown username fails with the same message as a wrong PIN."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         with pytest.raises(AuthenticationError) as unknown:
-            await authenticate(session, email="nobody@example.com", password="whatever")
+            await authenticate(
+                session,
+                username="nobody.test",
+                code="123456",
+                pin="whatever",
+                platform_code=PLATFORM_CODE,
+            )
 
-        await create_user(
+        user = await create_user(
             session,
-            email="known@example.com",
-            password="the right password",
+            username="known.test",
+            pin="the right pin",
             full_name="Known",
         )
+        await _school_with_member(session, user_id=user.id)
         await session.commit()
 
         with pytest.raises(AuthenticationError) as wrong:
-            await authenticate(session, email="known@example.com", password="the wrong password")
+            await authenticate(
+                session,
+                username="known.test",
+                code="123456",
+                pin="the wrong pin",
+                platform_code=PLATFORM_CODE,
+            )
 
     assert unknown.value.detail == wrong.value.detail
 
 
-async def test_authenticate_rejects_an_account_without_a_password(engine):
-    """An invited user has no password until they set one."""
+async def test_authenticate_rejects_an_account_without_a_pin(engine):
+    """An account whose PIN was never issued cannot sign in."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        session.add(
-            User(
-                id=uuid.uuid4(),
-                email="invited@example.com",
-                password_hash="",
-                full_name="Invited",
-            )
+        user = await create_user(
+            session,
+            username="invited.test",
+            full_name="Invited",
         )
+        await _school_with_member(session, user_id=user.id)
         await session.commit()
 
         with pytest.raises(AuthenticationError):
-            await authenticate(session, email="invited@example.com", password="anything")
+            await authenticate(
+                session,
+                username="invited.test",
+                code="123456",
+                pin="anything",
+                platform_code=PLATFORM_CODE,
+            )
+
+
+async def test_the_platform_team_enters_with_the_platform_code(engine):
+    """The platform team does not belong to a school."""
+    from app.db.models import PlatformRole
+
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        user = await create_user(
+            session,
+            username="root.test",
+            pin="a pin",
+            full_name="Root",
+        )
+        session.add(PlatformRole(user_id=user.id, role="platform_admin"))
+        await session.commit()
+
+        found = await authenticate(
+            session,
+            username="root.test",
+            code=PLATFORM_CODE,
+            pin="a pin",
+            platform_code=PLATFORM_CODE,
+        )
+        assert found.id == user.id
+
+
+# ---------------------------------------------------------------------------
+# The PIN
+# ---------------------------------------------------------------------------
+
+
+async def test_issue_user_pin_replaces_the_pin(engine):
+    """The old PIN stops working at once."""
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        user = await create_user(
+            session,
+            username="rotate.test",
+            pin="the old pin",
+            full_name="Rotate",
+        )
+        await _school_with_member(session, user_id=user.id)
+        await session.commit()
+
+        new_pin = await issue_user_pin(session, user_id=user.id)
+        await session.commit()
+
+        assert new_pin != "the old pin"
+        assert verify_pin(new_pin, user.pin_hash)
+
+        with pytest.raises(AuthenticationError):
+            await authenticate(
+                session,
+                username="rotate.test",
+                code="123456",
+                pin="the old pin",
+                platform_code=PLATFORM_CODE,
+            )
+
+
+async def test_set_user_pin_stores_the_hash(engine):
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        user = await create_user(
+            session,
+            username="setpin.test",
+            full_name="Set Pin",
+        )
+        await session.commit()
+
+        await set_user_pin(session, user_id=user.id, pin="a known pin")
+        await session.commit()
+
+        assert user.pin_hash != "a known pin"
+        assert verify_pin("a known pin", user.pin_hash)
+
+
+async def test_unique_username_numbers_a_taken_candidate(engine):
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        await create_user(
+            session,
+            username="taken.test",
+            pin="a pin",
+            full_name="Taken",
+        )
+        await session.commit()
+
+        assert await unique_username(session, "taken.test") == "taken.test2"
+        assert await unique_username(session, "free.test") == "free.test"
 
 
 # ---------------------------------------------------------------------------
@@ -236,8 +417,8 @@ async def test_issue_session_creates_a_refresh_token_row(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="session@example.com",
-            password="a password",
+            username="session.test",
+            pin="a pin",
             full_name="Session",
         )
         await session.commit()
@@ -260,8 +441,8 @@ async def test_the_access_token_carries_the_user_id(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="claims@example.com",
-            password="a password",
+            username="claims.test",
+            pin="a pin",
             full_name="Claims",
         )
         await session.commit()
@@ -271,7 +452,7 @@ async def test_the_access_token_carries_the_user_id(engine):
 
         claims = decode_access_token(issued.access_token.access_token)
         assert claims["sub"] == str(user.id)
-        assert claims["email"] == "claims@example.com"
+        assert claims["username"] == "claims.test"
 
 
 async def test_rotate_refresh_token_issues_a_new_pair(engine):
@@ -279,8 +460,8 @@ async def test_rotate_refresh_token_issues_a_new_pair(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="rotate@example.com",
-            password="a password",
+            username="rotate-token.test",
+            pin="a pin",
             full_name="Rotate",
         )
         await session.commit()
@@ -315,8 +496,8 @@ async def test_replaying_a_revoked_refresh_token_kills_every_session(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="replay@example.com",
-            password="a password",
+            username="replay.test",
+            pin="a pin",
             full_name="Replay",
         )
         await session.commit()
@@ -341,8 +522,8 @@ async def test_rotate_refresh_token_rejects_an_expired_token(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="expired@example.com",
-            password="a password",
+            username="expired.test",
+            pin="a pin",
             full_name="Expired",
         )
         await session.commit()
@@ -365,8 +546,8 @@ async def test_revoke_all_refresh_tokens(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="revoke@example.com",
-            password="a password",
+            username="revoke.test",
+            pin="a pin",
             full_name="Revoke",
         )
         await session.commit()
@@ -384,106 +565,18 @@ async def test_revoke_all_refresh_tokens(engine):
 
 
 # ---------------------------------------------------------------------------
-# Password reset
-# ---------------------------------------------------------------------------
-
-
-async def test_reset_password_changes_the_password_and_revokes_sessions(engine):
-    """A reset really locks out whoever held the old password."""
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        user = await create_user(
-            session,
-            email="reset@example.com",
-            password="the old password",
-            full_name="Reset",
-        )
-        await session.commit()
-
-        await issue_session(session, user)
-        await session.commit()
-
-        token = await issue_password_reset_token(session, user.id)
-        await session.commit()
-
-        await reset_password(session, token, "a brand new password")
-        await session.commit()
-
-        # The new password works.
-        found = await authenticate(
-            session, email="reset@example.com", password="a brand new password"
-        )
-        assert found.id == user.id
-
-        # The old one does not.
-        with pytest.raises(AuthenticationError):
-            await authenticate(session, email="reset@example.com", password="the old password")
-
-        # Every session was revoked.
-        rows = await session.execute(select(RefreshToken).where(RefreshToken.user_id == user.id))
-        for row in rows.scalars().all():
-            assert row.revoked_at is not None
-
-
-async def test_reset_password_rejects_a_used_token(engine):
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        user = await create_user(
-            session,
-            email="reuse@example.com",
-            password="a password",
-            full_name="Reuse",
-        )
-        await session.commit()
-
-        token = await issue_password_reset_token(session, user.id)
-        await session.commit()
-
-        await reset_password(session, token, "another password")
-        await session.commit()
-
-        with pytest.raises(AuthenticationError):
-            await reset_password(session, token, "yet another password")
-
-
-async def test_reset_password_rejects_an_expired_token(engine):
-    from app.db.models import PasswordResetToken
-
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        user = await create_user(
-            session,
-            email="stale@example.com",
-            password="a password",
-            full_name="Stale",
-        )
-        await session.commit()
-
-        token = await issue_password_reset_token(session, user.id)
-        await session.commit()
-
-        await session.execute(
-            update(PasswordResetToken)
-            .where(PasswordResetToken.user_id == user.id)
-            .values(expires_at=datetime.now(UTC) - timedelta(hours=1))
-        )
-        await session.commit()
-
-        with pytest.raises(AuthenticationError):
-            await reset_password(session, token, "another password")
-
-
-# ---------------------------------------------------------------------------
 # Session context
 # ---------------------------------------------------------------------------
 
 
 async def test_load_session_context_returns_the_memberships(engine):
     from app.db.enums import SchoolRole
-    from app.db.models import School, SchoolMembership
 
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="context@example.com",
-            password="a password",
+            username="context.test",
+            pin="a pin",
             full_name="Context",
         )
         school_id = uuid.uuid4()
@@ -492,6 +585,7 @@ async def test_load_session_context_returns_the_memberships(engine):
                 id=school_id,
                 name=f"Context School {school_id.hex[:6]}",
                 short_code=f"C{school_id.hex[:6].upper()}",
+                access_code="123456",
                 status="active",
             )
         )
@@ -509,7 +603,7 @@ async def test_load_session_context_returns_the_memberships(engine):
         context = await load_session_context(session, user.id)
 
         assert context.user_id == user.id
-        assert context.email == "context@example.com"
+        assert context.username == "context.test"
         assert context.profile is not None
         assert context.profile.full_name == "Context"
         assert len(context.memberships) == 1
@@ -525,8 +619,8 @@ async def test_load_session_context_prefers_the_primary_membership(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            email="two@example.com",
-            password="a password",
+            username="two.test",
+            pin="a pin",
             full_name="Two",
         )
 
@@ -537,6 +631,7 @@ async def test_load_session_context_prefers_the_primary_membership(engine):
                     id=school_id,
                     name=f"Two School {school_id.hex[:6]}",
                     short_code=f"D{school_id.hex[:6].upper()}",
+                    access_code=f"{school_id.int % 900000 + 100000:06d}",
                     status="active",
                 )
             )
@@ -556,16 +651,16 @@ async def test_load_session_context_prefers_the_primary_membership(engine):
         assert context.memberships[0].is_primary is True
 
 
-async def test_find_user_by_email_is_case_insensitive(engine):
+async def test_find_user_by_username_is_case_insensitive(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         await create_user(
             session,
-            email="Lookup@example.com",
-            password="a password",
+            username="Lookup.test",
+            pin="a pin",
             full_name="Lookup",
         )
         await session.commit()
 
-        found = await find_user_by_email(session, "lookup@EXAMPLE.com")
+        found = await find_user_by_username(session, "LOOKUP.test")
         assert found is not None
-        assert found.email == "lookup@example.com"
+        assert found.username == "lookup.test"

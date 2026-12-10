@@ -24,7 +24,7 @@ here.
   `fetch` with `credentials: "include"` sends it automatically.
 
 This module proves identity. It does not authorize: the permission
-layer (Phase 2) decides what the user may do.
+layer decides what the user may do.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ class CurrentUser:
     """The identity of the requester, as derived from the access token."""
 
     user_id: str
-    email: str | None
+    username: str | None
 
 
 def _extract_bearer(request: Request) -> str | None:
@@ -103,11 +103,11 @@ def verify_access_token(token: str, settings: Settings) -> CurrentUser:
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    email = claims.get("email")
-    if email is not None and not isinstance(email, str):
-        email = None
+    username = claims.get("username")
+    if username is not None and not isinstance(username, str):
+        username = None
 
-    return CurrentUser(user_id=sub, email=email)
+    return CurrentUser(user_id=sub, username=username)
 
 
 def optional_current_user(

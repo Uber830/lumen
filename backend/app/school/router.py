@@ -130,7 +130,8 @@ async def school_me(
     return SchoolAdminMe(
         user=AdminUserOut(
             id=context.user_id,
-            email=context.email or (user.email if user else ""),
+            username=context.username or (user.username if user else ""),
+            email=user.email if user else None,
             full_name=(profile.full_name if profile else None)
             or (user.full_name if user else None),
             phone=profile.phone if profile else None,
@@ -142,6 +143,7 @@ async def school_me(
             name=school.name,
             display_name=school.display_name,
             short_code=school.short_code,
+            access_code=school.access_code,
             status=school.status.value,
             logo_url=school.logo_url,
             primary_color=school.primary_color,
@@ -588,7 +590,7 @@ async def update_school_member(
         membership.school_id,
         membership_id,
         full_name=body.full_name,
-        email=body.email,
+        username=body.username,
         course_ids=body.course_ids,
         course_subject_ids=body.course_subject_ids,
     )
@@ -840,7 +842,7 @@ async def invite_school_admin(
     membership = _require_admin(context)
     require_permission(membership.admin_role, SchoolPermission.ADMINS_MANAGE)
 
-    from app.auth.operations import issue_activation_token
+    from app.auth.operations import generate_pin
     from app.db.enums import SchoolAdminRole, SchoolRole
     from app.users.operations import create_invited_user
 
@@ -856,32 +858,36 @@ async def invite_school_admin(
                 code="only_one_principal",
             )
 
+    # The PIN the new administrator types. It is shown once, here.
+    pin = generate_pin()
+
     try:
         user, admin_membership = await create_invited_user(
             session,
-            email=body.email,
+            username=body.username,
             full_name=body.full_name,
             role=SchoolRole.SCHOOL_ADMIN,
             school_id=membership.school_id,
+            pin=pin,
         )
     except ConflictError as error:
         raise ConflictError(
-            "Ya existe un administrador con ese correo en tu colegio.",
-            code="duplicate_email",
+            "Ya existe un administrador con ese usuario en tu colegio.",
+            code="duplicate_username",
         ) from error
 
     admin_membership.admin_role = rank
 
-    # The activation link: there is no email provider yet, so the admin passes it on.
-    activation_token, _expires_at = await issue_activation_token(session, user.id)
+    # There is no email provider: the PIN travels in this answer and
+    # the administrator hands it over in the access card.
     await session.commit()
 
     return AdminInviteOut(
         user_id=str(user.id),
-        email=user.email,
+        username=user.username,
         membership_id=str(admin_membership.id),
         admin_role=rank.value,
-        activation_token=activation_token,
+        pin=pin,
     )
 
 

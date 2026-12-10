@@ -58,8 +58,8 @@ declare
   math_id_ uuid;   -- 7° A Matemáticas, the course subject of the teacher
 begin
   select id into school_id_ from public.schools where short_code = 'SAGCOR';
-  select id into teacher_id_ from public.users where email = 'docente01@sagcor.edu.co';
-  select id into student_id_ from public.users where email = 'estudiante001@sagcor.edu.co';
+  select id into teacher_id_ from public.users where username = 'docente01';
+  select id into student_id_ from public.users where username = 'estudiante001';
 
   select cs.id into math_id_
   from public.course_subjects cs
@@ -79,7 +79,7 @@ end $$;
 create temporary table demo_students as
 select
   u.id,
-  row_number() over (order by u.email) as n
+  row_number() over (order by u.username) as n
 from public.student_enrollments se
 join public.users u on u.id = se.student_id
 where se.status = 'active'
@@ -88,7 +88,7 @@ where se.status = 'active'
     where name = '7° A'
       and school_id = (select id from public.schools where short_code = 'SAGCOR')
   )
-order by u.email;
+order by u.username;
 
 -- ---------------------------------------------------------------------------
 -- The periods of the school
@@ -137,11 +137,11 @@ where p.id = moved.id;
 -- ---------------------------------------------------------------------------
 update public.users
 set full_name = 'Lucía Fernández'
-where email = 'docente01@sagcor.edu.co';
+where username = 'docente01';
 
 update public.users
 set full_name = 'Mateo Acosta'
-where email = 'estudiante001@sagcor.edu.co';
+where username = 'estudiante001';
 
 insert into public.profiles (id, full_name, given_name, family_name, created_at, updated_at)
 select
@@ -152,7 +152,7 @@ select
   now(),
   now()
 from public.users u
-where u.email in ('docente01@sagcor.edu.co', 'estudiante001@sagcor.edu.co')
+where u.username in ('docente01', 'estudiante001')
 on conflict (id) do update
 set full_name = excluded.full_name,
     given_name = excluded.given_name,
@@ -208,7 +208,7 @@ from public.schools s
 join public.courses c on c.school_id = s.id and c.name = '7° A'
 join public.course_subjects cs on cs.course_id = c.id
 join public.subjects sub on sub.id = cs.subject_id and sub.name in ('Matemáticas', 'Ciencias Naturales')
-join public.users u on u.email = 'docente01@sagcor.edu.co'
+join public.users u on u.username = 'docente01'
 cross join (values (1), (2), (3), (4)) as v(n)
 where s.short_code = 'SAGCOR'
   and (
@@ -251,7 +251,7 @@ from public.schools s
 join public.courses c on c.school_id = s.id and c.name = '7° A'
 join public.course_subjects cs on cs.course_id = c.id
 join public.subjects sub on sub.id = cs.subject_id and sub.name = 'Matemáticas'
-join public.users u on u.email = 'docente01@sagcor.edu.co'
+join public.users u on u.username = 'docente01'
 cross join (values (1), (2), (3), (4), (5)) as v(n)
 where s.short_code = 'SAGCOR';
 
@@ -282,7 +282,7 @@ select
   now(),
   now()
 from public.schools s
-join public.users u on u.email = 'docente01@sagcor.edu.co'
+join public.users u on u.username = 'docente01'
 cross join (values (1), (2), (3), (4), (5)) as t(n)
 cross join demo_students st
 where s.short_code = 'SAGCOR'
@@ -319,7 +319,7 @@ from public.schools s
 join public.courses c on c.school_id = s.id and c.name = '7° A'
 join public.course_subjects cs on cs.course_id = c.id
 join public.subjects sub on sub.id = cs.subject_id and sub.name = 'Matemáticas'
-join public.users u on u.email = 'docente01@sagcor.edu.co'
+join public.users u on u.username = 'docente01'
 cross join (values (1), (2), (3)) as v(n)
 where s.short_code = 'SAGCOR';
 
@@ -462,7 +462,7 @@ select
   now(),
   now()
 from public.schools s
-join public.users u on u.email = 'docente01@sagcor.edu.co'
+join public.users u on u.username = 'docente01'
 cross join (values (1), (2), (3)) as e(n)
 cross join demo_students st
 cross join (values (1), (2), (3)) as q(n)
@@ -491,13 +491,13 @@ select
     select p.full_name
     from public.profiles p
     join public.users t on t.id = p.id
-    where t.email = 'docente01@sagcor.edu.co'
+    where t.username = 'docente01'
   ),
   'direct'::public.chat_conversation_kind,
   now() - interval '2 days',
   now() - interval '1 hour'
 from public.schools s
-join public.users st on st.email = 'estudiante001@sagcor.edu.co'
+join public.users st on st.username = 'estudiante001'
 where s.short_code = 'SAGCOR';
 
 insert into public.chat_members (
@@ -515,9 +515,9 @@ select
   now()
 from public.schools s
 cross join (values (1), (2)) as m(n)
-join public.users u on u.email = case m.n
-  when 1 then 'estudiante001@sagcor.edu.co'
-  else 'docente01@sagcor.edu.co'
+join public.users u on u.username = case m.n
+  when 1 then 'estudiante001'
+  else 'docente01'
 end
 where s.short_code = 'SAGCOR';
 
@@ -530,8 +530,8 @@ select
   s.id,
   'e1000000-0000-4000-8000-000000000001'::uuid,
   case when m.n % 2 = 1
-    then (select id from public.users where email = 'docente01@sagcor.edu.co')
-    else (select id from public.users where email = 'estudiante001@sagcor.edu.co')
+    then (select id from public.users where username = 'docente01')
+    else (select id from public.users where username = 'estudiante001')
   end,
   case m.n
     when 1 then 'Buen día, Mateo. ¿Cómo vas con el taller de ecuaciones? Cualquier duda me la escribes por acá.'

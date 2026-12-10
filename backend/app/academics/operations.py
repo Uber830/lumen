@@ -726,12 +726,12 @@ async def list_members(
     school_id: uuid.UUID,
     role: SchoolRole | None = None,
     include_revoked: bool = False,
-) -> list[tuple[SchoolMembership, Profile | None, str | None, bool, str | None]]:
+) -> list[tuple[SchoolMembership, Profile | None, str, str | None, bool, str | None]]:
     """List the school's members, joined with their profile.
 
-    Returns, per member, the membership, the profile, the email and
-    whether the account has a password yet. Revoked memberships are
-    excluded unless ``include_revoked`` is set.
+    Returns, per member, the membership, the profile, the username,
+    the email and whether the account has a PIN yet. Revoked memberships
+    are excluded unless ``include_revoked`` is set.
     """
     # A member without a profile is still a member: with an inner join they
     # were missing from the directory and the teacher pickers came out empty.
@@ -739,8 +739,9 @@ async def list_members(
         select(
             SchoolMembership,
             Profile,
+            User.username,
             User.email,
-            User.password_hash,
+            User.pin_hash,
             func.coalesce(Profile.full_name, User.full_name),
         )
         .outerjoin(Profile, Profile.id == SchoolMembership.user_id)
@@ -754,8 +755,9 @@ async def list_members(
         statement = statement.where(SchoolMembership.role == role)
 
     result = await session.execute(statement)
-    # The account is "activated" once it has a non-empty password hash.
-    return [(row[0], row[1], row[2], bool(row[3]), row[4]) for row in result.all()]
+    # The account is "activated" once it has a PIN: without one the
+    # person cannot sign in.
+    return [(row[0], row[1], row[2], row[3], bool(row[4]), row[5]) for row in result.all()]
 
 
 async def list_teachers_for_student(

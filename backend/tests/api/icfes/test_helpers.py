@@ -34,14 +34,15 @@ async def _seed_school(engine, user_id: uuid.UUID) -> uuid.UUID:
                 id=school_id,
                 name=f"Colegio {school_id.hex[:8]}",
                 short_code=f"T{school_id.hex[:6].upper()}",
+                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                 status="active",
             )
         )
         session.add(
             User(
                 id=user_id,
-                email=f"{user_id.hex[:8]}@example.com",
-                password_hash="",
+                username=f"{user_id.hex[:8]}.test",
+                pin_hash="",
                 full_name="U",
             )
         )
@@ -214,7 +215,7 @@ def test_require_membership_refuses_a_school_the_caller_does_not_belong_to():
     The error is a 404, not a 403: a 403 would confirm the school
     exists, so the endpoint could probe for other tenants' ids.
     """
-    context = RequestContext(user_id=uuid.uuid4(), email="a@example.com")
+    context = RequestContext(user_id=uuid.uuid4(), username="a.test")
 
     with pytest.raises(NotFoundError):
         context.require_membership(uuid.uuid4())
@@ -236,7 +237,7 @@ def test_require_role_refuses_the_wrong_role():
     )
     context = RequestContext(
         user_id=uuid.uuid4(),
-        email="a@example.com",
+        username="a.test",
         memberships=(membership,),
         _by_school={school_id: membership},
     )

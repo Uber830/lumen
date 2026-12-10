@@ -2,20 +2,29 @@
 
 This is the replacement of the self-service signup. A school asks the
 platform team for access; the team creates the school, its
-administrator and the activation link the administrator uses to set
-their password.
+administrator and the data of access the administrator needs to sign
+in for the first time.
+
+The data of access are three things and they travel together:
+
+- the username of the administrator, the text they type;
+- the PIN, the secret they type, shown once and stored hashed;
+- the access code of the school, the six digits that say where they
+  enter.
+
+There is no email and no password: nothing has to be remembered
+between the team and the school.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.operations import create_user, issue_activation_token
+from app.auth.operations import create_user, generate_pin
 from app.db.models.identity import Plan
 from app.schools.operations import BootstrapError, bootstrap_school
 
@@ -26,9 +35,11 @@ class ProvisionedSchool:
 
     school_id: uuid.UUID
     admin_user_id: uuid.UUID
-    admin_email: str
-    activation_token: str
-    activation_expires_at: datetime
+    admin_username: str
+    # The PIN of the administrator, in clear. It is shown once.
+    admin_pin: str
+    # The code of the school on sign-in.
+    access_code: str
 
 
 async def default_plan_code(session: AsyncSession) -> str:
@@ -56,26 +67,28 @@ async def provision_school(
     school_name: str,
     short_code: str,
     plan_code: str | None,
-    admin_email: str,
+    admin_username: str,
     admin_name: str,
     trial_days: int,
     city: str | None = None,
+    admin_pin: str | None = None,
 ) -> ProvisionedSchool:
-    """Create a school, its administrator and the activation link.
+    """Create a school, its administrator and the data of access.
 
-    The administrator's account is created pending: it has no password
-    until the activation link is used. That way nobody has to carry a
-    password over to the school, and the account cannot be used before
-    its owner receives it.
+    The administrator's account is created with its PIN already set:
+    the team hands the card over and the person signs in with it.
 
-    Raises ConflictError when the administrator's email is already
+    Raises ConflictError when the administrator's username is already
     registered, and BootstrapError when the school or the plan cannot
     be created.
     """
+    pin = admin_pin or generate_pin()
+
     admin = await create_user(
         session,
-        email=admin_email,
+        username=admin_username,
         full_name=admin_name,
+        pin=pin,
     )
 
     # The plan is optional: when the team does not pick one, the
@@ -93,14 +106,12 @@ async def provision_school(
         city=city,
     )
 
-    token, expires_at = await issue_activation_token(session, admin.id)
-
     return ProvisionedSchool(
         school_id=result.school_id,
         admin_user_id=admin.id,
-        admin_email=admin.email,
-        activation_token=token,
-        activation_expires_at=expires_at,
+        admin_username=admin.username,
+        admin_pin=pin,
+        access_code=result.access_code or "",
     )
 
 

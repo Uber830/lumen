@@ -53,9 +53,17 @@ class User(Base):
         primary_key=True,
         default=uuid.uuid4,
     )
-    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
-    # Argon2id hash produced by app.core.security.hash_password.
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # The text that identifies the person in the platform: what they
+    # type to sign in. It is unique in the whole platform, not only
+    # inside a school.
+    username: Mapped[str] = mapped_column(Text, nullable=False)
+    # The contact address. It is optional and it is not used to sign
+    # in anymore: the platform does not handle email.
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True, unique=True)
+    # The Argon2id hash of the personal PIN, produced by
+    # app.core.security.hash_pin. Empty means the account has no PIN
+    # yet: the school issues one.
+    pin_hash: Mapped[str] = mapped_column(Text, nullable=False, default="")
     full_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     email_verified: Mapped[bool] = mapped_column(
         Boolean,
@@ -92,7 +100,7 @@ class User(Base):
     )
 
     def __repr__(self) -> str:  # pragma: no cover - debug helper
-        return f"<User {self.email}>"
+        return f"<User {self.username}>"
 
 
 class Profile(Base):
@@ -167,6 +175,7 @@ class School(Base):
     __table_args__ = (
         UniqueConstraint("name", name="schools_name_uq"),
         UniqueConstraint("short_code", name="schools_short_code_uq"),
+        UniqueConstraint("access_code", name="schools_access_code_uq"),
         {"schema": "public"},
     )
     id: Mapped[uuid.UUID] = mapped_column(
@@ -176,6 +185,10 @@ class School(Base):
     )
     name: Mapped[str] = mapped_column(Text, nullable=False)
     short_code: Mapped[str] = mapped_column(Text, nullable=False)
+    # The six digits that identify the school when somebody signs in.
+    # It is random and never derived from the name, so it cannot be
+    # guessed from the public data of the school.
+    access_code: Mapped[str] = mapped_column(Text, nullable=False)
     # The city where the school is, reported when the platform team
     # registers it.
     city: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -265,6 +278,12 @@ class SchoolMembership(Base):
     )
     joined_at: Mapped[datetime] = created_at()
     revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    # When a support membership (the platform team inside the school)
+    # stops counting. It is null for every other role.
+    support_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )

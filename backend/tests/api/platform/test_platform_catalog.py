@@ -120,6 +120,7 @@ def catalog_school(engine) -> Iterator[uuid.UUID]:
                     id=school_id,
                     name=f"Catalogo Colegio {school_id.hex[:8]}",
                     short_code=f"CAT{school_id.hex[:6].upper()}",
+                    access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                     status="active",
                 )
             )
@@ -163,6 +164,7 @@ def three_schools(engine) -> Iterator[list[uuid.UUID]]:
                         id=school_id,
                         name=f"Listado Colegio {school_id.hex[:8]}",
                         short_code=f"LIS{school_id.hex[:6].upper()}",
+                        access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                         status="active",
                     )
                 )
@@ -263,7 +265,7 @@ async def _make_material(
 
 def test_the_endpoints_are_closed_to_everybody_else(client, make_user) -> None:
     """Without the platform role there is nothing to see."""
-    make_user(email=f"cat-{uuid.uuid4().hex[:8]}@example.com", password="a good password")
+    make_user(username=f"cat-{uuid.uuid4().hex[:8]}.test", pin="a good pin")
 
     for path in (
         "/v1/platform/catalog",
@@ -278,7 +280,7 @@ def test_the_endpoints_are_closed_to_everybody_else(client, make_user) -> None:
 
 async def test_the_endpoints_refuse_a_school_admin(client, make_user) -> None:
     """A school administrator is not the platform team."""
-    make_user(email=f"cat-{uuid.uuid4().hex[:8]}@example.com", password="a good password")
+    make_user(username=f"cat-{uuid.uuid4().hex[:8]}.test", pin="a good pin")
 
     response = client.get("/v1/platform/catalog")
     assert response.status_code in (401, 403)

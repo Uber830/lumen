@@ -648,9 +648,9 @@ async def list_members(
     server-side join now, so the page needs one request instead of
     two, and the join is scoped to the school in SQL.
 
-    A student does not get the member directory: it carries the email
-    and the phone of every member of the school. A student asks for
-    their own teachers through `/v1/academics/my-teachers` instead.
+    A student does not get the member directory: it carries the contact
+    data of every member of the school. A student asks for their own
+    teachers through `/v1/academics/my-teachers` instead.
 
     Pass ``include_revoked=true`` to also list deactivated members,
     which the admin management view uses to reactivate them.
@@ -681,14 +681,15 @@ async def list_members(
             joined_at=membership.joined_at,
             # The name of the member: the profile when it has one, the
             # account otherwise.
-            full_name=full_name or email or "Colegio",
+            full_name=full_name or username,
+            username=username,
             email=email,
             phone=profile.phone if profile is not None else None,
             avatar_url=profile.avatar_url if profile is not None else None,
             revoked_at=membership.revoked_at,
             account_activated=account_activated,
         )
-        for membership, profile, email, account_activated, full_name in rows
+        for membership, profile, username, email, account_activated, full_name in rows
     ]
 
 

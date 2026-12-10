@@ -34,6 +34,8 @@ class SchoolFixture:
     admin_id: uuid.UUID
     teacher_id: uuid.UUID
     student_id: uuid.UUID
+    # The six digits the members of the school type to sign in.
+    access_code: str
 
 
 async def seed_school_with_members(
@@ -50,6 +52,7 @@ async def seed_school_with_members(
     admin_id = uuid.uuid4()
     teacher_id = uuid.uuid4()
     student_id = uuid.uuid4()
+    access_code = f"{school_id.int % 900000 + 100000:06d}"
 
     async with session_factory() as session:
         session.add(
@@ -57,6 +60,7 @@ async def seed_school_with_members(
                 id=school_id,
                 name=f"Colegio {prefix} {school_id.hex[:8]}",
                 short_code=f"{prefix}{school_id.hex[:6].upper()}",
+                access_code=access_code,
                 status="active",
             )
         )
@@ -83,8 +87,8 @@ async def seed_school_with_members(
             session.add(
                 User(
                     id=user_id,
-                    email=f"{prefix}-{role.value}-{user_id.hex[:8]}@example.com",
-                    password_hash="",
+                    username=f"{prefix}-{role.value}-{user_id.hex[:8]}.test",
+                    pin_hash="",
                     full_name=name,
                 )
             )
@@ -107,6 +111,7 @@ async def seed_school_with_members(
         admin_id=admin_id,
         teacher_id=teacher_id,
         student_id=student_id,
+        access_code=access_code,
     )
 
 

@@ -15,11 +15,18 @@ import uuid
 
 async def test_the_cookie_alone_authenticates_the_request(client, engine, make_user):
     """The browser sends the cookie; no Authorization header needed."""
-    email = f"cookieonly-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Cookie Only")
+    account = make_user(
+        username=f"cookieonly-{uuid.uuid4().hex[:8]}.test",
+        pin="a good pin",
+        full_name="Cookie Only",
+    )
     registered = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "a good password"},
+        json={
+            "username": account.username,
+            "code": account.access_code,
+            "pin": account.pin,
+        },
     )
     assert registered.status_code == 200, registered.text
 
@@ -31,17 +38,24 @@ async def test_the_cookie_alone_authenticates_the_request(client, engine, make_u
     client.cookies.update(cookies)
     response = client.get("/v1/auth/me")
     assert response.status_code == 200, response.text
-    assert response.json()["user"]["email"] == email
+    assert response.json()["user"]["username"] == account.username
 
 
 async def test_login_sets_the_cookies(client, engine, make_user):
     """The browser's session travels in httpOnly cookies."""
-    email = f"login-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Login")
+    account = make_user(
+        username=f"login-{uuid.uuid4().hex[:8]}.test",
+        pin="a good pin",
+        full_name="Login",
+    )
 
     response = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "a good password"},
+        json={
+            "username": account.username,
+            "code": account.access_code,
+            "pin": account.pin,
+        },
     )
     assert response.status_code == 200, response.text
     assert "lumen_access" in response.cookies
@@ -57,8 +71,11 @@ async def test_login_sets_the_cookies(client, engine, make_user):
 
 
 async def test_logout_clears_the_cookies(client, engine, make_user):
-    email = f"logout-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Logout")
+    make_user(
+        username=f"logout-{uuid.uuid4().hex[:8]}.test",
+        pin="a good pin",
+        full_name="Logout",
+    )
 
     response = client.post("/v1/auth/logout", json={"refresh_token": ""})
     assert response.status_code == 200
@@ -69,11 +86,18 @@ async def test_logout_clears_the_cookies(client, engine, make_user):
 
 async def test_refresh_reads_the_cookie(client, engine, make_user):
     """The browser cannot read the refresh cookie, so it posts an empty body."""
-    email = f"refresh-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Refresh")
+    account = make_user(
+        username=f"refresh-{uuid.uuid4().hex[:8]}.test",
+        pin="a good pin",
+        full_name="Refresh",
+    )
     registered = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "a good password"},
+        json={
+            "username": account.username,
+            "code": account.access_code,
+            "pin": account.pin,
+        },
     )
     assert registered.status_code == 200, registered.text
     cookies = {

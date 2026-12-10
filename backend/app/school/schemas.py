@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class AdminUserOut(BaseModel):
     """The administrator's own account."""
 
     id: uuid.UUID
-    email: str
+    # The text the person signs in with.
+    username: str
+    # The contact address, when the school knows it. It is not the way
+    # the person signs in.
+    email: str | None = None
     full_name: str | None = None
     phone: str | None = None
     avatar_url: str | None = None
@@ -29,6 +34,9 @@ class AdminSchoolOut(BaseModel):
     name: str
     display_name: str | None = None
     short_code: str
+    # The code the members of the school type to sign in. The admin
+    # sees it here so it can reprint the access cards.
+    access_code: str
     status: str
     logo_url: str | None = None
     primary_color: str | None = None
@@ -301,7 +309,8 @@ class TeacherListItem(BaseModel):
     membership_id: str
     user_id: str
     full_name: str | None = None
-    email: str | None = None
+    # The text the member signs in with.
+    username: str = ""
     joined_at: datetime
     revoked_at: datetime | None = None
     account_activated: bool = False
@@ -325,7 +334,8 @@ class StudentListItem(BaseModel):
     membership_id: str
     user_id: str
     full_name: str | None = None
-    email: str | None = None
+    # The text the member signs in with.
+    username: str = ""
     joined_at: datetime
     revoked_at: datetime | None = None
     account_activated: bool = False
@@ -358,12 +368,13 @@ class MemberEditIn(BaseModel):
     """What the admin can change of a member of the community.
 
     What is not sent is left alone: the form of the admin sends the
-    name, the email and the courses (of a student) or the course
+    name, the username and the courses (of a student) or the course
     subjects (of a teacher).
     """
 
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
-    email: EmailStr | None = None
+    # The text the member signs in with.
+    username: str | None = Field(default=None, min_length=3, max_length=40)
     # The courses a student is enrolled in.
     course_ids: list[uuid.UUID] | None = None
     # The course subjects a teacher is assigned to.
@@ -377,7 +388,7 @@ class MemberEditOut(BaseModel):
     user_id: str
     role: str
     full_name: str | None = None
-    email: str | None = None
+    username: str = ""
     course_ids: list[str] = Field(default_factory=list)
     course_subject_ids: list[str] = Field(default_factory=list)
 
@@ -558,7 +569,8 @@ class AdminOut(BaseModel):
     membership_id: str
     user_id: str
     full_name: str
-    email: str | None = None
+    # The text the administrator signs in with.
+    username: str = ""
     joined_at: datetime
     # principal or secundario.
     admin_role: str = "secundario"
@@ -572,12 +584,24 @@ class AdminOut(BaseModel):
 class AdminInviteIn(BaseModel):
     """The invitation of an administrator of the school."""
 
-    email: str
+    # The text the administrator will sign in with.
+    username: str = Field(min_length=3, max_length=40)
     full_name: str
     # principal or secundario. The school has a single principal, so
     # the invitation creates a secondary: the rank is handed over
     # later, from the file of the team.
     admin_role: str = "secundario"
+
+    @field_validator("username")
+    @classmethod
+    def _check_username(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not re.fullmatch(r"[a-z0-9._-]{3,40}", value):
+            raise ValueError(
+                "The username can only have lower-case letters, digits, dots, "
+                "hyphens and underscores."
+            )
+        return value
 
 
 class AdminRankIn(BaseModel):
@@ -589,16 +613,15 @@ class AdminRankIn(BaseModel):
 class AdminInviteOut(BaseModel):
     """The answer of an invitation.
 
-    The activation token travels back to the administrator: there is no
-    email provider yet, and the link is what the new administrator
-    uses to set their password.
+    The PIN travels back to the administrator: it is shown once, and the
+    administrator hands it over in the access card.
     """
 
     user_id: str
-    email: str
+    username: str
     membership_id: str
     admin_role: str
-    activation_token: str | None = None
+    pin: str
 
 
 class SimulatorActivationOut(BaseModel):

@@ -7,18 +7,28 @@ from this module.
 
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.operations import issue_user_pin
 from app.core.context import RequestContext
 from app.core.errors import ConflictError, NotFoundError, ValidationError
+from app.db.enums import SchoolAdminRole, SchoolRole
+from app.db.models import SchoolMembership
 from app.db.session import get_db
 from app.deps import require_platform_admin
 from app.platform.operations import provision_school
-from app.platform.schemas import ProvisionSchoolRequest, ProvisionSchoolResponse
+from app.platform.schemas import (
+    AdminPinResponse,
+    ProvisionSchoolRequest,
+    ProvisionSchoolResponse,
+)
 from app.schools.operations import BootstrapError
+from app.users.operations import get_user
 
 router = APIRouter(prefix="/v1/platform", tags=["platform"])
 
@@ -35,9 +45,9 @@ async def create_school(
 ) -> ProvisionSchoolResponse:
     """Create a school with its administrator.
 
-    The response carries the activation link of the administrator: the
-    account has no password until that link is used, so the team shares
-    it with the school and nobody has to carry a password around.
+    The response carries the data of access: the code of the school,
+    the username of its administrator and the PIN. They are shown once,
+    here, so the team can print the card the school receives.
     """
     try:
         provisioned = await provision_school(
@@ -45,8 +55,9 @@ async def create_school(
             school_name=body.school_name,
             short_code=body.short_code,
             plan_code=body.plan_code,
-            admin_email=body.admin_email,
+            admin_username=body.admin_username,
             admin_name=body.admin_name,
+            admin_pin=body.admin_pin,
             trial_days=body.trial_days,
             city=body.city,
         )
@@ -65,10 +76,55 @@ async def create_school(
     return ProvisionSchoolResponse(
         school_id=provisioned.school_id,
         admin_user_id=provisioned.admin_user_id,
-        admin_email=provisioned.admin_email,
-        activation_token=provisioned.activation_token,
-        activation_expires_at=provisioned.activation_expires_at,
+        admin_username=provisioned.admin_username,
+        admin_pin=provisioned.admin_pin,
+        access_code=provisioned.access_code,
     )
+
+
+@router.post("/schools/{school_id}/admin-pin", response_model=AdminPinResponse)
+async def issue_school_admin_pin(
+    school_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> AdminPinResponse:
+    """Issue a new PIN for the administrator of a school.
+
+    The old PIN stops working at once. The plain PIN travels only in
+    this answer: the database keeps the hash.
+    """
+    result = await session.execute(
+        select(SchoolMembership)
+        .where(
+            SchoolMembership.school_id == school_id,
+            SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
+            SchoolMembership.revoked_at.is_(None),
+        )
+        .order_by(SchoolMembership.joined_at.asc())
+    )
+    memberships = list(result.scalars().all())
+    if not memberships:
+        raise NotFoundError(
+            "The school has no administrator.",
+            code="no_school_admin",
+        )
+
+    principal = next(
+        (m for m in memberships if m.admin_role == SchoolAdminRole.PRINCIPAL),
+        memberships[0],
+    )
+
+    user = await get_user(session, principal.user_id)
+    if user is None:
+        raise NotFoundError(
+            "The administrator of the school does not exist.",
+            code="no_school_admin",
+        )
+
+    pin = await issue_user_pin(session, user_id=user.id)
+    await session.commit()
+
+    return AdminPinResponse(user_id=str(user.id), username=user.username, pin=pin)
 
 
 __all__ = ["router"]

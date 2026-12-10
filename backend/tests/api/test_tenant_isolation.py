@@ -41,12 +41,13 @@ async def _seed_school_with_admin(engine, role: SchoolRole) -> tuple[School, Use
         id=uuid.uuid4(),
         name=f"Colegio {uuid.uuid4().hex[:8]}",
         short_code=f"X{uuid.uuid4().hex[:6].upper()}",
+        access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
         status="active",
     )
     user = User(
         id=uuid.uuid4(),
-        email=f"u-{uuid.uuid4().hex[:8]}@example.com",
-        password_hash="",
+        username=f"u-{uuid.uuid4().hex[:8]}.test",
+        pin_hash="",
         full_name="U",
     )
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
@@ -199,7 +200,7 @@ async def test_the_comparisons_endpoint_does_not_leak_across_schools(client, eng
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user_a.id), user_a.email or "")
+    token = mint_token(str(user_a.id), user_a.username)
 
     response = client.get(
         "/v1/icfes/comparisons",
@@ -222,7 +223,7 @@ async def test_starting_an_attempt_on_another_schools_simulation_is_refused(clie
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user_a.id), user_a.email or "")
+    token = mint_token(str(user_a.id), user_a.username)
 
     response = client.post(
         f"/v1/icfes/simulations/{simulation_b.id}/attempts",
@@ -252,7 +253,7 @@ async def test_finalizing_another_students_attempt_is_refused(client, engine):
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user_a.id), user_a.email or "")
+    token = mint_token(str(user_a.id), user_a.username)
 
     response = client.post(
         f"/v1/icfes/attempts/{attempt_id}/finalize",
@@ -270,13 +271,13 @@ async def test_invitations_do_not_leak_across_schools(client, engine):
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user_a.id), user_a.email or "")
+    token = mint_token(str(user_a.id), user_a.username)
 
     response = client.post(
         "/v1/users/invitations",
         headers={"Authorization": f"Bearer {token}"},
         json={
-            "email": f"invited-{uuid.uuid4().hex[:6]}@example.com",
+            "username": f"invited-{uuid.uuid4().hex[:6]}.test",
             "full_name": "Invited",
             "role": "teacher",
             "school_id": str(school_b.id),
@@ -291,13 +292,13 @@ async def test_a_teacher_cannot_invite_users(client, engine):
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user.id), user.email or "")
+    token = mint_token(str(user.id), user.username)
 
     response = client.post(
         "/v1/users/invitations",
         headers={"Authorization": f"Bearer {token}"},
         json={
-            "email": f"invited-{uuid.uuid4().hex[:6]}@example.com",
+            "username": f"invited-{uuid.uuid4().hex[:6]}.test",
             "full_name": "Invited",
             "role": "teacher",
         },
@@ -321,7 +322,7 @@ async def test_the_entitlement_guard_blocks_a_school_without_icfes(client, engin
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user.id), user.email or "")
+    token = mint_token(str(user.id), user.username)
 
     response = client.post(
         f"/v1/icfes/simulations/{simulation.id}/attempts",
@@ -346,7 +347,7 @@ async def test_a_cancelled_subscription_blocks_icfes(client, engine):
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user.id), user.email or "")
+    token = mint_token(str(user.id), user.username)
 
     response = client.post(
         f"/v1/icfes/simulations/{simulation.id}/attempts",
@@ -360,8 +361,8 @@ async def test_a_user_with_no_membership_is_refused_everywhere(client, engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = User(
             id=uuid.uuid4(),
-            email=f"lonely-{uuid.uuid4().hex[:8]}@example.com",
-            password_hash="",
+            username=f"lonely-{uuid.uuid4().hex[:8]}.test",
+            pin_hash="",
             full_name="Lonely",
         )
         session.add(user)
@@ -443,7 +444,7 @@ async def test_a_school_admin_cannot_see_another_schools_subscription(client, en
 
     from tests.conftest import mint_token
 
-    token = mint_token(str(user_a.id), user_a.email or "")
+    token = mint_token(str(user_a.id), user_a.username)
 
     response = client.get(
         "/v1/subscriptions",

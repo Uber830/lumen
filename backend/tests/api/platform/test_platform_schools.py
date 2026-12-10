@@ -2,8 +2,8 @@
 
 The schools are onboarded by the platform team, not by the users:
 there is no public signup. The endpoint creates the school, the
-administrator's account and the activation link that lets the
-administrator set its password.
+administrator's account and the data of access the administrator
+signs in with: the username, the PIN and the code of the school.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def _payload(**overrides) -> dict[str, object]:
         "school_name": f"Colegio {uuid.uuid4().hex[:8]}",
         "short_code": f"PL{uuid.uuid4().hex[:6].upper()}",
         "plan_code": "basico",
-        "admin_email": f"platform-{uuid.uuid4().hex[:8]}@example.com",
+        "admin_username": f"platform-{uuid.uuid4().hex[:8]}",
         "admin_name": "Admin",
     }
     payload.update(overrides)
@@ -83,7 +83,7 @@ def test_the_endpoint_requires_authentication(client):
 async def test_the_endpoint_requires_the_platform_role(client, engine, make_user):
     """A school administrator cannot create schools."""
     await _seed_plans(engine)
-    make_user(email=f"admin-{uuid.uuid4().hex[:8]}@example.com", password="a good password")
+    make_user(username=f"admin-{uuid.uuid4().hex[:8]}.test", pin="a good pin")
 
     response = client.post(
         "/v1/platform/schools",
@@ -107,8 +107,13 @@ async def test_it_creates_the_school_with_its_administrator(client, engine, plat
 
     assert body["school_id"]
     assert body["admin_user_id"]
-    assert body["admin_email"].endswith("@example.com")
-    assert body["activation_token"]
+    assert body["admin_username"]
+    # The data of access travel together, so the team can print the
+    # card the school receives.
+    assert body["admin_pin"]
+    assert body["access_code"]
+    assert len(body["access_code"]) == 6
+    assert body["access_code"].isdigit()
 
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         membership = await session.execute(
@@ -134,8 +139,8 @@ async def test_it_creates_the_school_with_its_administrator(client, engine, plat
         assert ent.includes_icfes is True
 
 
-async def test_the_administrator_account_starts_pending(client, engine, platform_admin):
-    """The account has no password until the activation link is used."""
+async def test_the_administrator_account_carries_its_pin(client, engine, platform_admin):
+    """The account is created with its PIN, so it can sign in right away."""
     await _seed_plans(engine)
     payload = _payload()
 
@@ -143,34 +148,52 @@ async def test_the_administrator_account_starts_pending(client, engine, platform
     assert response.status_code == 201, response.text
 
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        user = await session.execute(select(User).where(User.email == str(payload["admin_email"])))
+        user = await session.execute(
+            select(User).where(User.username == str(payload["admin_username"]))
+        )
         row = user.scalar_one()
-        assert row.password_hash == ""
+        assert row.pin_hash
+        assert row.pin_hash != response.json()["admin_pin"]
 
 
-async def test_the_activation_link_lets_the_administrator_sign_in(client, engine, platform_admin):
-    """The flow: the platform creates the school, the admin activates and signs in."""
+async def test_the_access_data_lets_the_administrator_sign_in(client, engine, platform_admin):
+    """The flow: the platform creates the school, the admin signs in."""
     await _seed_plans(engine)
     payload = _payload()
 
     response = client.post("/v1/platform/schools", headers=platform_admin, json=payload)
     assert response.status_code == 201, response.text
-    token = response.json()["activation_token"]
-
-    activated = client.post(
-        "/v1/auth/reset-password",
-        json={"token": token, "password": "a good password"},
-    )
-    assert activated.status_code == 200, activated.text
+    body = response.json()
 
     login = client.post(
         "/v1/auth/login",
-        json={"email": payload["admin_email"], "password": "a good password"},
+        json={
+            "username": body["admin_username"],
+            "code": body["access_code"],
+            "pin": body["admin_pin"],
+        },
     )
     assert login.status_code == 200, login.text
     session_body = login.json()["session"]
-    assert session_body["primary_school_id"] == response.json()["school_id"]
+    assert session_body["primary_school_id"] == body["school_id"]
     assert session_body["memberships"][0]["role"] == "school_admin"
+
+
+async def test_a_new_pin_can_be_issued_for_the_administrator(client, engine, platform_admin):
+    """The platform team re-issues the PIN of the administrator of a school."""
+    await _seed_plans(engine)
+
+    response = client.post("/v1/platform/schools", headers=platform_admin, json=_payload())
+    assert response.status_code == 201, response.text
+    body = response.json()
+
+    again = client.post(
+        f"/v1/platform/schools/{body['school_id']}/admin-pin",
+        headers=platform_admin,
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["username"] == body["admin_username"]
+    assert again.json()["pin"] != body["admin_pin"]
 
 
 async def test_it_rejects_an_unknown_plan(client, engine, platform_admin):
@@ -225,16 +248,16 @@ async def test_it_rejects_a_taken_short_code(client, engine, platform_admin):
     assert second.status_code == 409
 
 
-async def test_it_rejects_a_taken_admin_email(client, engine, platform_admin, make_user):
-    """An email that is already registered cannot be the administrator."""
+async def test_it_rejects_a_taken_admin_username(client, engine, platform_admin, make_user):
+    """A username that is already registered cannot be the administrator."""
     await _seed_plans(engine)
-    email = f"taken-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password")
+    username = f"taken-{uuid.uuid4().hex[:8]}"
+    make_user(username=username, pin="a good pin")
 
     response = client.post(
         "/v1/platform/schools",
         headers=platform_admin,
-        json=_payload(admin_email=email),
+        json=_payload(admin_username=username),
     )
     assert response.status_code == 409
 

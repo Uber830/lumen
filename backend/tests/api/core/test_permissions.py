@@ -46,12 +46,12 @@ from app.db.models import (
 pytestmark = pytest.mark.usefixtures("cleanup_users")
 
 
-async def _seed_user(session: AsyncSession, email: str | None = None) -> User:
+async def _seed_user(session: AsyncSession, username: str | None = None) -> User:
     """Create a user."""
     user = User(
         id=uuid.uuid4(),
-        email=email or f"u-{uuid.uuid4().hex[:8]}@example.com",
-        password_hash="",
+        username=username or f"u-{uuid.uuid4().hex[:8]}.test",
+        pin_hash="",
         full_name="U",
     )
     session.add(user)
@@ -65,6 +65,7 @@ async def _seed_school(session: AsyncSession) -> School:
         id=uuid.uuid4(),
         name=f"Colegio {uuid.uuid4().hex[:8]}",
         short_code=f"P{uuid.uuid4().hex[:6].upper()}",
+        access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
         status="active",
     )
     session.add(school)

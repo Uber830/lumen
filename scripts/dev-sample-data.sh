@@ -37,5 +37,5 @@ docker exec -i "$CONTAINER" psql -U postgres -d "$DB" -q -v ON_ERROR_STOP=1 -f -
   < "$HERE/dev-sample-data.sql" >/dev/null
 
 echo "Los datos de ejemplo quedaron listos."
-echo "  Docente:    docente01@sagcor.edu.co / lumen-dev"
-echo "  Estudiante: estudiante001@sagcor.edu.co / lumen-dev"
+echo "  Docente:    docente01 / LUMEN2 / 485213"
+echo "  Estudiante: estudiante001 / LUMEN2 / 485213"
