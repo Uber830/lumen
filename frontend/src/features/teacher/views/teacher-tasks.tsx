@@ -43,14 +43,7 @@ const COLUMNS: ActivityColumn[] = [
   { header: "", width: "160px" },
 ];
 
-export function Tareas({
-  schoolId,
-  teacherId,
-}: {
-  schoolId: string | null;
-  teacherId: string;
-}) {
-
+export function Tareas({ schoolId, teacherId }: { schoolId: string | null; teacherId: string }) {
   const myCourseSubjects = useMyCourseSubjects(schoolId, teacherId);
   const tasks = useTasks(schoolId);
 

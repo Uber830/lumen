@@ -72,7 +72,6 @@ export function Calificaciones({
   schoolId: string | null;
   studentId: string;
 }) {
-
   const [mode, setMode] = useState<ViewMode>("periodo");
   const [periodName, setPeriodName] = useState<string>("");
 
