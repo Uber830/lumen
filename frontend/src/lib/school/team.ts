@@ -21,7 +21,8 @@ export type SchoolAdmin = {
   membership_id: string;
   user_id: string;
   full_name: string;
-  email: string | null;
+  /** The text the administrator signs in with. */
+  username: string;
   joined_at: string;
   /** principal or secundario. */
   admin_role: "principal" | "secundario";
@@ -33,10 +34,11 @@ export type SchoolAdmin = {
 
 type AdminInvitation = {
   user_id: string;
-  email: string;
+  username: string;
   membership_id: string;
   admin_role: string;
-  activation_token: string | null;
+  /** The PIN of the new administrator, in clear. It is shown once. */
+  pin: string;
 };
 
 const teamKeys = {
@@ -54,7 +56,7 @@ export function useSchoolAdmins(): UseQueryResult<SchoolAdmin[], Error> {
 export function useInviteAdmin(): UseMutationResult<
   AdminInvitation,
   Error,
-  { email: string; full_name: string; admin_role: string }
+  { username: string; full_name: string; admin_role: string }
 > {
   const qc = useQueryClient();
   return useMutation({

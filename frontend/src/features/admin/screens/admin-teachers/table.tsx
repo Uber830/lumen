@@ -127,9 +127,7 @@ export function TeachersTable({
                     </td>
                     <td className={tableCellClass}>
                       <p className="font-medium text-foreground">{teacher.full_name ?? "—"}</p>
-                      <p className="text-[12px] text-muted-foreground">
-                        {teacher.email ?? "Sin correo"}
-                      </p>
+                      <p className="text-[12px] text-muted-foreground">{teacher.username}</p>
                     </td>
                     <td className={tableCellClass}>
                       <CourseSubjectChips

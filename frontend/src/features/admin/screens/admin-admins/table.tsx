@@ -79,7 +79,7 @@ export function AdminsTable({ admins, canManage, setDetail, adminToRemove }: Adm
                       <div className="min-w-0">
                         <p className="truncate font-medium text-foreground">{admin.full_name}</p>
                         <p className="truncate text-[12px] text-muted-foreground">
-                          {admin.email ?? "Sin correo"}
+                          {admin.username}
                         </p>
                       </div>
                     </div>

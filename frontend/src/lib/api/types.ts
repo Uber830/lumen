@@ -42,7 +42,8 @@ type ProfileInfo = {
 };
 
 export type SessionInfo = {
-  user: { id: string; email: string | null };
+  /** The text the person signs in with. It is unique in the platform. */
+  user: { id: string; username: string | null };
   profile: ProfileInfo | null;
   memberships: MembershipInfo[];
   platform_role: "platform_admin" | null;

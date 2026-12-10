@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ActivarRouteImport } from './routes/activar'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DocenteRouteImport } from './routes/docente'
 import { Route as EstudianteRouteImport } from './routes/estudiante'
@@ -67,11 +66,6 @@ import { Route as DocenteTareasNuevaRouteImport } from './routes/docente.tareas.
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ActivarRoute = ActivarRouteImport.update({
-  id: '/activar',
-  path: '/activar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -340,7 +334,6 @@ const DocenteTareasNuevaRoute = DocenteTareasNuevaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/activar': typeof ActivarRoute
   '/admin': typeof AdminRouteWithChildren
   '/docente': typeof DocenteRouteWithChildren
   '/estudiante': typeof EstudianteRouteWithChildren
@@ -396,7 +389,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/activar': typeof ActivarRoute
   '/icfes-bloqueado': typeof IcfesBloqueadoRoute
   '/login': typeof LoginRoute
   '/admin/administradores': typeof AdminAdministradoresRoute
@@ -446,7 +438,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/activar': typeof ActivarRoute
   '/admin': typeof AdminRouteWithChildren
   '/docente': typeof DocenteRouteWithChildren
   '/estudiante': typeof EstudianteRouteWithChildren
@@ -504,7 +495,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/activar'
     | '/admin'
     | '/docente'
     | '/estudiante'
@@ -560,7 +550,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/activar'
     | '/icfes-bloqueado'
     | '/login'
     | '/admin/administradores'
@@ -609,7 +598,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/activar'
     | '/admin'
     | '/docente'
     | '/estudiante'
@@ -666,7 +654,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ActivarRoute: typeof ActivarRoute
   AdminRoute: typeof AdminRouteWithChildren
   DocenteRoute: typeof DocenteRouteWithChildren
   EstudianteRoute: typeof EstudianteRouteWithChildren
@@ -683,13 +670,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/activar': {
-      id: '/activar'
-      path: '/activar'
-      fullPath: '/activar'
-      preLoaderRoute: typeof ActivarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -1214,7 +1194,6 @@ const SuperRouteWithChildren = SuperRoute._addFileChildren(SuperRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ActivarRoute: ActivarRoute,
   AdminRoute: AdminRouteWithChildren,
   DocenteRoute: DocenteRouteWithChildren,
   EstudianteRoute: EstudianteRouteWithChildren,

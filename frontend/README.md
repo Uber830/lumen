@@ -126,7 +126,7 @@ admin.tsx + admin.<área>.tsx  el panel del administrador de colegio
 docente.tsx + docente.<área>.tsx
 estudiante.tsx + estudiante.<área>.tsx
 super.tsx + super.<área>.tsx  el panel de plataforma
-activar.tsx                   poner la contraseña con el enlace de activación
+login.tsx                    entrar con usuario, código de colegio y PIN
 perfil.tsx + perfil.index.tsx el perfil del usuario
 ```
 
@@ -152,10 +152,11 @@ forma al código:
   `credentials: "include"`. Ante un 401 refresca la sesión una vez y repite la
   petición, para que un token de quince minutos no interrumpa al usuario.
 
-El login del sitio público (`/login`) es la pantalla nueva de acceso: valida
-el correo en el cliente, manda `remember_me`, aplica el rate limit con cuenta
-atrás y redirige según el rol (`/super`, `/admin`, `/docente`, `/estudiante`).
-El parámetro `?next=` se respeta solo si es una ruta interna.
+El login del sitio público (`/login`) es la pantalla nueva de acceso: pide las
+tres credenciales (usuario, código del colegio y PIN), las valida en el cliente,
+manda `remember_me`, aplica el rate limit con cuenta atrás y redirige según el
+rol (`/super`, `/admin`, `/docente`, `/estudiante`). El parámetro `?next=` se
+respeta solo si es una ruta interna.
 
 ---
 
@@ -227,15 +228,15 @@ harte falta:
 LD_LIBRARY_PATH=/ruta/a/las/librerias npx playwright test
 ```
 
-Las e2e entran con las cuentas de la semilla, y su contraseña **no está en
-el código**: viene del entorno, en `LUMEN_SEED_PASSWORD`. En el CI es el
-secreto `LUMEN_SEED_PASSWORD` del repositorio; en local va en el `.env` del
-frontend (copia de `.env.example`, que no se versiona), y la configuración de
-Playwright lo carga antes de empezar:
+Las e2e entran con las cuentas de la semilla, y su PIN **no está en el
+código**: viene del entorno, en `LUMEN_SEED_PIN`. En el CI es el secreto
+`LUMEN_SEED_PIN` del repositorio; en local va en el `.env` del frontend
+(copia de `.env.example`, que no se versiona), y la configuración de Playwright
+lo carga antes de empezar:
 
 ```sh
 # frontend/.env
-LUMEN_SEED_PASSWORD=<la contraseña de las cuentas semilla>
+LUMEN_SEED_PIN=<el PIN de las cuentas semilla>
 ```
 
 En Ubuntu 26.04 las que faltan son `libnss3`, `libnspr4` y `libasound2`. Si

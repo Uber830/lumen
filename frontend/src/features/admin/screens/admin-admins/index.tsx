@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button, PageHeader, SectionCard } from "@/components/ui-kit";
 import { useDeleteConfirmation } from "@/components/use-delete-confirmation";
-import { ActivationLinksCard, type ActivationLink } from "@/features/admin/activation-links";
+import { AccessDataCard, type AccessCredential } from "@/features/admin/access-data";
 import {
   useInviteAdmin,
   useRemoveAdmin,
@@ -14,7 +14,6 @@ import {
   useUpdateAdminRank,
   type SchoolAdmin,
 } from "@/lib/school/team";
-import { activationLink } from "@/lib/users/invitations";
 
 import { AdminsBulkActions } from "./bulk-actions";
 import { AdminDetailDialog } from "./detail-dialog";
@@ -32,9 +31,9 @@ export function AdministradoresPage() {
   const removeAdmin = useRemoveAdmin();
 
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
-  const [activations, setActivations] = useState<ActivationLink[]>([]);
+  const [credentials, setCredentials] = useState<AccessCredential[]>([]);
   // The administrator whose detail is open.
   const [detail, setDetail] = useState<SchoolAdmin | null>(null);
   // The rows the administrator picked: the bar acts on all of them.
@@ -59,20 +58,15 @@ export function AdministradoresPage() {
 
   async function onInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!email.trim() || !fullName.trim()) return;
+    if (!username.trim() || !fullName.trim()) return;
 
     const created = await invite.mutateAsync({
-      email: email.trim(),
+      username: username.trim(),
       full_name: fullName.trim(),
       admin_role: "secundario",
     });
-    if (created.activation_token) {
-      setActivations((prev) => [
-        { email: created.email, link: activationLink(created.activation_token!) },
-        ...prev,
-      ]);
-    }
-    setEmail("");
+    setCredentials((prev) => [{ username: created.username, pin: created.pin }, ...prev]);
+    setUsername("");
     setFullName("");
     setOpen(false);
   }
@@ -143,10 +137,10 @@ export function AdministradoresPage() {
         quitar del equipo.
       </p>
 
-      <ActivationLinksCard
-        links={activations}
+      <AccessDataCard
+        credentials={credentials}
         roleLabel="el administrador"
-        onHide={() => setActivations([])}
+        onHide={() => setCredentials([])}
       />
 
       <AdminInviteDialog
@@ -155,8 +149,8 @@ export function AdministradoresPage() {
         onInvite={onInvite}
         fullName={fullName}
         setFullName={setFullName}
-        email={email}
-        setEmail={setEmail}
+        username={username}
+        setUsername={setUsername}
         invite={invite}
       />
 

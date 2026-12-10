@@ -5,7 +5,7 @@ import { homeFor } from "@/lib/auth/guards";
 
 function session(overrides: Partial<SessionContext> = {}): SessionContext {
   return {
-    user: { id: "user-1", email: "user@example.com" },
+    user: { id: "user-1", username: "user.prueba" },
     profile: null,
     memberships: [],
     platformRole: null,

@@ -16,7 +16,8 @@ export type SchoolMemberRow = {
   membership_id: string;
   user_id: string;
   full_name: string | null;
-  email: string | null;
+  /** The text the member signs in with. */
+  username: string;
   joined_at: string;
   revoked_at: string | null;
   account_activated: boolean;
@@ -154,7 +155,7 @@ export function useSchoolSubjects(
 type UpdateMemberInput = {
   membershipId: string;
   full_name?: string;
-  email?: string;
+  username?: string;
   course_ids?: string[];
   course_subject_ids?: string[];
 };
@@ -164,7 +165,7 @@ type UpdatedMember = {
   user_id: string;
   role: string;
   full_name: string | null;
-  email: string | null;
+  username: string;
   course_ids: string[];
   course_subject_ids: string[];
 };

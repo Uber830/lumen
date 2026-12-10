@@ -7,8 +7,8 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import type { SessionInfo } from "@/lib/api/types";
 import { signIn } from "@/lib/auth/browser";
+import { isValidUsername } from "@/lib/auth/username";
 
-import { isValidEmail } from "../destination";
 import { SiteThemeToggle } from "./site-theme-toggle";
 import { CheckMark, SiteLogo, SpecPanel } from "./ui";
 
@@ -34,17 +34,25 @@ export function LoginPage({
   onSignedIn: (session: SessionInfo) => void | Promise<void>;
   contactEmail: string;
 }) {
-  const emailId = useId();
-  const passwordId = useId();
+  const usernameId = useId();
+  const codeId = useId();
+  const pinId = useId();
   const errorId = useId();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPin, setShowPin] = useState(false);
   const [state, setState] = useState<FormState>({ kind: "rest" });
 
-  const emailValid = isValidEmail(email);
+  // The three credentials: the user, the code of the school and the PIN.
+  // The code is six digits and the PIN is six characters: anything else is an
+  // obvious typo and does not have to reach the API.
+  const usernameValid = isValidUsername(username);
+  const codeValid = /^\d{6}$/.test(code.trim());
+  const pinValid = pin.trim().length >= 4;
+  const formValid = usernameValid && codeValid && pinValid;
   const sending = state.kind === "sending";
 
   // The countdown of the rate limit.
@@ -71,12 +79,17 @@ export function LoginPage({
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending || !emailValid) return;
+    if (sending || !formValid) return;
 
     setState({ kind: "sending" });
 
     try {
-      const session = await signIn({ email: email.trim(), password, remember_me: rememberMe });
+      const session = await signIn({
+        username: username.trim().toLowerCase(),
+        code: code.trim(),
+        pin: pin.trim(),
+        remember_me: rememberMe,
+      });
       await onSignedIn(session);
     } catch (error) {
       setState(toFormState(error));
@@ -166,28 +179,28 @@ export function LoginPage({
               Iniciar sesión
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-              Use el correo institucional con el que su colegio fue registrado.
+              Tres datos lo acompañan: su usuario, el código de su colegio y su PIN.
             </p>
 
             <form className="mt-9" onSubmit={onSubmit} aria-busy={sending} noValidate>
               <div>
                 <label
-                  htmlFor={emailId}
+                  htmlFor={usernameId}
                   className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2"
                 >
-                  Correo institucional
+                  Usuario
                 </label>
                 <input
-                  id={emailId}
-                  name="email"
-                  type="email"
+                  id={usernameId}
+                  name="username"
+                  type="text"
                   autoComplete="username"
                   autoFocus
                   required
                   disabled={sending}
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="nombre@colegio.edu.co"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  placeholder="lucia.ferreyra"
                   aria-invalid={message ? true : undefined}
                   aria-describedby={message ? errorId : undefined}
                   className="mt-2 w-full rounded-idx border border-line-2 bg-bg px-3.5 py-3 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
@@ -196,34 +209,60 @@ export function LoginPage({
 
               <div className="mt-5">
                 <label
-                  htmlFor={passwordId}
+                  htmlFor={codeId}
                   className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2"
                 >
-                  Contraseña
+                  Código del colegio
+                </label>
+                <input
+                  id={codeId}
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  required
+                  disabled={sending}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+                  placeholder="485213"
+                  aria-invalid={message ? true : undefined}
+                  aria-describedby={message ? errorId : undefined}
+                  className="mt-2 w-full rounded-idx border border-line-2 bg-bg px-3.5 py-3 font-mono text-[15px] tracking-[0.22em] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+                />
+              </div>
+
+              <div className="mt-5">
+                <label
+                  htmlFor={pinId}
+                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2"
+                >
+                  PIN
                 </label>
                 <div className="relative mt-2">
                   <input
-                    id={passwordId}
-                    name="password"
-                    type={showPassword ? "text" : "password"}
+                    id={pinId}
+                    name="pin"
+                    type={showPin ? "text" : "password"}
                     autoComplete="current-password"
+                    maxLength={12}
                     required
                     disabled={sending}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="••••••••"
+                    value={pin}
+                    onChange={(event) => setPin(event.target.value)}
+                    placeholder="••••••"
                     aria-invalid={message ? true : undefined}
                     aria-describedby={message ? errorId : undefined}
                     className="w-full rounded-idx border border-line-2 bg-bg px-3.5 py-3 pr-12 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    aria-pressed={showPassword}
+                    onClick={() => setShowPin((visible) => !visible)}
+                    aria-label={showPin ? "Ocultar PIN" : "Mostrar PIN"}
+                    aria-pressed={showPin}
                     className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-3 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                   >
-                    <EyeIcon visible={showPassword} />
+                    <EyeIcon visible={showPin} />
                   </button>
                 </div>
               </div>
@@ -240,12 +279,9 @@ export function LoginPage({
                   />
                   Recordarme en este equipo
                 </label>
-                <a
-                  href={`mailto:${contactEmail}?subject=Restablecer%20contrase%C3%B1a`}
-                  className="text-[14px] text-ink-2 underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  ¿Olvidó su contraseña?
-                </a>
+                <p className="text-[13px] text-ink-3">
+                  ¿Perdiste el PIN? Pídelo a la coordinación de tu colegio.
+                </p>
               </div>
 
               {message && (
@@ -278,7 +314,7 @@ export function LoginPage({
               <button
                 type="submit"
                 disabled={
-                  !emailValid || sending || (state.kind === "rate-limited" && state.secondsLeft > 0)
+                  !formValid || sending || (state.kind === "rate-limited" && state.secondsLeft > 0)
                 }
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-idx bg-ink px-5 py-3.5 font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--on-ink)] transition-colors hover:bg-[var(--ink-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -317,8 +353,8 @@ export function LoginPage({
   );
 }
 
-/** The state a failed sign-in leaves the form in. The message never says whether the email exists:
- * that answer is an account enumerator. */
+/** The state a failed sign-in leaves the form in. The message never says whether the user
+ * exists: that answer is an account enumerator. */
 function toFormState(error: unknown): FormState {
   const apiError = error instanceof ApiError ? error : findApiError(error);
 
@@ -331,7 +367,11 @@ function toFormState(error: unknown): FormState {
   }
 
   if (apiError.status === 401) {
-    return { kind: "error", message: "El correo o la contraseña no coinciden.", retryable: false };
+    return {
+      kind: "error",
+      message: "El usuario, el código o el PIN no coinciden.",
+      retryable: false,
+    };
   }
 
   if (apiError.status === 423) {

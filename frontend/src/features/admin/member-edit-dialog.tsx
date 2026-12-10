@@ -1,4 +1,4 @@
-// Opens from the drawer of a teacher or a student: name, email and, for a student, the courses; a
+// Opens from the drawer of a teacher or a student: name, user and, for a student, the courses; a
 // teacher's courses change in Asignaciones. What the form sends is what the member ends up
 // having. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
@@ -11,7 +11,8 @@ import { useSchoolCourseOptions, useUpdateMember } from "@/lib/school/community"
 type EditableMember = {
   membership_id: string;
   full_name: string | null;
-  email: string | null;
+  /** The text the member signs in with. */
+  username: string;
   course_ids?: string[];
   course_subject_ids?: string[];
 };
@@ -30,7 +31,7 @@ export function MemberEditDialog({
   const updateMember = useUpdateMember();
 
   const [fullName, setFullName] = useState(member.full_name ?? "");
-  const [email, setEmail] = useState(member.email ?? "");
+  const [username, setUsername] = useState(member.username);
   // The course of a student. The courses of a teacher are not here: they are changed in
   // Asignaciones. A student belongs to **one** course: the school has one grade per student, and a
   // student in two courses has no average and no tasks.
@@ -52,7 +53,7 @@ export function MemberEditDialog({
       await updateMember.mutateAsync({
         membershipId: member.membership_id,
         full_name: fullName.trim(),
-        email: email.trim(),
+        username: username.trim(),
         // The courses of a student are part of the form. The courses of a teacher are not: they are
         // changed in Asignaciones, where each one is a row. Not sending them leaves them as they are.
         ...(role === "student" ? { course_ids: courseId ? [courseId] : [] } : {}),
@@ -114,16 +115,23 @@ export function MemberEditDialog({
 
           <label className="block">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Correo institucional
+              Usuario
             </span>
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="nombre@colegio.edu.co"
+              minLength={3}
+              maxLength={40}
+              pattern="[a-z0-9._-]{3,40}"
+              value={username}
+              onChange={(event) => setUsername(event.target.value.toLowerCase())}
+              placeholder="nombre.apellido"
               className="mt-1.5 w-full rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors focus:border-ring"
             />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Minúsculas, números, punto, guion y guion bajo. Es con este texto que la persona
+              entra.
+            </p>
           </label>
 
           {!isTeacher && (

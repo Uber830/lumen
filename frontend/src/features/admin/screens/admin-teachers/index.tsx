@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Button, PageHeader, SectionCard } from "@/components/ui-kit";
 import { useCourseSubjects } from "@/features/academics/hooks";
 import type { SchoolMember } from "@/features/academics/types";
-import { ActivationLinksCard, type ActivationLink } from "@/features/admin/activation-links";
+import { AccessDataCard, type AccessCredential } from "@/features/admin/access-data";
 import type { CourseSubjectItem } from "@/features/admin/course-subject-chips";
 import { MemberEditDialog } from "@/features/admin/member-edit-dialog";
 import { MemberManageDialog } from "@/features/admin/member-manage-dialog";
@@ -14,7 +14,7 @@ import {
   useSchoolTeachers,
   type SchoolMemberRow,
 } from "@/lib/school/community";
-import { activationLink, useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
+import { useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
 
 import { TeachersBulkActions } from "./bulk-actions";
 import { TeacherCreateDialog } from "./create-dialog";
@@ -40,13 +40,13 @@ export function DocentesPage() {
   const updateMembership = useUpdateMembership();
 
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   // The course and the subject the new teacher is assigned to.
   const [newCourseSubjectId, setNewCourseSubjectId] = useState("");
-  // Activation links for users just created, shown so the admin can
-  // copy and share them (there is no email provider yet).
-  const [activations, setActivations] = useState<ActivationLink[]>([]);
+  // The data of access of the users just created: the username and the
+  // PIN, shown once so the admin can print the card of each person.
+  const [credentials, setCredentials] = useState<AccessCredential[]>([]);
   // The teacher whose management modal is open, and the one being edited.
   const [selectedTeacher, setSelectedTeacher] = useState<SchoolMemberRow | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<SchoolMemberRow | null>(null);
@@ -84,7 +84,8 @@ export function DocentesPage() {
       is_primary: true,
       joined_at: row.joined_at,
       full_name: row.full_name ?? "",
-      email: row.email,
+      username: row.username,
+      email: null,
       phone: null,
       avatar_url: null,
       revoked_at: row.revoked_at,
@@ -116,9 +117,9 @@ export function DocentesPage() {
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!email.trim() || !fullName.trim() || !schoolId) return;
+    if (!username.trim() || !fullName.trim() || !schoolId) return;
     const created = await invite.mutateAsync({
-      email: email.trim(),
+      username: username.trim(),
       full_name: fullName.trim(),
       role: "teacher",
       school_id: schoolId,
@@ -127,13 +128,8 @@ export function DocentesPage() {
       // assigned to it, so it has material to see from the start.
       ...(newCourseSubjectId ? { course_subject_ids: [newCourseSubjectId] } : {}),
     });
-    if (created.activation_token) {
-      setActivations((prev) => [
-        { email: created.email, link: activationLink(created.activation_token!) },
-        ...prev,
-      ]);
-    }
-    setEmail("");
+    setCredentials((prev) => [{ username: created.username, pin: created.pin }, ...prev]);
+    setUsername("");
     setFullName("");
     setNewCourseSubjectId("");
     setOpen(false);
@@ -163,10 +159,10 @@ export function DocentesPage() {
         }
       />
 
-      <ActivationLinksCard
-        links={activations}
+      <AccessDataCard
+        credentials={credentials}
         roleLabel="el docente"
-        onHide={() => setActivations([])}
+        onHide={() => setCredentials([])}
       />
 
       <TeacherCreateDialog
@@ -175,8 +171,8 @@ export function DocentesPage() {
         onCreate={onCreate}
         fullName={fullName}
         setFullName={setFullName}
-        email={email}
-        setEmail={setEmail}
+        username={username}
+        setUsername={setUsername}
         newCourseSubjectId={newCourseSubjectId}
         setNewCourseSubjectId={setNewCourseSubjectId}
         courseSubjects={courseSubjects}
@@ -239,7 +235,7 @@ export function DocentesPage() {
           member={{
             membership_id: editingTeacher.membership_id,
             full_name: editingTeacher.full_name,
-            email: editingTeacher.email,
+            username: editingTeacher.username,
             course_subject_ids: editingTeacher.course_subject_ids,
           }}
           role="teacher"

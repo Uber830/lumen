@@ -14,7 +14,8 @@ import type { SchoolBranding } from "@/lib/school/types";
 export type SessionContext = {
   user: {
     id: string;
-    email: string | null;
+    /** The text the person signs in with. */
+    username: string | null;
   };
   profile: {
     id: string;
@@ -74,7 +75,7 @@ export const getCurrentSession = createServerFn({ method: "GET" }).handler(
   },
 );
 /** Update the personal data of the signed-in user. Accepts any subset of { full_name, family_name,
- * phone, email } and writes only what was provided; an email already in use surfaces as a 409. */
+ * phone, username } and writes only what was provided; a username already in use surfaces as a 409. */
 export const updateProfile = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (typeof input !== "object" || input === null) {
@@ -84,13 +85,13 @@ export const updateProfile = createServerFn({ method: "POST" })
       full_name?: unknown;
       family_name?: unknown;
       phone?: unknown;
-      email?: unknown;
+      username?: unknown;
     };
     const out: {
       full_name?: string | null;
       family_name?: string | null;
       phone?: string | null;
-      email?: string;
+      username?: string;
     } = {};
 
     for (const key of ["full_name", "family_name", "phone"] as const) {
@@ -103,11 +104,11 @@ export const updateProfile = createServerFn({ method: "POST" })
         out[key] = trimmed && trimmed.length > 0 ? trimmed : null;
       }
     }
-    if (obj.email !== undefined) {
-      if (typeof obj.email !== "string" || obj.email.trim().length === 0) {
-        throw new Error("email must be a non-empty string");
+    if (obj.username !== undefined) {
+      if (typeof obj.username !== "string" || obj.username.trim().length === 0) {
+        throw new Error("username must be a non-empty string");
       }
-      out.email = obj.email.trim();
+      out.username = obj.username.trim().toLowerCase();
     }
     return out;
   })
@@ -118,7 +119,7 @@ export const updateProfile = createServerFn({ method: "POST" })
       full_name: string | null;
       family_name: string | null;
       phone: string | null;
-      email: string | null;
+      username: string | null;
     }> => {
       const token = readAccessToken();
       if (!token) {
@@ -130,7 +131,7 @@ export const updateProfile = createServerFn({ method: "POST" })
         full_name: updated.profile?.full_name ?? null,
         family_name: updated.profile?.family_name ?? null,
         phone: updated.profile?.phone ?? null,
-        email: updated.user?.email ?? null,
+        username: updated.user?.username ?? null,
       };
     },
   );

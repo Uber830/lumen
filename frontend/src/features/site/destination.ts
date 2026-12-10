@@ -19,7 +19,7 @@ export function safeNext(next: string | null | undefined): string | null {
   return next;
 }
 
-/** A format check, so an obvious typo does not reach the API. */
-export function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
+/** A format check, so an obvious typo does not reach the API: lower-case letters, digits, dots,
+ * hyphens and underscores. The check lives in the auth module: the login and the forms of the
+ * school share it. */
+export { isValidUsername } from "@/lib/auth/username";

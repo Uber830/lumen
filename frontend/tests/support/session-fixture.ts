@@ -8,7 +8,7 @@ export function signedInSession() {
       expires_in: 900,
     },
     session: {
-      user: { id: "1", email: "ana@colegio.edu.co" },
+      user: { id: "1", username: "ana.colegio" },
       profile: null,
       memberships: [
         {
