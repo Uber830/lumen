@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.academics.operations import create_student_enrollment, create_teacher_assignment
-from app.auth.operations import issue_activation_token
+from app.auth.operations import generate_pin, issue_user_pin
 from app.core.admin_permissions import SchoolPermission, require_permission
 from app.core.context import RequestContext
 from app.core.errors import ConflictError, NotFoundError
@@ -25,16 +25,16 @@ from app.db.session import get_db
 from app.deps import get_context
 from app.users.operations import (
     create_invited_user,
-    find_user_by_email,
+    find_user_by_username,
     get_membership,
     get_user,
     set_membership_revoked,
 )
 from app.users.schemas import (
-    ActivationLinkResponse,
     BulkInvitationFailure,
     BulkInvitationsRequest,
     BulkInvitationsResponse,
+    MemberPinResponse,
     MembershipResponse,
     MembershipUpdate,
     UserInvitationRequest,
@@ -103,9 +103,9 @@ async def bulk_invite(
 
     created: list[UserInvitationResponse] = []
     failures: list[BulkInvitationFailure] = []
-    # Duplicates within the CSV itself, caught before the database: the
+    # Duplicates within the file itself, caught before the database: the
     # unique constraint would fail with a message the admin cannot read.
-    seen_emails: set[str] = set()
+    seen_usernames: set[str] = set()
 
     rows = list(enumerate(body.invitations))
     for start in range(0, len(rows), _BULK_BATCH_SIZE):
@@ -114,7 +114,7 @@ async def bulk_invite(
             session,
             school_id,
             batch,
-            seen_emails,
+            seen_usernames,
             failures,
         )
         created.extend(batch_created)
@@ -126,7 +126,7 @@ async def _process_batch(
     session: AsyncSession,
     school_id: uuid.UUID,
     batch: list[tuple[int, UserInvitationRequest]],
-    seen_emails: set[str],
+    seen_usernames: set[str],
     failures: list[BulkInvitationFailure],
 ) -> list[UserInvitationResponse]:
     """Process one batch of invitations under a single commit.
@@ -139,13 +139,13 @@ async def _process_batch(
     staged: list[tuple[int, UserInvitationRequest]] = []
 
     for index, row in batch:
-        normalized_email = (row.email or "").strip().lower()
-        if normalized_email in seen_emails:
+        normalized_username = row.username.strip().lower()
+        if normalized_username in seen_usernames:
             failures.append(
                 BulkInvitationFailure(
                     index=str(index),
-                    email=row.email,
-                    error="Duplicate email within the uploaded file.",
+                    username=row.username,
+                    error="Duplicate username within the uploaded file.",
                 )
             )
             continue
@@ -158,12 +158,12 @@ async def _process_batch(
                 result = await _create_one_invitation(session, school_id, row)
             created.append(result)
             staged.append((index, row))
-            seen_emails.add(normalized_email)
+            seen_usernames.add(normalized_username)
         except HTTPException as exc:
             failures.append(
                 BulkInvitationFailure(
                     index=str(index),
-                    email=row.email,
+                    username=row.username,
                     error=exc.detail if isinstance(exc.detail, str) else str(exc.detail),
                 )
             )
@@ -174,7 +174,7 @@ async def _process_batch(
             failures.append(
                 BulkInvitationFailure(
                     index=str(index),
-                    email=row.email,
+                    username=row.username,
                     error="No se pudo crear la invitación.",
                 )
             )
@@ -187,11 +187,11 @@ async def _process_batch(
         await session.rollback()
         created = []
         for index, row in staged:
-            seen_emails.discard((row.email or "").strip().lower())
+            seen_usernames.discard(row.username.strip().lower())
             failures.append(
                 BulkInvitationFailure(
                     index=str(index),
-                    email=row.email,
+                    username=row.username,
                     error=f"Batch commit failed: {exc}",
                 )
             )
@@ -207,8 +207,8 @@ async def create_invitation(
 ) -> UserInvitationResponse:
     """Create a user, a profile row, and a school_memberships row.
 
-    Caller must be a school_admin. The user has no password yet: they
-    set one through the password-reset flow.
+    Caller must be a school_admin. The PIN travels in the answer so the
+    administrator can hand it over; the database keeps only its hash.
     """
     school_id = _require_school_admin(context)
     _require_admin_invite(context, body.role)
@@ -278,18 +278,19 @@ async def update_membership(
 
 
 @router.post(
-    "/memberships/{membership_id}/activation-link",
-    response_model=ActivationLinkResponse,
+    "/memberships/{membership_id}/pin",
+    response_model=MemberPinResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def create_activation_link(
+async def issue_member_pin(
     membership_id: Annotated[uuid.UUID, Path()],
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
-) -> ActivationLinkResponse:
-    """Issue a fresh activation link for a member who has not activated yet.
+) -> MemberPinResponse:
+    """Issue a new PIN for a member of the school.
 
-    A member whose account is already active has no link to share.
+    The old PIN stops working at once. The plain PIN travels only in
+    this answer: the database keeps the hash.
     """
     school_id = _require_school_admin(context)
     membership = await get_membership(session, membership_id=membership_id, school_id=school_id)
@@ -305,21 +306,14 @@ async def create_activation_link(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found.",
         )
-    if user.password_hash:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This account is already active.",
-        )
-
-    token, expires_at = await issue_activation_token(session, user.id)
+    pin = await issue_user_pin(session, user_id=user.id)
     await session.commit()
 
-    return ActivationLinkResponse(
+    return MemberPinResponse(
         membership_id=membership.id,
         user_id=user.id,
-        email=user.email,
-        activation_token=token,
-        expires_at=expires_at,
+        username=user.username,
+        pin=pin,
     )
 
 
@@ -337,20 +331,26 @@ async def _create_one_invitation(
 
     # Reject duplicates so the route returns a sensible 409 instead
     # of leaking a database error.
-    if await find_user_by_email(session, body.email) is not None:
+    if await find_user_by_username(session, body.username) is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A user with that email already exists.",
+            detail="A user with that username already exists.",
         )
+
+    # The PIN the person will type. When the administrator did not
+    # choose one, the backend issues it and returns it.
+    pin = body.pin or generate_pin()
 
     try:
         user, membership = await create_invited_user(
             session,
-            email=body.email,
+            username=body.username,
             full_name=body.full_name,
             role=body.role,
             school_id=school_id,
             is_primary=body.is_primary,
+            pin=pin,
+            email=body.email,
         )
     except ConflictError as exc:
         raise HTTPException(
@@ -358,10 +358,6 @@ async def _create_one_invitation(
             detail=exc.detail,
         ) from exc
 
-    # Single-use token for the first password, returned to the admin
-    # because there is no email provider. It is not stored: a new one
-    # invalidates the previous link.
-    activation_token, _expires_at = await issue_activation_token(session, user.id)
     await session.flush()
 
     # A student without a course has no material to see, and two courses
@@ -404,9 +400,10 @@ async def _create_one_invitation(
 
     return UserInvitationResponse(
         user_id=user.id,
+        username=user.username,
         email=user.email,
         role=body.role,
         school_id=school_id,
         membership_id=membership.id,
-        activation_token=activation_token,
+        pin=pin,
     )

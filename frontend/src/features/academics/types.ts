@@ -86,12 +86,14 @@ export type SchoolMember = {
   is_primary: boolean;
   joined_at: string;
   full_name: string;
+  /** The text the member signs in with. */
+  username: string;
   email: string | null;
   phone: string | null;
   avatar_url: string | null;
   // When the membership was deactivated, or null when active.
   revoked_at: string | null;
-  // True once the user has set a password (redeemed their activation).
+  // True once the account has a PIN: without one the person cannot sign in.
   account_activated: boolean;
   // Whether the member can reach the content of the school, and why not when they cannot. One
   // signal, not two loose badges.

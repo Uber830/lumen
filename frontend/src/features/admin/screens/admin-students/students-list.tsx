@@ -125,9 +125,7 @@ const StudentsList = ({
                   </td>
                   <td className={tableCellClass}>
                     <p className="font-medium text-foreground">{student.full_name ?? "—"}</p>
-                    <p className="text-[12px] text-muted-foreground">
-                      {student.email ?? "Sin correo"}
-                    </p>
+                    <p className="text-[12px] text-muted-foreground">{student.username}</p>
                   </td>
                   <td className={tableCellClass}>
                     {student.courses.length > 0 ? (

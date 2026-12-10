@@ -4,11 +4,10 @@
 # -----------------------------------------------------------------------------
 # The development database comes with the accounts of the seed: the
 # platform team, the administrator of the demo school, a teacher and a
-# student. This script makes sure they are usable: it resets their
-# password to `lumen-dev` and it makes sure the role and the membership
-# are there.
+# student. This script makes sure they are usable: it resets their PIN
+# to `LUMEN2` and it makes sure the role and the membership are there.
 #
-# It is the script to run when the password of one of them was changed,
+# It is the script to run when the PIN of one of them was changed,
 # when a membership was removed by hand, or when a new view needs an
 # account of a role that did not exist yet.
 #
@@ -38,21 +37,22 @@ fi
 docker exec -i "$CONTAINER" psql -U postgres -d "$DB" -q -v ON_ERROR_STOP=1 -f - \
   < "$HERE/dev-accounts.sql" >/dev/null
 
-echo "Cuentas de demostración listas (contraseña: lumen-dev):"
+echo "Cuentas de demostración listas (PIN: LUMEN2):"
 docker exec "$CONTAINER" psql -U postgres -d "$DB" -q -c "
   select
-    u.email,
+    u.username,
     coalesce(pr.role::text, m.role::text, '—') as rol,
-    coalesce(s.short_code, '—') as colegio
+    coalesce(s.short_code, '—') as colegio,
+    coalesce(s.access_code, '—') as codigo
   from public.users u
   left join public.platform_roles pr on pr.user_id = u.id
   left join public.school_memberships m on m.user_id = u.id
   left join public.schools s on s.id = m.school_id
-  where u.email in (
-    'super@lumen.co',
-    'ana.restrepo@sagcor.edu.co',
-    'docente01@sagcor.edu.co',
-    'estudiante001@sagcor.edu.co'
+  where u.username in (
+    'super',
+    'ana.restrepo',
+    'docente01',
+    'estudiante001'
   )
-  order by u.email;
+  order by u.username;
 "

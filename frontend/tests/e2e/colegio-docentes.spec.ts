@@ -18,14 +18,14 @@ test.describe("los docentes del colegio", () => {
     // The name carries the run: two runs leave two teachers behind.
     const nombre = `Docente e2e ${Date.now()}`;
     await page.getByLabel(/Nombre completo/i).fill(nombre);
-    await page.getByLabel(/Correo institucional/i).fill(`e2e.${Date.now()}@example.com`);
+    await page.getByLabel(/Usuario/i).fill(`e2e.${Date.now()}`);
     await page.getByRole("button", { name: /Crear docente/i }).click();
     // The modal of the form closes with its animation. The search is typed when it is already
     // gone: written over the modal, the value is lost and the list keeps showing every teacher.
     await page.getByRole("dialog").waitFor({ state: "hidden", timeout: 10_000 });
     // The list shows ten per page: the teacher is searched by name, so the run does not depend on
     // the page it lands on.
-    const busqueda = page.getByPlaceholder(/Buscar por nombre o correo/i);
+    const busqueda = page.getByPlaceholder(/Buscar por nombre o usuario/i);
     await busqueda.fill(nombre);
     await expect(page.getByText(nombre).first()).toBeVisible(READY);
 
@@ -60,7 +60,7 @@ test.describe("los docentes del colegio", () => {
     await expect(fila).toContainText(/7° A/);
   });
 
-  test("la ficha del docente se edita con el nombre y el correo", async ({ page }) => {
+  test("la ficha del docente se edita con el nombre y el usuario", async ({ page }) => {
     await login(page, ADMIN, /\/admin/);
     await openPanel(page, "/admin/docentes");
 
@@ -70,7 +70,7 @@ test.describe("los docentes del colegio", () => {
       .click();
     await expect(page.getByRole("dialog").last()).toBeVisible(READY);
 
-    // The edit form has two fields and nothing else: the name and the email. The subjects are
+    // The edit form has two fields and nothing else: the name and the user. The subjects are
     // changed in Asignaciones.
     await page
       .getByRole("button", { name: /^Editar$/i })
@@ -79,7 +79,7 @@ test.describe("los docentes del colegio", () => {
     const formulario = page.getByRole("dialog").last();
     await expect(formulario.getByRole("heading", { name: "Editar docente" })).toBeVisible(READY);
     await expect(formulario.getByLabel(/Nombre completo/i)).toBeVisible();
-    await expect(formulario.getByLabel(/Correo institucional/i)).toBeVisible();
+    await expect(formulario.getByLabel(/Usuario/i)).toBeVisible();
     // The course of a student is not here, and neither are the subjects.
     await expect(formulario.locator("input[type=radio]")).toHaveCount(0);
     await expect(formulario.locator("input")).toHaveCount(2);

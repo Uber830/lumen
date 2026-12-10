@@ -82,8 +82,8 @@ async def _add_student(session_factory, school: SchoolFixture) -> uuid.UUID:
         session.add(
             User(
                 id=student_id,
-                email=f"other-{student_id.hex[:8]}@example.com",
-                password_hash="",
+                username=f"other-{student_id.hex[:8]}.test",
+                pin_hash="",
                 full_name="Other Student",
             )
         )

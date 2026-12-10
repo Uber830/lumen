@@ -237,6 +237,7 @@ async def test_the_piece_of_another_school_does_not_exist(client, library, sessi
                 id=other_school_id,
                 name=f"Otro colegio {other_school_id.hex[:8]}",
                 short_code=f"O{other_school_id.hex[:6].upper()}",
+                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                 status="active",
             )
         )

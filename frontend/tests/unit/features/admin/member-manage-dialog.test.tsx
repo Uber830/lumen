@@ -16,12 +16,11 @@ vi.mock("@/lib/users/invitations", () => ({
     isPending: false,
     error: null,
   }),
-  useCreateActivationLink: () => ({
+  useIssueMemberPin: () => ({
     mutateAsync: mocks.mutateAsync,
     isPending: false,
     error: null,
   }),
-  activationLink: (token: string) => `http://localhost/activar?token=${token}`,
 }));
 
 function member(overrides: Partial<SchoolMember> = {}): SchoolMember {
@@ -33,7 +32,8 @@ function member(overrides: Partial<SchoolMember> = {}): SchoolMember {
     is_primary: true,
     joined_at: "2026-11-01T00:00:00Z",
     full_name: "Docente Pendiente",
-    email: "pendiente@colegio.edu",
+    username: "docente.pendiente",
+    email: null,
     phone: null,
     avatar_url: null,
     revoked_at: null,
@@ -60,40 +60,30 @@ describe("MemberManageDialog", () => {
     mocks.mutateAsync.mockClear();
   });
 
-  it("does not keep a link: it offers to generate one", async () => {
-    // The link is not stored, so the admin always asks for a new one.
+  it("does not keep the PIN: it offers to issue one", async () => {
+    // The PIN is not stored, so the admin always asks for a new one.
     const { container, cleanup } = await render();
 
-    expect(container.textContent).toContain("Enlace de activación");
-    expect(container.textContent).toContain("Generar enlace de activación");
-    expect(container.textContent).not.toContain("token-123");
+    expect(container.textContent).toContain("PIN de acceso");
+    expect(container.textContent).toContain("Emitir PIN de acceso");
+    expect(container.textContent).not.toContain("pin-nuevo");
 
     await cleanup();
   });
 
-  it("hides the link once the account is activated", async () => {
-    const { container, cleanup } = await render({
-      member: member({ account_activated: true }),
-    });
-
-    expect(container.textContent).not.toContain("Enlace de activación");
-
-    await cleanup();
-  });
-
-  it("shows the link right after it is generated", async () => {
-    mocks.mutateAsync.mockResolvedValueOnce({ activation_token: "token-nuevo" });
+  it("shows the PIN right after it is issued", async () => {
+    mocks.mutateAsync.mockResolvedValueOnce({ pin: "pin-nuevo" });
 
     const { container, cleanup } = await render();
 
     const button = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Generar enlace de activación",
+      (b) => b.textContent === "Emitir PIN de acceso",
     );
     await act(async () => {
       button?.click();
     });
 
-    expect(container.textContent).toContain("token-nuevo");
+    expect(container.textContent).toContain("pin-nuevo");
 
     await cleanup();
   });
@@ -107,7 +97,8 @@ describe("MemberManageDialog", () => {
       }),
     });
 
-    expect(container.textContent).toContain("Correo");
+    expect(container.textContent).toContain("Usuario");
+    expect(container.textContent).toContain("docente.pendiente");
     expect(container.textContent).toContain("Ingreso");
     expect(container.textContent).toContain("Acceso");
     expect(container.textContent).toContain("Activado");

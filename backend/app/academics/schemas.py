@@ -265,6 +265,8 @@ class SchoolMemberOut(BaseModel):
     is_primary: bool
     joined_at: datetime
     full_name: str
+    # The text the member signs in with.
+    username: str = ""
     email: str | None = None
     phone: str | None = None
     # The profile picture, when the member has one. The lists show it
@@ -272,8 +274,8 @@ class SchoolMemberOut(BaseModel):
     avatar_url: str | None = None
     # When the membership was revoked (deactivated), or None when active.
     revoked_at: datetime | None = None
-    # True once the user has set a password; an invited user who never
-    # redeemed their activation link has no password yet.
+    # True once the user has a PIN; without one the person cannot
+    # sign in.
     account_activated: bool = True
 
 

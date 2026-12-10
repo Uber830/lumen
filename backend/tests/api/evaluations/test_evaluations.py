@@ -832,8 +832,8 @@ async def _seed_classmate(
         session.add(
             User(
                 id=student_id,
-                email=f"companero-{student_id.hex[:8]}@example.com",
-                password_hash="",
+                username=f"companero-{student_id.hex[:8]}.test",
+                pin_hash="",
                 full_name="Companero",
             )
         )

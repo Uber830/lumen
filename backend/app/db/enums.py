@@ -40,6 +40,10 @@ class SchoolRole(StrEnum):
     SCHOOL_ADMIN = "school_admin"
     TEACHER = "teacher"
     STUDENT = "student"
+    # The platform team inside a school, with read-only access. It is
+    # given for support work, it expires on its own and it is recorded
+    # in the audit trail.
+    SUPPORT = "support"
 
 
 class SchoolAdminRole(StrEnum):

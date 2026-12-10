@@ -54,13 +54,11 @@ async def _seed_plans(engine) -> None:
 async def _admin_with_school(client, engine, platform_admin, prefix: str) -> str:
     """Create a school with its administrator, the way the platform does.
 
-    The platform team creates the school and the administrator's
-    account; the account is pending, and the activation link is what
-    lets the administrator set its password. Returns the token of the
-    signed-in administrator.
+    The platform team creates the school, the administrator's account
+    and the data of access: the username, the PIN and the code of the
+    school. Returns the token of the signed-in administrator.
     """
     await _seed_plans(engine)
-    email = f"{prefix}-{uuid.uuid4().hex[:8]}@example.com"
     response = client.post(
         "/v1/platform/schools",
         headers=platform_admin,
@@ -68,22 +66,19 @@ async def _admin_with_school(client, engine, platform_admin, prefix: str) -> str
             "school_name": f"Colegio {uuid.uuid4().hex[:8]}",
             "short_code": f"{prefix.upper()}{uuid.uuid4().hex[:6].upper()}",
             "plan_code": "basico",
-            "admin_email": email,
+            "admin_username": f"{prefix}-{uuid.uuid4().hex[:8]}",
             "admin_name": "Admin",
         },
     )
     assert response.status_code == 201, response.text
 
-    activated = client.post(
-        "/v1/auth/reset-password",
-        json={
-            "token": response.json()["activation_token"],
-            "password": "a good password",
-        },
+    access = response.json()
+    body = sign_in(
+        client,
+        username=access["admin_username"],
+        code=access["access_code"],
+        pin=access["admin_pin"],
     )
-    assert activated.status_code == 200, activated.text
-
-    body = sign_in(client, email=email, password="a good password")
     return body["tokens"]["access_token"]
 
 
@@ -122,11 +117,39 @@ async def test_the_session_carries_the_school_branding(client, engine, platform_
     assert school["id"] == me.json()["primary_school_id"]
 
 
-async def test_the_session_has_no_school_without_a_membership(client, engine, make_user):
-    """A user without a school gets no branding, and the app is fine."""
-    email = f"nosch-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Admin")
-    body = sign_in(client, email=email, password="a good password")
+async def test_the_session_has_no_school_without_a_membership(client, engine):
+    """The platform team belongs to no school: the session has no branding.
+
+    It signs in with the code of the platform, not with the code of a
+    school, so it has no membership and no branding.
+    """
+    from app.config import get_settings
+    from app.db.enums import PlatformRoleKind
+    from app.db.models import PlatformRole
+    from tests.support.users import create_test_user
+
+    username = f"nosch-{uuid.uuid4().hex[:8]}.test"
+    user_id = create_test_user(
+        engine,
+        username=username,
+        pin="a good pin",
+        full_name="Platform",
+    )
+    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        session.add(
+            PlatformRole(
+                user_id=uuid.UUID(user_id),
+                role=PlatformRoleKind.PLATFORM_ADMIN,
+            )
+        )
+        await session.commit()
+
+    body = sign_in(
+        client,
+        username=username,
+        code=get_settings().platform_access_code,
+        pin="a good pin",
+    )
     token = body["tokens"]["access_token"]
 
     me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
@@ -146,7 +169,6 @@ async def test_the_login_response_carries_the_branding_too(client, engine, platf
     )
 
     # The administrator signs in again with the same credentials.
-    email = f"relog-{uuid.uuid4().hex[:8]}@example.com"
     response = client.post(
         "/v1/platform/schools",
         headers=platform_admin,
@@ -154,22 +176,20 @@ async def test_the_login_response_carries_the_branding_too(client, engine, platf
             "school_name": f"Colegio {uuid.uuid4().hex[:8]}",
             "short_code": f"RL{uuid.uuid4().hex[:6].upper()}",
             "plan_code": "basico",
-            "admin_email": email,
+            "admin_username": f"relog-{uuid.uuid4().hex[:8]}",
             "admin_name": "Admin",
         },
     )
     assert response.status_code == 201, response.text
-    client.post(
-        "/v1/auth/reset-password",
-        json={
-            "token": response.json()["activation_token"],
-            "password": "a good password",
-        },
-    )
+    access = response.json()
 
     login = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "a good password"},
+        json={
+            "username": access["admin_username"],
+            "code": access["access_code"],
+            "pin": access["admin_pin"],
+        },
     )
     assert login.status_code == 200, login.text
     assert login.json()["session"]["school"] is not None

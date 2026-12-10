@@ -57,6 +57,7 @@ async def other_school(engine) -> AsyncGenerator[uuid.UUID, None]:
                 id=school_id,
                 name=f"Otro colegio {school_id.hex[:8]}",
                 short_code=f"O{school_id.hex[:6].upper()}",
+                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                 status="active",
             )
         )
@@ -96,8 +97,8 @@ async def simulators(engine, seeded_school, other_school):
         session.add(
             User(
                 id=student_id,
-                email=f"estudiante.{student_id.hex[:8]}@example.com",
-                password_hash="hash",
+                username=f"estudiante.{student_id.hex[:8]}.test",
+                pin_hash="hash",
                 full_name="Mateo Rojas",
             )
         )

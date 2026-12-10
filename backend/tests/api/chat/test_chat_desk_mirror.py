@@ -174,8 +174,8 @@ async def _second_teacher(session_factory, school) -> uuid.UUID:
         session.add(
             User(
                 id=teacher_id,
-                email=f"colega-{teacher_id.hex[:8]}@example.com",
-                password_hash="",
+                username=f"colega-{teacher_id.hex[:8]}.test",
+                pin_hash="",
                 full_name="Colega",
             )
         )
@@ -291,7 +291,7 @@ async def test_the_platform_team_does_not_mirror_itself_into_the_desk(
     # reach the desk.
     async with session_factory() as session:
         platform_user = (
-            await session.execute(select(User).where(User.email == "platform@example.com"))
+            await session.execute(select(User).where(User.username == "platform.test"))
         ).scalar_one()
         session.add(
             SchoolMembership(

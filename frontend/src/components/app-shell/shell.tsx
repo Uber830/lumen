@@ -103,7 +103,7 @@ export function AppShell({
     entitlement.data.includes_icfes,
   );
 
-  const displayName = session.profile?.full_name ?? session.user.email ?? "Usuario";
+  const displayName = session.profile?.full_name ?? session.user.username ?? "Usuario";
   const caption = (() => {
     if (role === "super") return "Equipo Lumen";
     if (role === "admin") return "Administrador";

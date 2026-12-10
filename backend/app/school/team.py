@@ -30,8 +30,8 @@ async def list_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dict[
             SchoolMembership.revoked_at,
             SchoolMembership.joined_at,
             Profile.full_name,
-            User.email,
-            User.password_hash,
+            User.username,
+            User.pin_hash,
         )
         .outerjoin(Profile, Profile.id == SchoolMembership.user_id)
         .join(User, User.id == SchoolMembership.user_id)
@@ -51,20 +51,20 @@ async def list_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dict[
             revoked_at,
             joined_at,
             full_name,
-            email,
-            password_hash,
+            username,
+            pin_hash,
         ) = row
         rank = admin_role or SchoolAdminRole.PRINCIPAL
         admins.append(
             {
                 "membership_id": str(membership_id),
                 "user_id": str(user_id),
-                "full_name": full_name or (email or "Administrador"),
-                "email": email,
+                "full_name": full_name or username,
+                "username": username,
                 "joined_at": joined_at,
                 "admin_role": rank.value,
                 "status": "inactivo" if revoked_at is not None else "activo",
-                "account_activated": bool(password_hash),
+                "account_activated": bool(pin_hash),
                 # The string is the contract with the interface; the
                 # label is what the person reads.
                 "permissions": [

@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     # How many failed attempts lock the account, and for how long.
     login_lock_threshold: int = Field(default=10, ge=1, le=100)
     login_lock_minutes: int = Field(default=15, ge=1, le=1440)
+    # The access code of the platform team: six digits that let the
+    # Lumen team sign in without belonging to a school. The default is
+    # for the development database only; the production check refuses
+    # it.
+    platform_access_code: str = "000000"
 
     # -----------------------------------------------------------------------
     # Derived helpers
@@ -199,6 +204,13 @@ class Settings(BaseSettings):
             )
         if not self.database_url and not self.database_url_override:
             raise RuntimeError(f"DATABASE_URL is required in {self.environment}.")
+        if self.platform_access_code == "000000" or len(self.platform_access_code) < 6:
+            raise RuntimeError(
+                "PLATFORM_ACCESS_CODE is missing, still holds the development "
+                "default or is shorter than 6 characters. It is the access code "
+                "of the platform team: set a random one before running in "
+                f"{self.environment}."
+            )
 
 
 @lru_cache(maxsize=1)

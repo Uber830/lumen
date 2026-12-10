@@ -68,8 +68,8 @@ async def community(engine, seeded_school):
         session.add(
             User(
                 id=teacher_id,
-                email=f"docente.{teacher_id.hex[:8]}@example.com",
-                password_hash="hash",
+                username=f"docente.{teacher_id.hex[:8]}.test",
+                pin_hash="hash",
                 full_name="Lucia Ferreyra",
                 email_verified=True,
             )
@@ -77,8 +77,8 @@ async def community(engine, seeded_school):
         session.add(
             User(
                 id=student_id,
-                email=f"estudiante.{student_id.hex[:8]}@example.com",
-                password_hash="hash",
+                username=f"estudiante.{student_id.hex[:8]}.test",
+                pin_hash="hash",
                 full_name="Mateo Rojas",
                 email_verified=True,
             )
@@ -191,14 +191,15 @@ async def test_the_teachers_are_the_ones_of_the_school(client, engine, seeded_sc
                 id=other_school_id,
                 name=f"Otro colegio {other_school_id.hex[:8]}",
                 short_code=f"O{other_school_id.hex[:6].upper()}",
+                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                 status="active",
             )
         )
         session.add(
             User(
                 id=other_teacher_id,
-                email="docente.ajeno@example.com",
-                password_hash="hash",
+                username="docente.ajeno.test",
+                pin_hash="hash",
                 full_name="Docente ajeno",
             )
         )

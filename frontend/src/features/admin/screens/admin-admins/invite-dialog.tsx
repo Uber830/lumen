@@ -18,8 +18,8 @@ type AdminInviteDialogProps = {
   onInvite: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   fullName: string;
   setFullName: Dispatch<SetStateAction<string>>;
-  email: string;
-  setEmail: Dispatch<SetStateAction<string>>;
+  username: string;
+  setUsername: Dispatch<SetStateAction<string>>;
   invite: InviteAdminResult;
 };
 
@@ -29,8 +29,8 @@ export function AdminInviteDialog({
   onInvite,
   fullName,
   setFullName,
-  email,
-  setEmail,
+  username,
+  setUsername,
   invite,
 }: AdminInviteDialogProps) {
   return (
@@ -62,16 +62,23 @@ export function AdminInviteDialog({
             </label>
             <label className="block">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Correo institucional
+                Usuario
               </span>
               <input
-                type="email"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@colegio.edu"
+                minLength={3}
+                maxLength={40}
+                pattern="[a-z0-9._-]{3,40}"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                placeholder="carlos.mendoza"
                 className="mt-1.5 w-full rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
               />
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Minúsculas, números, punto, guion y guion bajo. Es con este texto que la persona
+                entra.
+              </p>
             </label>
 
             {/* The rank is not a choice: the school has one principal

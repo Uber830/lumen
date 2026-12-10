@@ -4,7 +4,7 @@ import { destinationForSession, safeNext } from "@/features/site/destination";
 import type { SessionInfo } from "@/lib/api/types";
 
 const session = (overrides: Partial<SessionInfo> = {}): SessionInfo => ({
-  user: { id: "1", email: "ana@colegio.edu.co" },
+  user: { id: "1", username: "ana.colegio" },
   profile: null,
   memberships: [],
   platform_role: null,

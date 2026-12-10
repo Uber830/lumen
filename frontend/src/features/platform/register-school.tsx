@@ -12,7 +12,8 @@ import {
 import { useRegisterSchool } from "@/lib/platform/hooks";
 import type { RegisteredSchool } from "@/lib/platform/types";
 
-/** Default plan; the answer carries the activation link of the admin. */
+/** Default plan; the answer carries the data of access of the admin: the username, the PIN and
+ * the code of the school. */
 export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () => void }) {
   const register = useRegisterSchool();
 
@@ -20,7 +21,7 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
   const [city, setCity] = useState("");
   const [code, setCode] = useState("");
   const [adminName, setAdminName] = useState("");
-  const [adminEmail, setAdminEmail] = useState("");
+  const [adminUsername, setAdminUsername] = useState("");
   const [created, setCreated] = useState<RegisteredSchool | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -29,14 +30,14 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
     setCity("");
     setCode("");
     setAdminName("");
-    setAdminEmail("");
+    setAdminUsername("");
     setCreated(null);
     setProblem(null);
     register.reset();
   }
 
   async function onSubmit() {
-    if (!name.trim() || !adminName.trim() || !adminEmail.trim()) {
+    if (!name.trim() || !adminName.trim() || !adminUsername.trim()) {
       setProblem("Completa el nombre del colegio y los datos de su administrador.");
       return;
     }
@@ -45,7 +46,7 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
       const school = await register.mutateAsync({
         school_name: name.trim(),
         short_code: (code.trim() || name.trim()).slice(0, 16),
-        admin_email: adminEmail.trim(),
+        admin_username: adminUsername.trim().toLowerCase(),
         admin_name: adminName.trim(),
         city: city.trim() || null,
       });
@@ -79,22 +80,27 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
             <p className="flex items-start gap-2 rounded-lg border border-success/40 bg-success-soft px-3 py-2 text-xs text-success">
               <Check className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.9} aria-hidden />
               <span>
-                El colegio quedó registrado. Comparte este enlace de activación con{" "}
-                {created.admin_email}: es lo que le da acceso al primer inicio de sesión.
+                El colegio quedó registrado. Entregá esta tarjeta a {created.admin_username}: con
+                estos tres datos entra al panel.
               </span>
             </p>
-            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
-              <code className="code-cell break-all text-xs">{created.activation_token}</code>
-            </div>
+            <dl className="space-y-2 rounded-lg border border-border bg-muted/40 px-3 py-3">
+              <div>
+                <dt className="text-xs text-muted-foreground">Usuario</dt>
+                <dd className="code-cell break-all text-xs">{created.admin_username}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">PIN</dt>
+                <dd className="code-cell break-all text-xs">{created.admin_pin}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Código del colegio</dt>
+                <dd className="code-cell break-all text-xs">{created.access_code}</dd>
+              </div>
+            </dl>
             <p className="text-xs text-muted-foreground">
-              El enlace vence el{" "}
-              {new Date(created.activation_expires_at).toLocaleString("es-CO", {
-                day: "2-digit",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-              .
+              El PIN se muestra una sola vez: anótalo en la tarjeta de acceso. El código del colegio
+              lo escriben todos los miembros.
             </p>
           </div>
         ) : (
@@ -140,14 +146,19 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
             </label>
 
             <label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="text-xs font-medium">Correo del administrador *</span>
+              <span className="text-xs font-medium">Usuario del administrador *</span>
               <input
-                type="email"
-                value={adminEmail}
-                onChange={(event) => setAdminEmail(event.target.value)}
-                placeholder="coordinacion@colegio.edu.co"
+                type="text"
+                maxLength={40}
+                pattern="[a-z0-9._-]{3,40}"
+                value={adminUsername}
+                onChange={(event) => setAdminUsername(event.target.value.toLowerCase())}
+                placeholder="coordinacion.colegio"
                 className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
               />
+              <span className="text-[11px] text-muted-foreground">
+                Minúsculas, números, punto, guion y guion bajo.
+              </span>
             </label>
 
             <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:col-span-2">

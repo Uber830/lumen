@@ -1,23 +1,32 @@
 """Authentication operations: the business logic behind the auth endpoints, as
 plain functions over an `AsyncSession`.
 
-Two rules shape everything here: never leak whether an account exists (login and
-forgot-password answer the same either way), and a password change revokes every
-session of the user.
+Three rules shape everything here:
+
+- the platform does not handle email: a person signs in with three
+  things — the username that says who they are, the code of their
+  school that says where they enter, and the personal PIN that says
+  it is really them;
+- never leak whether an account exists: every failure answers the
+  same way and costs about the same;
+- the PIN is shown once, when it is issued, and can be re-issued by
+  whoever administers the school.
 """
 
 from __future__ import annotations
 
+import secrets
+import unicodedata
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AuthenticationError, ConflictError, NotFoundError, ValidationError
-from app.core.security import hash_password, needs_rehash, verify_password
+from app.core.security import hash_pin, needs_rehash, verify_pin
 from app.core.tokens import (
     IssuedToken,
     create_access_token,
@@ -28,7 +37,6 @@ from app.core.tokens import (
 from app.db.enums import SchoolRole
 from app.db.models import (
     AcademicPeriod,
-    PasswordResetToken,
     PlatformRole,
     Profile,
     RefreshToken,
@@ -37,10 +45,23 @@ from app.db.models import (
     User,
 )
 
-PASSWORD_RESET_TTL = timedelta(hours=1)
-# How long an activation link stays valid: longer than a password-reset link,
-# because the admin shares it with a person who may take a day to open their mailbox.
-ACTIVATION_LINK_TTL = timedelta(days=7)
+# The answer every failed sign-in gets. It never says which of the
+# three credentials was wrong, nor whether the account exists.
+INVALID_CREDENTIALS = "El usuario, el código o el PIN no coinciden."
+
+# The alphabet of the PIN: no 0/O and no 1/I, so the code can be read
+# from a printed card without a mistake.
+PIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+# How long a PIN is.
+PIN_LENGTH = 6
+
+# How long an access code of a school is.
+ACCESS_CODE_LENGTH = 6
+
+# The shape a username has to have: lower-case letters, digits and
+# three separators. It is what the person types, so it stays short.
+USERNAME_PATTERN = r"^[a-z0-9._-]{3,40}$"
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +79,7 @@ class UserSession:
     """The context the frontend needs after signing in."""
 
     user_id: uuid.UUID
-    email: str
+    username: str
     profile: Profile | None
     memberships: list[SchoolMembership]
     platform_role: str | None
@@ -78,20 +99,89 @@ class UserSession:
 
 
 # ---------------------------------------------------------------------------
-# Lookup
+# Credentials
 # ---------------------------------------------------------------------------
 
 
-async def find_user_by_email(session: AsyncSession, email: str) -> User | None:
-    """Return the user with this email, case-insensitively.
+def generate_access_code(length: int = ACCESS_CODE_LENGTH) -> str:
+    """A random code for a school: the digits that identify it on sign-in.
 
-    The column is lower-cased too, not only the value: a row a legacy import left
-    with mixed case is still found, or the account would be locked out of its own
-    login and password reset.
+    It is drawn from the digits, not from the letters, so it is easy to
+    read out and to type on a phone.
     """
-    normalized = email.strip().lower()
-    result = await session.execute(select(User).where(func.lower(User.email) == normalized))
+    return "".join(secrets.choice("0123456789") for _ in range(length))
+
+
+def generate_pin(length: int = PIN_LENGTH) -> str:
+    """A random PIN: the personal secret of one person.
+
+    It is shown once, when it is issued, and it is never stored in
+    clear: only its hash lives in the database.
+    """
+    return "".join(secrets.choice(PIN_ALPHABET) for _ in range(length))
+
+
+def normalize_username(value: str) -> str:
+    """The canonical form of a username: lower case and without spaces.
+
+    The pattern is checked by the caller: this function only shapes the
+    value.
+    """
+    return value.strip().lower()
+
+
+def username_from_name(full_name: str) -> str:
+    """A username candidate built from the name of a person.
+
+    "Ana Restrepo" becomes "ana.restrepo". The accents are dropped and
+    the separators that are not allowed are replaced by a dot, so the
+    result has the shape of a username.
+    """
+    words = [w for w in unicodedata.normalize("NFKD", full_name).split() if w]
+    cleaned: list[str] = []
+    for word in words:
+        plain = "".join(ch for ch in word if not unicodedata.combining(ch))
+        plain = "".join(ch if (ch.isalnum() or ch in "._-") else "" for ch in plain)
+        if plain:
+            cleaned.append(plain.lower())
+    candidate = ".".join(cleaned)
+    return candidate[:40] if len(candidate) >= 3 else ""
+
+
+def is_valid_username(value: str) -> bool:
+    """Whether a username has the shape the product expects."""
+    import re
+
+    return bool(re.fullmatch(USERNAME_PATTERN, value))
+
+
+async def find_user_by_username(session: AsyncSession, username: str) -> User | None:
+    """Return the user with this username, case-insensitively.
+
+    The column is lower-cased when it is written, but the lookup
+    normalizes too: a row a legacy import left with mixed case is still
+    found, or the account would be locked out of its own login.
+    """
+    normalized = normalize_username(username)
+    result = await session.execute(select(User).where(func.lower(User.username) == normalized))
     return result.scalar_one_or_none()
+
+
+async def find_school_by_access_code(session: AsyncSession, code: str) -> School | None:
+    """Return the school this access code identifies, or None."""
+    normalized = code.strip()
+    if not normalized:
+        return None
+    result = await session.execute(select(School).where(School.access_code == normalized))
+    return result.scalar_one_or_none()
+
+
+async def has_platform_role(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """Whether the user is part of the platform team."""
+    result = await session.execute(
+        select(PlatformRole.user_id).where(PlatformRole.user_id == user_id).limit(1)
+    )
+    return result.scalar_one_or_none() is not None
 
 
 async def get_user(session: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -139,7 +229,7 @@ async def load_session_context(
 
     return UserSession(
         user_id=user.id,
-        email=user.email,
+        username=user.username,
         profile=profile,
         memberships=memberships,
         platform_role=platform_role.role.value if platform_role else None,
@@ -192,12 +282,12 @@ async def update_profile(
     user_id: uuid.UUID,
     changes: dict[str, object],
 ) -> User:
-    """Apply a partial update to a user's profile and/or email.
+    """Apply a partial update to a user's profile.
 
-    ``changes`` is what the caller actually sent (``model_dump(exclude_unset=True)``), so
+    `changes` is what the caller actually sent (`model_dump(exclude_unset=True)`), so
     an omitted field is untouched and an explicit null clears it. full_name is NOT
-    NULL, so a null or blank is ignored. email is globally unique: an address another
-    account already uses raises ConflictError. Returns the user, profile refreshed.
+    NULL, so a null or blank is ignored. The username is the way the person
+    signs in, so it is checked for uniqueness. Returns the user, profile refreshed.
     """
     user = await get_user(session, user_id)
     if user is None:
@@ -208,17 +298,23 @@ async def update_profile(
     if profile is None:
         raise NotFoundError("Profile not found.")
 
-    # --- Email (on the user, unique) -----------------------------------
-    if "email" in changes:
-        new_email = changes["email"]
-        if new_email is None or not str(new_email).strip():
-            raise ValidationError("Email cannot be empty.", code="invalid_email")
-        normalized = str(new_email).strip().lower()
-        if normalized != user.email:
-            existing = await find_user_by_email(session, normalized)
+    # --- Username (on the user, unique) --------------------------------
+    if "username" in changes:
+        new_username = changes["username"]
+        if new_username is None or not str(new_username).strip():
+            raise ValidationError("The username cannot be empty.", code="invalid_username")
+        normalized = normalize_username(str(new_username))
+        if not is_valid_username(normalized):
+            raise ValidationError(
+                "The username can only have lower-case letters, digits, dots, "
+                "hyphens and underscores.",
+                code="invalid_username",
+            )
+        if normalized != user.username:
+            existing = await find_user_by_username(session, normalized)
             if existing is not None and existing.id != user_id:
-                raise ConflictError("A user with that email already exists.")
-            user.email = normalized
+                raise ConflictError("A user with that username already exists.")
+            user.username = normalized
 
     # --- Profile fields ------------------------------------------------
     if "full_name" in changes:
@@ -234,7 +330,7 @@ async def update_profile(
         await session.flush()
     except IntegrityError as exc:
         await session.rollback()
-        raise ConflictError("A user with that email already exists.") from exc
+        raise ConflictError("A user with that username already exists.") from exc
 
     return user
 
@@ -247,27 +343,38 @@ async def update_profile(
 async def create_user(
     session: AsyncSession,
     *,
-    email: str,
+    username: str,
     full_name: str,
-    password: str | None = None,
+    pin: str | None = None,
+    email: str | None = None,
 ) -> User:
     """Create a user and their profile.
 
-    Nobody signs up on their own: the platform team creates the accounts, with a
-    password or pending the activation link. Raises ConflictError when the email is
-    already registered.
+    Nobody signs up on their own: the platform team or the school
+    administrator creates the accounts. The username is the way the
+    person signs in, so it has to be unique; the PIN is stored hashed.
+    Raises ConflictError when the username is already taken.
     """
-    normalized = email.strip().lower()
+    normalized = normalize_username(username)
+    if not is_valid_username(normalized):
+        raise ValidationError(
+            "The username can only have lower-case letters, digits, dots, hyphens and underscores.",
+            code="invalid_username",
+        )
 
-    existing = await find_user_by_email(session, normalized)
+    existing = await find_user_by_username(session, normalized)
     if existing is not None:
-        raise ConflictError("A user with that email already exists.")
+        raise ConflictError("A user with that username already exists.")
+
+    normalized_email = email.strip().lower() if email and email.strip() else None
 
     user = User(
         id=uuid.uuid4(),
-        email=normalized,
-        # A pending account has no password yet: it sets one through the activation link.
-        password_hash=hash_password(password) if password else "",
+        username=normalized,
+        email=normalized_email,
+        # An account without a PIN cannot sign in yet: whoever creates it
+        # issues the PIN right away.
+        pin_hash=hash_pin(pin) if pin else "",
         full_name=full_name,
         email_verified=False,
     )
@@ -284,9 +391,48 @@ async def create_user(
         await session.flush()
     except IntegrityError as exc:
         await session.rollback()
-        raise ConflictError("A user with that email already exists.") from exc
+        raise ConflictError("A user with that username already exists.") from exc
 
     return user
+
+
+async def issue_user_pin(session: AsyncSession, *, user_id: uuid.UUID) -> str:
+    """Issue a new PIN for a person and return it in clear.
+
+    The plaintext travels only in this answer: the database keeps the
+    hash. The previous PIN stops working at once.
+    """
+    user = await get_user(session, user_id)
+    if user is None:
+        raise NotFoundError("User not found.")
+
+    pin = generate_pin()
+    user.pin_hash = hash_pin(pin)
+    await session.flush()
+    return pin
+
+
+async def set_user_pin(session: AsyncSession, *, user_id: uuid.UUID, pin: str) -> None:
+    """Set the PIN of a person to a known value."""
+    user = await get_user(session, user_id)
+    if user is None:
+        raise NotFoundError("User not found.")
+    user.pin_hash = hash_pin(pin)
+    await session.flush()
+
+
+async def unique_username(session: AsyncSession, candidate: str) -> str:
+    """A username that is free, numbered when the candidate is taken."""
+    normalized = normalize_username(candidate)
+    if not is_valid_username(normalized):
+        normalized = "usuario"
+    if await find_user_by_username(session, normalized) is None:
+        return normalized
+    for suffix in range(2, 100):
+        option = f"{normalized[:36]}{suffix}"
+        if await find_user_by_username(session, option) is None:
+            return option
+    raise ConflictError("Could not find a free username for this account.")
 
 
 # ---------------------------------------------------------------------------
@@ -297,37 +443,50 @@ async def create_user(
 async def authenticate(
     session: AsyncSession,
     *,
-    email: str,
-    password: str,
+    username: str,
+    code: str,
+    pin: str,
+    platform_code: str,
 ) -> User:
-    """Verify a password and return the user.
+    """Verify the three credentials and return the user.
 
-    Raises AuthenticationError with a generic message: it never says whether the
-    email or the password was wrong.
+    The username says *who* the person is, the code says *where* they
+    enter and the PIN says that it is really them. Every failure raises
+    the same error, so the answer cannot be used to find out which
+    accounts exist.
     """
-    user = await find_user_by_email(session, email)
+    normalized = normalize_username(username)
+    clean_code = code.strip()
+    clean_pin = pin.strip()
+
+    # The person.
+    user = await find_user_by_username(session, normalized)
+
+    # The PIN. An unknown user hashes a dummy value so the failure
+    # costs about the same as a wrong PIN.
     if user is None:
-        # Hash a dummy password so the response time does not reveal
-        # whether the account exists.
-        hash_password(password)
-        raise AuthenticationError("Invalid email or password.")
+        hash_pin(clean_pin or "lumen")
+        raise AuthenticationError(INVALID_CREDENTIALS)
+    if not verify_pin(clean_pin, user.pin_hash):
+        raise AuthenticationError(INVALID_CREDENTIALS)
 
-    if not user.password_hash:
-        # The account was created through an invitation and has never set a
-        # password. The hash is computed anyway: an answer that arrives without the
-        # cost of Argon2 would reveal that the account exists and is not activated.
-        hash_password(password)
-        raise AuthenticationError("Invalid email or password.")
+    # The scope. The platform team enters with the code of the platform;
+    # everybody else enters with the code of their school, and has to
+    # belong to it.
+    school = await find_school_by_access_code(session, clean_code)
+    if clean_code == platform_code and await has_platform_role(session, user.id):
+        allowed = True
+    elif school is not None:
+        allowed = await has_school_membership(session, user.id, school.id)
+    else:
+        allowed = False
+    if not allowed:
+        raise AuthenticationError(INVALID_CREDENTIALS)
 
-    if not verify_password(password, user.password_hash):
-        raise AuthenticationError("Invalid email or password.")
-
-    if needs_rehash(user.password_hash):
-        # The stored hash was made with older parameters; upgrade it now that we
-        # have the plaintext.
-        user.password_hash = hash_password(password)
-        await session.flush()
-
+    if needs_rehash(user.pin_hash):
+        # The stored hash was made with older parameters; upgrade it now
+        # that we have the plaintext.
+        user.pin_hash = hash_pin(clean_pin)
     user.last_login_at = datetime.now(UTC)
     await session.flush()
 
@@ -342,7 +501,7 @@ async def issue_session(
     ip_address: str | None = None,
 ) -> IssuedSession:
     """Create a new session: an access token and a refresh token."""
-    access = create_access_token(user_id=user.id, email=user.email)
+    access = create_access_token(user_id=user.id, username=user.username)
 
     refresh_token, refresh_hash = generate_refresh_token()
     refresh_expires_at = refresh_token_expiry()
@@ -375,8 +534,9 @@ async def rotate_refresh_token(
 ) -> IssuedSession:
     """Exchange a refresh token for a new pair.
 
-    The old token is revoked, so a stolen token is usable at most once. Raises
-    AuthenticationError when the token is unknown, revoked or expired.
+    The old token is revoked, so a stolen token is usable at most
+    once. Raises AuthenticationError when the token is unknown, revoked
+    or expired.
     """
     token_hash = hash_refresh_token(token)
     now = datetime.now(UTC)
@@ -413,7 +573,7 @@ async def rotate_refresh_token(
     if user is None:
         raise AuthenticationError("Invalid or expired refresh token.")
 
-    access = create_access_token(user_id=user.id, email=user.email)
+    access = create_access_token(user_id=user.id, username=user.username)
     refresh_token_value, refresh_hash = generate_refresh_token()
     refresh_expires_at = refresh_token_expiry()
     session.add(
@@ -453,131 +613,6 @@ async def revoke_all_refresh_tokens(session: AsyncSession, user_id: uuid.UUID) -
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
-
-
-# ---------------------------------------------------------------------------
-# Password reset
-# ---------------------------------------------------------------------------
-
-
-async def issue_password_reset_token(
-    session: AsyncSession,
-    user_id: uuid.UUID,
-) -> str:
-    """Create a password-reset token and return its plaintext value."""
-    token, token_hash = generate_refresh_token()
-    session.add(
-        PasswordResetToken(
-            id=uuid.uuid4(),
-            user_id=user_id,
-            token_hash=token_hash,
-            expires_at=datetime.now(UTC) + PASSWORD_RESET_TTL,
-        )
-    )
-    await session.flush()
-    return token
-
-
-async def reset_password(session: AsyncSession, token: str, new_password: str) -> User:
-    """Consume a reset token and set a new password.
-
-    Every session of the user is revoked, so a reset locks out whoever held the old
-    password. Raises AuthenticationError when the token is unknown, already used or
-    expired.
-    """
-    token_hash = hash_refresh_token(token)
-    # The row is locked, so two requests carrying the same link cannot both pass the
-    # "not used yet" check: a one-time token that can be spent twice is not one-time.
-    result = await session.execute(
-        select(PasswordResetToken)
-        .where(PasswordResetToken.token_hash == token_hash)
-        .with_for_update()
-    )
-    row = result.scalar_one_or_none()
-    if row is None:
-        raise AuthenticationError("Invalid or expired reset token.")
-    if row.used_at is not None:
-        raise AuthenticationError("This reset token was already used.")
-    if row.expires_at < datetime.now(UTC):
-        raise AuthenticationError("Invalid or expired reset token.")
-
-    row.used_at = datetime.now(UTC)
-
-    user = await get_user(session, row.user_id)
-    if user is None:
-        raise NotFoundError("User not found.")
-
-    user.password_hash = hash_password(new_password)
-    await session.flush()
-
-    # The account is active now: the activation links are spent.
-    await clear_activation_tokens(session, user_id=user.id)
-    await revoke_all_refresh_tokens(session, user.id)
-    return user
-
-
-async def set_initial_password(
-    session: AsyncSession,
-    user_id: uuid.UUID,
-    new_password: str,
-) -> User:
-    """Set the first password of an invited user.
-
-    Raises AuthenticationError when the user already has one.
-    """
-    # Locked, so two requests with the same activation link cannot
-    # both find the account without a password.
-    result = await session.execute(select(User).where(User.id == user_id).with_for_update())
-    user = result.scalar_one_or_none()
-    if user is None:
-        raise NotFoundError("User not found.")
-    if user.password_hash:
-        raise AuthenticationError("This account already has a password.")
-
-    user.password_hash = hash_password(new_password)
-    await session.flush()
-    await clear_activation_tokens(session, user_id=user.id)
-    return user
-
-
-async def clear_activation_tokens(session: AsyncSession, *, user_id: uuid.UUID) -> None:
-    """Forget the activation links of a user.
-
-    Called when the account is activated: the pending rows are deleted, not just
-    marked as used, so a link that was never handed out stops working too.
-    """
-    await session.execute(
-        delete(PasswordResetToken).where(
-            PasswordResetToken.user_id == user_id,
-            PasswordResetToken.used_at.is_(None),
-        )
-    )
-
-
-async def issue_activation_token(
-    session: AsyncSession,
-    user_id: uuid.UUID,
-) -> tuple[str, datetime]:
-    """Issue a one-time activation token for an invited member.
-
-    The plaintext is returned to the admin, who shares the link; only its hash is
-    stored. The pending links of the user are dropped first, so there is only ever
-    one valid activation link.
-    """
-    await clear_activation_tokens(session, user_id=user_id)
-
-    token, token_hash = generate_refresh_token()
-    expires_at = datetime.now(UTC) + ACTIVATION_LINK_TTL
-    session.add(
-        PasswordResetToken(
-            id=uuid.uuid4(),
-            user_id=user_id,
-            token_hash=token_hash,
-            expires_at=expires_at,
-        )
-    )
-    await session.flush()
-    return token, expires_at
 
 
 # ---------------------------------------------------------------------------
@@ -627,25 +662,34 @@ def is_school_admin(membership: SchoolMembership | None) -> bool:
 
 
 __all__ = [
-    "ACTIVATION_LINK_TTL",
-    "PASSWORD_RESET_TTL",
+    "ACCESS_CODE_LENGTH",
+    "INVALID_CREDENTIALS",
+    "PIN_ALPHABET",
+    "PIN_LENGTH",
+    "USERNAME_PATTERN",
     "IssuedSession",
     "UserSession",
     "authenticate",
-    "clear_activation_tokens",
     "create_user",
-    "find_user_by_email",
+    "find_school_by_access_code",
+    "find_user_by_username",
+    "generate_access_code",
+    "generate_pin",
     "get_user",
+    "has_platform_role",
     "has_school_membership",
     "is_school_admin",
-    "issue_password_reset_token",
+    "is_valid_username",
+    "issue_user_pin",
     "issue_session",
     "load_session_context",
+    "normalize_username",
     "primary_membership",
-    "reset_password",
     "revoke_all_refresh_tokens",
     "revoke_refresh_token",
     "rotate_refresh_token",
-    "set_initial_password",
+    "set_user_pin",
+    "unique_username",
     "update_profile",
+    "username_from_name",
 ]

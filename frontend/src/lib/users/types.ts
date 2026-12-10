@@ -1,8 +1,9 @@
-// Inputs and results for the privileged /v1/users/* endpoints: inviting users (single and bulk)
-// and activating or deactivating memberships.
+// Inputs and results for the privileged /v1/users/* endpoints: inviting users (single and
+// bulk) and issuing or revoking the PIN of a membership.
 
 export type InviteUserInput = {
-  email: string;
+  /** The text the person signs in with. It is unique in the platform. */
+  username: string;
   full_name: string;
   role: "school_admin" | "teacher" | "student";
   school_id?: string;
@@ -13,18 +14,18 @@ export type InviteUserInput = {
 
 export type InviteUserResult = {
   user_id: string;
-  email: string;
+  username: string;
   role: string;
   school_id: string;
   membership_id: string;
-  // One-time token the invited user redeems at /activar to set their first password. Returned to the
-  // admin to share, since there is no email provider yet. Null when the user already had a password.
-  activation_token: string | null;
+  // The PIN of the new account, in clear. The database only keeps the hash: the PIN travels in
+  // this answer alone, so the admin can print it on the access card of the person.
+  pin: string;
 };
 
 type BulkInviteFailure = {
   index: string;
-  email: string | null;
+  username: string | null;
   error: string;
 };
 
@@ -46,10 +47,10 @@ export type UpdateMembershipInput = {
   revoked: boolean;
 };
 
-export type ActivationLinkResult = {
+/** The PIN of a member, issued again. The plain PIN travels only here. */
+export type MemberPinResult = {
   membership_id: string;
   user_id: string;
-  email: string;
-  activation_token: string;
-  expires_at: string;
+  username: string;
+  pin: string;
 };

@@ -20,8 +20,8 @@ type NewStudentDialogProps = {
   onCreate: (event: FormEvent<HTMLFormElement>) => void;
   fullName: string;
   setFullName: Dispatch<SetStateAction<string>>;
-  email: string;
-  setEmail: Dispatch<SetStateAction<string>>;
+  username: string;
+  setUsername: Dispatch<SetStateAction<string>>;
   newCourseId: string;
   setNewCourseId: Dispatch<SetStateAction<string>>;
   courseOptions: SelectOption[];
@@ -34,8 +34,8 @@ const NewStudentDialog = ({
   onCreate,
   fullName,
   setFullName,
-  email,
-  setEmail,
+  username,
+  setUsername,
   newCourseId,
   setNewCourseId,
   courseOptions,
@@ -69,16 +69,23 @@ const NewStudentDialog = ({
           </label>
           <label className="block">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Correo institucional
+              Usuario
             </span>
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="estudiante@colegio.edu"
+              minLength={3}
+              maxLength={40}
+              pattern="[a-z0-9._-]{3,40}"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              placeholder="lucia.ferreyra"
               className="mt-1.5 w-full rounded-idx border border-input bg-card px-3 py-2 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Minúsculas, números, punto, guion y guion bajo. Es con este texto que la persona
+              entra.
+            </p>
           </label>
           <label className="block">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

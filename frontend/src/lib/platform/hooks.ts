@@ -271,7 +271,7 @@ export function useRegisterSchool(): UseMutationResult<
   {
     school_name: string;
     short_code: string;
-    admin_email: string;
+    admin_username: string;
     admin_name: string;
     city?: string | null;
   }

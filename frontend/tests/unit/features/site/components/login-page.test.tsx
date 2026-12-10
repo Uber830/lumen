@@ -7,9 +7,11 @@ import { flush, typeInto } from "../../../../support/dom";
 import { mount } from "../../../../support/render";
 import { signedInSession } from "../../../../support/session-fixture";
 
-// The development password of the seeded accounts. It is a fixture of the test, not a secret: it
-// is documented in the README and only works against the local database.
-const SEED_LOGIN = "lumen-dev";
+// The three credentials of a seeded account. They are a fixture of the test, not a secret: they
+// are documented in the README and only work against the local database.
+const SEED_USERNAME = "ana.colegio";
+const SEED_CODE = "485213";
+const SEED_PIN = "LUMEN2";
 
 async function render(onSignedIn = vi.fn()) {
   const { container, cleanup } = await mount(
@@ -19,8 +21,9 @@ async function render(onSignedIn = vi.fn()) {
 
   return {
     container,
-    email: container.querySelector<HTMLInputElement>("input[name='email']")!,
-    password: container.querySelector<HTMLInputElement>("input[name='password']")!,
+    username: container.querySelector<HTMLInputElement>("input[name='username']")!,
+    code: container.querySelector<HTMLInputElement>("input[name='code']")!,
+    pin: container.querySelector<HTMLInputElement>("input[name='pin']")!,
     submit: container.querySelector<HTMLButtonElement>("button[type='submit']")!,
     cleanup,
   };
@@ -51,44 +54,72 @@ describe("LoginPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps the button disabled until the email looks like an email", async () => {
-    const { container, email, submit, cleanup } = await render();
+  it("keeps the button disabled until the three credentials look right", async () => {
+    const { container, username, code, pin, submit, cleanup } = await render();
     const form = container.querySelector("form")!;
 
     expect(submit.disabled).toBe(true);
 
-    await typeInto(email, "ana@colegio.edu.co");
-    expect(submit.disabled).toBe(false);
-
-    await typeInto(email, "ana");
+    // The user alone is not enough: the code of the school and the PIN are also needed.
+    await typeInto(username, SEED_USERNAME);
     expect(submit.disabled).toBe(true);
 
-    await typeInto(email, "ana@colegio.edu.co");
+    await typeInto(code, SEED_CODE);
+    expect(submit.disabled).toBe(true);
+
+    await typeInto(pin, SEED_PIN);
+    expect(submit.disabled).toBe(false);
+
+    // A username that is not one stops the form: the old email does not pass anymore.
+    await typeInto(username, "ana@example.com");
+    expect(submit.disabled).toBe(true);
+
+    await typeInto(username, SEED_USERNAME);
+    expect(submit.disabled).toBe(false);
+
+    // The code is six digits: less is not a code.
+    await typeInto(code, "485");
+    expect(submit.disabled).toBe(true);
+
+    await typeInto(code, SEED_CODE);
     expect(submit.disabled).toBe(false);
 
     expect(form.getAttribute("aria-busy")).toBe("false");
     await cleanup();
   });
 
+  it("asks for the user, the code of the school and the PIN", async () => {
+    const { container, cleanup } = await render();
+
+    expect(container.textContent).toContain("Usuario");
+    expect(container.textContent).toContain("Código del colegio");
+    expect(container.textContent).toContain("PIN");
+    // There is no password to recover: the PIN is handed over by the school.
+    expect(container.textContent).not.toContain("¿Olvidó su contraseña?");
+
+    await cleanup();
+  });
+
   it("answers wrong credentials with a generic message", async () => {
     respondWith(401, {
-      detail: "El correo o la contraseña no coinciden.",
+      detail: "El usuario, el código o el PIN no coinciden.",
       code: "invalid_credentials",
     });
 
-    const { container, email, password, submit, cleanup } = await render();
+    const { container, username, code, pin, submit, cleanup } = await render();
 
-    await typeInto(email, "ana@colegio.edu.co");
-    await typeInto(password, "incorrecta");
+    await typeInto(username, SEED_USERNAME);
+    await typeInto(code, SEED_CODE);
+    await typeInto(pin, "incorrecto");
     await act(async () => {
       submit.click();
     });
     await flush();
 
     const alert = container.querySelector("[role='alert']");
-    expect(alert?.textContent).toContain("El correo o la contraseña no coinciden.");
+    expect(alert?.textContent).toContain("El usuario, el código o el PIN no coinciden.");
     // The message never says whether the account exists.
-    expect(alert?.textContent).not.toContain("ana@colegio.edu.co");
+    expect(alert?.textContent).not.toContain(SEED_USERNAME);
     expect(alert?.textContent).not.toMatch(/no existe|no registrado/i);
 
     await cleanup();
@@ -97,10 +128,11 @@ describe("LoginPage", () => {
   it("says when the account is locked", async () => {
     respondWith(423, { detail: "La cuenta está bloqueada.", code: "account_locked" });
 
-    const { container, email, password, submit, cleanup } = await render();
+    const { container, username, code, pin, submit, cleanup } = await render();
 
-    await typeInto(email, "ana@colegio.edu.co");
-    await typeInto(password, SEED_LOGIN);
+    await typeInto(username, SEED_USERNAME);
+    await typeInto(code, SEED_CODE);
+    await typeInto(pin, SEED_PIN);
     await act(async () => {
       submit.click();
     });
@@ -120,10 +152,11 @@ describe("LoginPage", () => {
       retry_after: 120,
     });
 
-    const { container, email, password, submit, cleanup } = await render();
+    const { container, username, code, pin, submit, cleanup } = await render();
 
-    await typeInto(email, "ana@colegio.edu.co");
-    await typeInto(password, SEED_LOGIN);
+    await typeInto(username, SEED_USERNAME);
+    await typeInto(code, SEED_CODE);
+    await typeInto(pin, SEED_PIN);
     await act(async () => {
       submit.click();
     });
@@ -141,10 +174,11 @@ describe("LoginPage", () => {
   it("offers a retry when the server does not answer", async () => {
     respondWith(503, { detail: "service unavailable", code: "service_unavailable" });
 
-    const { container, email, password, submit, cleanup } = await render();
+    const { container, username, code, pin, submit, cleanup } = await render();
 
-    await typeInto(email, "ana@colegio.edu.co");
-    await typeInto(password, SEED_LOGIN);
+    await typeInto(username, SEED_USERNAME);
+    await typeInto(code, SEED_CODE);
+    await typeInto(pin, SEED_PIN);
     await act(async () => {
       submit.click();
     });
@@ -161,10 +195,11 @@ describe("LoginPage", () => {
     respondWith(200, signedInSession());
 
     const onSignedIn = vi.fn();
-    const { email, password, submit, cleanup } = await render(onSignedIn);
+    const { username, code, pin, submit, cleanup } = await render(onSignedIn);
 
-    await typeInto(email, "ana@colegio.edu.co");
-    await typeInto(password, SEED_LOGIN);
+    await typeInto(username, SEED_USERNAME);
+    await typeInto(code, SEED_CODE);
+    await typeInto(pin, SEED_PIN);
     await act(async () => {
       submit.click();
     });

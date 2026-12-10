@@ -47,8 +47,8 @@ async def _add_student(session_factory, school_id: uuid.UUID) -> uuid.UUID:
         session.add(
             User(
                 id=student_id,
-                email=f"mate-{student_id.hex[:8]}@example.com",
-                password_hash="",
+                username=f"mate-{student_id.hex[:8]}.test",
+                pin_hash="",
                 full_name="Companero",
             )
         )
@@ -259,9 +259,19 @@ def test_clearing_the_cookies_carries_the_same_attributes(monkeypatch):
 
 def test_logout_revokes_the_token_the_cookie_carries(make_user, client):
     """The browser cannot read the cookie, so it posts an empty body."""
-    email = f"logout-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Logout")
-    login = client.post("/v1/auth/login", json={"email": email, "password": "a good password"})
+    account = make_user(
+        username=f"logout-{uuid.uuid4().hex[:8]}.test",
+        pin="a good pin",
+        full_name="Logout",
+    )
+    login = client.post(
+        "/v1/auth/login",
+        json={
+            "username": account.username,
+            "code": account.access_code,
+            "pin": account.pin,
+        },
+    )
     assert login.status_code == 200, login.text
     refresh_token = login.cookies["lumen_refresh"]
 
@@ -280,20 +290,31 @@ def test_logout_revokes_the_token_the_cookie_carries(make_user, client):
 
 def test_a_forged_forwarded_header_does_not_reset_the_rate_limit(make_user, client):
     """The address of the rate limit is the one of the connection."""
-    email = f"forwarded-{uuid.uuid4().hex[:8]}@example.com"
-    make_user(email=email, password="a good password", full_name="Forwarded")
+    account = make_user(
+        username=f"forwarded-{uuid.uuid4().hex[:8]}.test",
+        pin="a good pin",
+        full_name="Forwarded",
+    )
 
     for attempt in range(5):
         response = client.post(
             "/v1/auth/login",
-            json={"email": email, "password": "wrong password"},
+            json={
+                "username": account.username,
+                "code": account.access_code,
+                "pin": "wrong pin",
+            },
             headers={"X-Forwarded-For": f"10.0.0.{attempt}"},
         )
         assert response.status_code == 401
 
     blocked = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "wrong password"},
+        json={
+            "username": account.username,
+            "code": account.access_code,
+            "pin": "wrong pin",
+        },
         headers={"X-Forwarded-For": "10.0.0.99"},
     )
 

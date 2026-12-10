@@ -38,7 +38,7 @@ const MemberDialogs = ({
         member={{
           membership_id: editingStudent.membership_id,
           full_name: editingStudent.full_name,
-          email: editingStudent.email,
+          username: editingStudent.username,
           course_ids: editingStudent.course_ids,
         }}
         role="student"

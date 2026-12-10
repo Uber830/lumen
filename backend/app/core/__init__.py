@@ -4,7 +4,7 @@
                   may do.
 - `permissions` — the permission checks (the port of the SQL helper
                   functions).
-- `security`    — Argon2id password hashing.
+- `security`    — Argon2id PIN hashing.
 - `tokens`      — access and refresh token issuance.
 - `errors`      — the domain exception hierarchy and its HTTP mapping.
 """
@@ -29,7 +29,7 @@ from app.core.permissions import (
     is_school_member,
     school_has_icfes,
 )
-from app.core.security import hash_password, needs_rehash, verify_password
+from app.core.security import hash_pin, needs_rehash, verify_pin
 from app.core.tokens import (
     IssuedToken,
     create_access_token,
@@ -53,7 +53,7 @@ __all__ = [
     "generate_refresh_token",
     "has_any_school_role",
     "has_school_role",
-    "hash_password",
+    "hash_pin",
     "hash_refresh_token",
     "is_course_student",
     "is_course_subject_teacher",
@@ -62,5 +62,5 @@ __all__ = [
     "load_context",
     "needs_rehash",
     "school_has_icfes",
-    "verify_password",
+    "verify_pin",
 ]

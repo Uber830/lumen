@@ -31,13 +31,13 @@ async def _auth() -> dict[str, str]:
     return {"Authorization": f"Bearer {mint_token()}"}
 
 
-async def _notifications_of(email: str, engine) -> list[Notification]:
+async def _notifications_of(username: str, engine) -> list[Notification]:
     """The notifications of one user, newest first."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         result = await session.execute(
             select(Notification)
             .join(User, User.id == Notification.recipient_user_id)
-            .where(User.email == email)
+            .where(User.username == username)
             .order_by(Notification.created_at.desc())
         )
         return list(result.scalars().all())
@@ -75,7 +75,7 @@ async def test_the_platform_team_is_told_that_a_case_arrived(
     assert response.status_code == 201, response.text
     case = response.json()
 
-    rows = await _notifications_of("platform@example.com", engine)
+    rows = await _notifications_of("platform.test", engine)
     assert len(rows) == 1, rows
     notification = rows[0]
     assert notification.kind == "support_case_opened"
@@ -113,7 +113,7 @@ async def test_the_platform_team_is_told_that_the_school_wrote(
     )
     assert answer.status_code == 200, answer.text
 
-    rows = await _notifications_of("platform@example.com", engine)
+    rows = await _notifications_of("platform.test", engine)
     kinds = [row.kind for row in rows]
     assert "support_case_replied" in kinds, rows
     latest = rows[0]
@@ -148,7 +148,7 @@ async def test_the_school_is_told_that_the_platform_answered(
     )
     assert answered.status_code == 200, answered.text
 
-    rows = await _notifications_of("admin@example.com", engine)
+    rows = await _notifications_of("admin.test", engine)
     assert len(rows) == 1, rows
     notification = rows[0]
     assert notification.kind == "support_case_replied"

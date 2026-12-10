@@ -4,12 +4,9 @@ Business logic for the `users` module, expressed as plain functions
 that take an `AsyncSession`. The router validates the request, calls
 these, and returns the result; it never touches the session directly.
 
-Phase 0 note: invitations used to create a user of the previous
-identity provider via
-`auth.admin.create_user`. Phase 1 replaces that with a row in
-`public.users` plus a reset-password token, so that the identity of
-no longer involved. This module already writes to `public.users`
-directly, which makes it the natural home for that flow.
+The module writes to `public.users` directly: a person is created
+with a username and a PIN, and the school administrator hands them
+over. There is no email and no activation link.
 """
 
 from __future__ import annotations
@@ -21,21 +18,11 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.operations import find_user_by_username
 from app.core.errors import ConflictError, NotFoundError
+from app.core.security import hash_pin
 from app.db.enums import SchoolRole
 from app.db.models import Profile, School, SchoolMembership, User
-
-
-async def find_user_by_email(session: AsyncSession, email: str) -> User | None:
-    """Return the user with this email, case-insensitively.
-
-    Emails are stored lowercased by `normalize_email`, but the lookup
-    normalizes too so that a legacy row with mixed case is still
-    found.
-    """
-    normalized = email.strip().lower()
-    result = await session.execute(select(User).where(func.lower(User.email) == normalized))
-    return result.scalar_one_or_none()
 
 
 async def get_user(session: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -76,34 +63,33 @@ async def active_memberships(
 async def create_invited_user(
     session: AsyncSession,
     *,
-    email: str,
+    username: str,
     full_name: str,
     role: SchoolRole,
     school_id: uuid.UUID,
     is_primary: bool = True,
+    pin: str | None = None,
+    email: str | None = None,
 ) -> tuple[User, SchoolMembership]:
     """Create a user, their profile and their school membership.
 
     The three rows are written atomically inside a SAVEPOINT, so a
-    failure (e.g. a duplicate email hitting the unique constraint)
+    failure (e.g. a duplicate username hitting the unique constraint)
     rolls back just these three rows without aborting whatever
     transaction the caller is running. This is what lets the bulk
     upload keep the rest of its batch when one row conflicts.
 
-    Raises ConflictError when the email is already registered. Rather
-    than pre-checking with a SELECT (the caller already rejects known
-    duplicates, and the unique constraint is authoritative anyway),
-    this relies on the IntegrityError raised by the flush, which saves
-    a round-trip on the common path.
+    Raises ConflictError when the username is already registered.
     """
-    normalized = email.strip().lower()
+    normalized = username.strip().lower()
+    normalized_email = email.strip().lower() if email and email.strip() else None
 
     user = User(
         id=uuid.uuid4(),
-        email=normalized,
-        # Invited users have no password yet. They set one through the
-        # password-reset flow, which replaces this placeholder.
-        password_hash="",
+        username=normalized,
+        email=normalized_email,
+        # The PIN is stored hashed: it is the secret the person types.
+        pin_hash=hash_pin(pin) if pin else "",
         full_name=full_name,
         email_verified=False,
     )
@@ -135,7 +121,7 @@ async def create_invited_user(
             session.add(membership)
             await session.flush()
     except IntegrityError as exc:
-        raise ConflictError("A user with that email already exists.") from exc
+        raise ConflictError("A user with that username already exists.") from exc
 
     return user, membership
 
@@ -233,7 +219,8 @@ async def require_user(session: AsyncSession, user_id: uuid.UUID) -> User:
 __all__ = [
     "active_memberships",
     "create_invited_user",
-    "find_user_by_email",
+    "find_user_by_username",
+    "get_membership",
     "get_profile",
     "get_user",
     "require_user",

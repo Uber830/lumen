@@ -7,19 +7,12 @@ import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/r
 import { queryKeys } from "@/features/academics/hooks";
 import { api } from "@/lib/api/client";
 import type {
-  ActivationLinkResult,
   InviteUserInput,
   InviteUserResult,
+  MemberPinResult,
   MembershipUpdateResult,
   UpdateMembershipInput,
 } from "@/lib/users/types";
-
-/** Build the activation link an admin shares with an invited user. */
-export function activationLink(token: string): string {
-  const origin =
-    typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
-  return `${origin}/activar?token=${encodeURIComponent(token)}`;
-}
 
 export function useInviteUser(): UseMutationResult<InviteUserResult, Error, InviteUserInput> {
   const qc = useQueryClient();
@@ -54,13 +47,13 @@ export function useUpdateMembership(): UseMutationResult<
   });
 }
 
-/** Issue a fresh activation link for a member who has not activated yet. The link is rotated:
- * the one issued before stops working. */
-export function useCreateActivationLink(): UseMutationResult<ActivationLinkResult, Error, string> {
+/** Issue a fresh PIN for a member. The PIN is rotated: the one issued before stops working at
+ * once, and the plain PIN travels only in this answer. */
+export function useIssueMemberPin(): UseMutationResult<MemberPinResult, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (membershipId: string) =>
-      api.post<ActivationLinkResult>(`/v1/users/memberships/${membershipId}/activation-link`),
+      api.post<MemberPinResult>(`/v1/users/memberships/${membershipId}/pin`),
     onSuccess: () => {
       // The member list changes: the account may already be active.
       void qc.invalidateQueries({ queryKey: ["school_members"] });
@@ -72,3 +65,4 @@ export function useCreateActivationLink(): UseMutationResult<ActivationLinkResul
 
 export type InviteUserMutation = ReturnType<typeof useInviteUser>;
 export type UpdateMembershipResult = ReturnType<typeof useUpdateMembership>;
+export type IssueMemberPinResult = ReturnType<typeof useIssueMemberPin>;

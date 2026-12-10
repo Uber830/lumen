@@ -2,14 +2,13 @@
 // estado) to edit and their access to soft-revoke, which the backend refuses for the admin or the
 // last admin. A self-contained overlay, not the Radix dialog barrel the bundler cannot resolve.
 
-import { Info, KeyRound, Link2, Power, PowerOff, X } from "lucide-react";
+import { Info, KeyRound, Power, PowerOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { StatusBadge } from "@/components/status-badge";
 import type { SchoolMember } from "@/features/academics/types";
-import { CopyableActivationLink } from "@/features/admin/activation-links";
-import { useCreateActivationLink, useUpdateMembership } from "@/lib/users/invitations";
-import { activationLink } from "@/lib/users/invitations";
+import { CopyablePin } from "@/features/admin/access-data";
+import { useIssueMemberPin, useUpdateMembership } from "@/lib/users/invitations";
 
 export function MemberManageDialog({
   member,
@@ -23,11 +22,11 @@ export function MemberManageDialog({
   onEdit: () => void;
 }) {
   const updateMembership = useUpdateMembership();
-  const createActivationLink = useCreateActivationLink();
+  const issueMemberPin = useIssueMemberPin();
 
-  // The link the admin can share. It comes with the member; when the admin asks for a new one, it
+  // The PIN the admin can hand over. It comes with the member; when the admin asks for a new one, it
   // is kept here until the list catches up.
-  const [issuedToken, setIssuedToken] = useState<string | null>(null);
+  const [issuedPin, setIssuedPin] = useState<string | null>(null);
 
   // Close on Escape, the expected behaviour for a modal.
   useEffect(() => {
@@ -40,9 +39,9 @@ export function MemberManageDialog({
 
   const isRevoked = member.revoked_at !== null;
   const activated = member.account_activated;
-  // The link is not stored: it is issued on demand and the previous one stops working. The admin
+  // The PIN is not stored: it is issued on demand and the previous one stops working. The admin
   // sees it right after asking for it.
-  const token = issuedToken;
+  const pin = issuedPin;
 
   // One signal, not two: whether the member can reach the content of the school. The backend says
   // why when the answer is "pendiente".
@@ -55,7 +54,7 @@ export function MemberManageDialog({
         ? "La membresía está desactivada: reactivala para que pueda entrar."
         : activated
           ? "Todavía no tiene cursos asignados."
-          : "La cuenta está pendiente de activación: compartí el enlace de abajo.");
+          : "La cuenta todavía no tiene PIN: emití uno nuevo para entregárselo.");
 
   // A teacher teaches many courses and subjects: they do not live in this drawer. The courses and
   // the subjects of a person are changed in the assign view, where each one is a row.
@@ -71,12 +70,12 @@ export function MemberManageDialog({
     }
   }
 
-  async function onGenerateLink() {
+  async function onIssuePin() {
     try {
-      const result = await createActivationLink.mutateAsync(member.membership_id);
-      setIssuedToken(result.activation_token);
+      const result = await issueMemberPin.mutateAsync(member.membership_id);
+      setIssuedPin(result.pin);
     } catch {
-      // Surfaced below via createActivationLink.error.
+      // Surfaced below via issueMemberPin.error.
     }
   }
 
@@ -95,7 +94,7 @@ export function MemberManageDialog({
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">{member.full_name}</h2>
-            <p className="truncate text-sm text-muted-foreground">{member.email ?? "Sin correo"}</p>
+            <p className="truncate font-mono text-sm text-muted-foreground">{member.username}</p>
           </div>
           <button
             type="button"
@@ -108,8 +107,8 @@ export function MemberManageDialog({
         </div>
 
         <dl className="mt-5 grid grid-cols-[118px_1fr] gap-x-3.5 gap-y-2.5 text-[13.2px]">
-          <dt className="text-[12.4px] text-muted-foreground">Correo</dt>
-          <dd className="min-w-0 truncate">{member.email ?? "Sin correo"}</dd>
+          <dt className="text-[12.4px] text-muted-foreground">Usuario</dt>
+          <dd className="min-w-0 truncate font-mono">{member.username}</dd>
 
           <dt className="text-[12.4px] text-muted-foreground">Ingreso</dt>
           <dd className="font-mono text-[12.4px]">
@@ -158,62 +157,59 @@ export function MemberManageDialog({
           </p>
         )}
 
-        {/* The activation link is issued on demand. It is shown right
-            after the admin asks for it, and it is never kept: the next
-            request gives a new one and the previous stops working. */}
-        {!activated && (
-          <div className="mt-3 rounded-lg border border-border bg-primary-soft/40 p-4">
-            <div className="flex items-start gap-2">
-              <KeyRound
-                className="mt-0.5 size-4 shrink-0 text-primary"
-                strokeWidth={1.75}
-                aria-hidden
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">Enlace de activación</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {token
-                    ? `Compartí este enlace con ${roleLabel} para que defina su contraseña e ingrese. Es de un solo uso.`
-                    : `Generá un enlace para ${roleLabel} y compartilo con esa persona. Cada enlace nuevo deja de funcionar el anterior.`}
-                </p>
-              </div>
+        {/* The PIN is issued on demand. It is shown right after the admin asks for it, and it is
+            never kept: the next request gives a new one and the previous stops working. */}
+        <div className="mt-3 rounded-lg border border-border bg-primary-soft/40 p-4">
+          <div className="flex items-start gap-2">
+            <KeyRound
+              className="mt-0.5 size-4 shrink-0 text-primary"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">PIN de acceso</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {pin
+                  ? `Entregá este PIN a ${roleLabel}: es lo que escribe junto con su usuario y el código del colegio.`
+                  : `Emití un PIN para ${roleLabel} y entregáselo en persona. Cada PIN nuevo deja de funcionar el anterior.`}
+              </p>
             </div>
+          </div>
 
-            <div className="mt-3">
-              {token ? (
-                <div className="space-y-2">
-                  <CopyableActivationLink link={activationLink(token)} />
-                  <button
-                    type="button"
-                    onClick={onGenerateLink}
-                    disabled={createActivationLink.isPending}
-                    className="text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {createActivationLink.isPending
-                      ? "Generando..."
-                      : "Generar un enlace nuevo (invalida el anterior)"}
-                  </button>
-                </div>
-              ) : (
+          <div className="mt-3">
+            {pin ? (
+              <div className="space-y-2">
+                <CopyablePin pin={pin} />
                 <button
                   type="button"
-                  onClick={onGenerateLink}
-                  disabled={createActivationLink.isPending}
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={onIssuePin}
+                  disabled={issueMemberPin.isPending}
+                  className="text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <Link2 className="size-3.5" />
-                  {createActivationLink.isPending ? "Generando..." : "Generar enlace de activación"}
+                  {issueMemberPin.isPending
+                    ? "Generando..."
+                    : "Emitir un PIN nuevo (invalida el anterior)"}
                 </button>
-              )}
-            </div>
-
-            {createActivationLink.error && (
-              <p role="alert" className="mt-2 text-sm text-destructive">
-                {createActivationLink.error.message}
-              </p>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onIssuePin}
+                disabled={issueMemberPin.isPending}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <KeyRound className="size-3.5" />
+                {issueMemberPin.isPending ? "Generando..." : "Emitir PIN de acceso"}
+              </button>
             )}
           </div>
-        )}
+
+          {issueMemberPin.error && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {issueMemberPin.error.message}
+            </p>
+          )}
+        </div>
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button

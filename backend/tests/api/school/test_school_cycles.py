@@ -75,16 +75,16 @@ async def cycle(engine, seeded_school):
         session.add(
             User(
                 id=teacher_id,
-                email=f"docente.{teacher_id.hex[:8]}@example.com",
-                password_hash="hash",
+                username=f"docente.{teacher_id.hex[:8]}.test",
+                pin_hash="hash",
                 full_name="Lucia Ferreyra",
             )
         )
         session.add(
             User(
                 id=student_id,
-                email=f"estudiante.{student_id.hex[:8]}@example.com",
-                password_hash="hash",
+                username=f"estudiante.{student_id.hex[:8]}.test",
+                pin_hash="hash",
                 full_name="Mateo Rojas",
             )
         )

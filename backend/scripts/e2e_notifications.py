@@ -1,11 +1,22 @@
 """End-to-end check of the notifications module against the local dev DB.
 
-It drives the real HTTP API: register, bootstrap a school, invite a
-teacher and a student, build the academic structure, and then walk the
-five triggers, reading the bell of each user after every step.
+It drives the real HTTP API: sign in as the platform team, create a
+school with its administrator, invite a teacher and a student, build
+the academic structure, and then walk the five triggers, reading the
+bell of each user after every step.
 
 Run it with the backend listening on :8010 and DATABASE_URL pointing at
 the local dev database.
+
+Nobody signs up: the accounts are created by the platform team or by
+the administrator of a school, and everybody signs in with three
+credentials (the username, the code of the school and the PIN). The
+platform team comes from the environment, because it is a credential of
+the local development database:
+
+    E2E_PLATFORM_USERNAME  the username of the platform team
+    E2E_PLATFORM_CODE      the access code of the platform
+    E2E_PLATFORM_PIN       the PIN of the platform team
 """
 
 from __future__ import annotations
@@ -14,11 +25,14 @@ import asyncio
 import os
 import sys
 import uuid
+from typing import Any, cast
 
 import httpx
 
 BASE = os.environ.get("E2E_BASE_URL", "http://127.0.0.1:8010")
-PASSWORD = "ClaveDePrueba123"
+PLATFORM_USERNAME = os.environ.get("E2E_PLATFORM_USERNAME", "super")
+PLATFORM_CODE = os.environ.get("E2E_PLATFORM_CODE", "000000")
+PLATFORM_PIN = os.environ.get("E2E_PLATFORM_PIN", "LUMEN2")
 
 failures: list[str] = []
 
@@ -36,67 +50,89 @@ def auth(token: str) -> dict[str, str]:
 
 async def main() -> int:
     suffix = uuid.uuid4().hex[:8]
-    admin_email = f"admin-notif-{suffix}@example.com"
-    teacher_email = f"docente-notif-{suffix}@example.com"
-    student_email = f"estudiante-notif-{suffix}@example.com"
+    admin_username = f"admin-notif-{suffix}"
+    teacher_username = f"docente-notif-{suffix}"
+    student_username = f"estudiante-notif-{suffix}"
 
     async with httpx.AsyncClient(base_url=BASE, timeout=30) as client:
-        # --- the admin -----------------------------------------------------
-        registered = await client.post(
-            "/v1/auth/register",
+        # --- the platform team ---------------------------------------------
+        platform = await client.post(
+            "/v1/auth/login",
             json={
-                "email": admin_email,
-                "password": PASSWORD,
-                "full_name": "Admin de prueba",
+                "username": PLATFORM_USERNAME,
+                "code": PLATFORM_CODE,
+                "pin": PLATFORM_PIN,
             },
         )
-        check("register the admin", registered.status_code == 201, registered.text)
-        if registered.status_code != 201:
+        check("sign in as the platform team", platform.status_code == 200, platform.text)
+        if platform.status_code != 200:
             return 1
-        admin_token = registered.json()["tokens"]["access_token"]
+        platform_token = platform.json()["tokens"]["access_token"]
 
-        bootstrapped = await client.post(
-            "/v1/schools/bootstrap",
-            headers=auth(admin_token),
+        # --- the school and its administrator ------------------------------
+        provisioned = await client.post(
+            "/v1/platform/schools",
+            headers=auth(platform_token),
             json={
                 "school_name": f"Colegio Notif {suffix}",
                 "short_code": f"NF{suffix[:6].upper()}",
                 "plan_code": "estandar",
+                "admin_username": admin_username,
+                "admin_name": "Admin de prueba",
             },
         )
-        check("bootstrap the school", bootstrapped.status_code == 201, bootstrapped.text)
-        if bootstrapped.status_code != 201:
+        check("create the school", provisioned.status_code == 201, provisioned.text)
+        if provisioned.status_code != 201:
             return 1
+
+        access = provisioned.json()
+        access_code = access["access_code"]
+
+        admin_login = await client.post(
+            "/v1/auth/login",
+            json={
+                "username": access["admin_username"],
+                "code": access_code,
+                "pin": access["admin_pin"],
+            },
+        )
+        check("sign in as the administrator", admin_login.status_code == 200, admin_login.text)
+        if admin_login.status_code != 200:
+            return 1
+        admin_token = admin_login.json()["tokens"]["access_token"]
 
         # --- the teacher and the student -----------------------------------
         teacher_id = student_id = None
-        for email, role in ((teacher_email, "teacher"), (student_email, "student")):
+        pins: dict[str, str] = {}
+        for username, role in ((teacher_username, "teacher"), (student_username, "student")):
             invited = await client.post(
                 "/v1/users/invitations",
                 headers=auth(admin_token),
-                json={"email": email, "full_name": email.split("@")[0], "role": role},
+                json={"username": username, "full_name": username, "role": role},
             )
             check(f"invite the {role}", invited.status_code == 201, invited.text)
             if invited.status_code == 201:
+                body = invited.json()
+                # The PIN comes with the invitation: it is shown once.
+                pins[role] = body["pin"]
                 if role == "teacher":
-                    teacher_id = invited.json()["user_id"]
+                    teacher_id = body["user_id"]
                 else:
-                    student_id = invited.json()["user_id"]
+                    student_id = body["user_id"]
 
         if not teacher_id or not student_id:
             return 1
 
-        await set_passwordes({teacher_id: teacher_email, student_id: student_email})
-
-        async def login(email: str) -> str:
+        async def login(username: str, pin: str) -> str:
             response = await client.post(
-                "/v1/auth/login", json={"email": email, "password": PASSWORD}
+                "/v1/auth/login",
+                json={"username": username, "code": access_code, "pin": pin},
             )
-            check(f"log in as {email}", response.status_code == 200, response.text)
-            return response.json()["tokens"]["access_token"]
+            check(f"log in as {username}", response.status_code == 200, response.text)
+            return str(response.json()["tokens"]["access_token"])
 
-        teacher_token = await login(teacher_email)
-        student_token = await login(student_email)
+        teacher_token = await login(teacher_username, pins["teacher"])
+        student_token = await login(student_username, pins["student"])
 
         # --- the academic structure ----------------------------------------
         course = await client.post(
@@ -425,33 +461,10 @@ async def main() -> int:
     return 0
 
 
-async def notifications(client: httpx.AsyncClient, token: str) -> list[dict]:
+async def notifications(client: httpx.AsyncClient, token: str) -> list[dict[str, Any]]:
     response = await client.get("/v1/notifications", headers=auth(token))
     assert response.status_code == 200, response.text
-    return response.json()
-
-
-async def set_passwordes(accounts: dict[str, str]) -> None:
-    """Give the invited users a password, so they can log in.
-
-    The invited accounts have no password yet: they would normally set
-    one through the password-reset flow.
-    """
-    from sqlalchemy import update
-
-    from app.core.security import hash_password
-    from app.db.models import User
-    from app.db.session import get_sessionmaker
-
-    session_factory = get_sessionmaker()
-    async with session_factory() as session:
-        for user_id, _email in accounts.items():
-            await session.execute(
-                update(User)
-                .where(User.id == uuid.UUID(user_id))
-                .values(password_hash=hash_password(PASSWORD))
-            )
-        await session.commit()
+    return cast(list[dict[str, Any]], response.json())
 
 
 if __name__ == "__main__":

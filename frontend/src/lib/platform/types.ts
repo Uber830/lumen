@@ -146,9 +146,12 @@ export interface SchoolDetail {
 export interface RegisteredSchool {
   school_id: string;
   admin_user_id: string;
-  admin_email: string;
-  activation_token: string;
-  activation_expires_at: string;
+  /** The text the administrator signs in with. */
+  admin_username: string;
+  /** The PIN of the administrator, in clear. It is shown once. */
+  admin_pin: string;
+  /** The six digits the members of the school type to sign in. */
+  access_code: string;
 }
 
 export interface AuditEntry {

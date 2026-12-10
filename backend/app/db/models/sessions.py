@@ -155,7 +155,7 @@ class LoginAttempt(Base):
         primary_key=True,
         default=uuid.uuid4,
     )
-    email_hash: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    username_hash: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     ip_address: Mapped[str | None] = mapped_column(Text, nullable=True)
     # "success", "invalid_credentials" or "locked".
     outcome: Mapped[str] = mapped_column(Text, nullable=False)

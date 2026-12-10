@@ -38,7 +38,7 @@ export function TeachersToolbar({
           type="search"
           value={query}
           onChange={(event) => applyQuery(event.target.value)}
-          placeholder="Buscar por nombre o correo"
+          placeholder="Buscar por nombre o usuario"
           aria-label="Buscar por nombre o correo"
           className="w-full rounded-idx border border-input bg-card py-2 pl-9 pr-3 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
         />

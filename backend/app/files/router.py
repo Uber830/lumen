@@ -37,7 +37,7 @@ async def optional_context(
     return await load_context(
         session,
         user_id=uuid.UUID(user.user_id),  # type: ignore[attr-defined]
-        email=user.email,  # type: ignore[attr-defined]
+        username=user.username,  # type: ignore[attr-defined]
     )
 
 

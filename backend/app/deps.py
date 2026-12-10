@@ -39,7 +39,7 @@ async def get_context(
     return await load_context(
         session,
         user_id=uuid.UUID(user.user_id),
-        email=user.email,
+        username=user.username,
     )
 
 

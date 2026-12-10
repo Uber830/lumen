@@ -27,13 +27,20 @@ from uuid import UUID
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:8080")
 os.environ.setdefault("JWT_SECRET", "test-jwt-secret-with-enough-entropy-for-hs256")
+# The Argon2 parameters of the production defaults are tuned for a real
+# login. The suite hashes hundreds of PINs, so it runs with the cheapest
+# ones the configuration allows: the tests are about the flow, not about
+# the cost of the hash.
+os.environ.setdefault("ARGON2_TIME_COST", "1")
+os.environ.setdefault("ARGON2_MEMORY_COST", "8192")
+os.environ.setdefault("ARGON2_PARALLELISM", "1")
 
 # The app builds its own engine from DATABASE_URL at startup: point it at
 # the same database, so the schema check exercises the real path.
@@ -42,12 +49,17 @@ if "DATABASE_URL" not in os.environ and os.environ.get("TEST_DATABASE_URL"):
 
 TEST_JWT_SECRET = os.environ["JWT_SECRET"]
 TEST_USER_ID = "11111111-1111-1111-1111-111111111111"
-TEST_USER_EMAIL = "admin@example.com"
+TEST_USER_USERNAME = "admin.test"
+
+# The usernames the suite creates. The cleanup wipes them: the
+# endpoints commit their writes, so without it the rows would leak
+# from one test to the next.
+TEST_USERNAME_PREFIX = ".test"
 
 
 def mint_token(
     user_id: str = TEST_USER_ID,
-    email: str = TEST_USER_EMAIL,
+    username: str = TEST_USER_USERNAME,
     *,
     secret: str | None = None,
     expires_in: int = 600,
@@ -63,7 +75,7 @@ def mint_token(
     return jwt.encode(
         {
             "sub": user_id,
-            "email": email,
+            "username": username,
             "aud": audience,
             "iss": issuer,
             "iat": now,
@@ -94,8 +106,8 @@ def database_url() -> str:
             "run the database-backed tests."
         )
     # The fixtures delete rows (`cleanup_users` wipes the sign-in trail and
-    # every `@example.com` account): the database name has to say it is a
-    # test one.
+    # every test account): the database name has to say it is a test
+    # one.
     database_name = url.rsplit("/", 1)[-1].split("?", 1)[0]
     if "test" not in database_name.lower():
         pytest.exit(
@@ -181,6 +193,7 @@ async def seeded_school(engine) -> AsyncIterator[UUID]:
                 id=school_id,
                 name=f"Colegio {school_id.hex[:8]}",
                 short_code=f"T{school_id.hex[:6].upper()}",
+                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
                 status="active",
             )
         )
@@ -190,8 +203,8 @@ async def seeded_school(engine) -> AsyncIterator[UUID]:
             pg_insert(User)
             .values(
                 id=user_id,
-                email=TEST_USER_EMAIL,
-                password_hash="",
+                username=TEST_USER_USERNAME,
+                pin_hash="",
                 full_name="Admin",
             )
             .on_conflict_do_nothing(index_elements=[User.id])
@@ -247,40 +260,28 @@ def cleanup_users(engine):
 
     The endpoints commit their writes, so without this cleanup the rows
     leak from one test to the next. It runs before and after the test,
-    and only removes rows the tests created: `@example.com` accounts
-    and schools with a known name prefix.
+    and only removes rows the tests created: the accounts whose
+    username ends in `.test` and the schools with a known name prefix.
     """
     from app.db.models import LoginAttempt, Plan, School, User
 
     async def _delete() -> None:
         async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-            # The schools first: they own the memberships, subscriptions and entitlements.
-            school_ids = (
-                (
-                    await session.execute(
-                        select(School.id).where(
-                            School.name.like("Colegio %")
-                            | School.name.like("Context School %")
-                            | School.name.like("Two School %")
-                            | School.name.like("Same Name %")
-                            | School.name.like("First School%")
-                            | School.name.like("Second School%")
-                            | School.name.like("Trial School%")
-                            | School.name.like("Trial Range School%")
-                            | School.name.like("Idempotent School%")
-                            | School.name.like("A Different Name%")
-                            | School.name.like("E2E Colegio %")
-                        )
-                    )
+            # The schools first: they own the memberships, subscriptions
+            # and entitlements. Every school of this database belongs to
+            # the suite: the reference data it needs (the plans) lives
+            # in its own table.
+            await session.execute(delete(School))
+
+            # The shared test user is kept: the fixtures that need it
+            # create it again anyway, and the ones that do not would
+            # break with a token that points to nobody.
+            await session.execute(
+                delete(User).where(
+                    User.username.like("%" + TEST_USERNAME_PREFIX),
+                    User.id != UUID(TEST_USER_ID),
                 )
-                .scalars()
-                .all()
             )
-
-            if school_ids:
-                await session.execute(delete(School).where(School.id.in_(school_ids)))
-
-            await session.execute(delete(User).where(User.email.like("%@example.com")))
             # The sign-in trail: the rows of one test would rate-limit the next one.
             await session.execute(delete(LoginAttempt))
             # Reference data the tests seed themselves.
@@ -310,22 +311,26 @@ def client(test_app) -> Iterator[Any]:
 
 @pytest.fixture
 def make_user(engine):
-    """Create a user with a password, straight in the database.
+    """Create an account with a PIN, straight in the database.
 
-    There is no sign-up endpoint to go through.
+    There is no sign-up endpoint to go through. The account comes with
+    a school it belongs to, so it can sign in with the three
+    credentials the product asks for.
     """
-    from tests.support.users import create_test_user
+    from tests.support.users import create_test_account
 
     def _create(
-        email: str,
-        password: str = "a good password",
+        username: str,
+        pin: str = "a good pin",
         full_name: str = "Test User",
-    ) -> str:
-        return create_test_user(
+        role: str = "school_admin",
+    ):
+        return create_test_account(
             engine,
-            email=email,
-            password=password,
+            username=username,
+            pin=pin,
             full_name=full_name,
+            role=role,
         )
 
     return _create
@@ -343,11 +348,11 @@ def platform_admin(engine) -> dict[str, str]:
     from app.db.models import PlatformRole
     from tests.support.users import create_test_user
 
-    email = "platform@example.com"
+    username = "platform.test"
     user_id = create_test_user(
         engine,
-        email=email,
-        password="a good password",
+        username=username,
+        pin="a good pin",
         full_name="Platform Admin",
     )
 
@@ -367,7 +372,7 @@ def platform_admin(engine) -> dict[str, str]:
     finally:
         loop.close()
 
-    return {"Authorization": f"Bearer {mint_token(user_id, email)}"}
+    return {"Authorization": f"Bearer {mint_token(user_id, username)}"}
 
 
 @pytest.fixture

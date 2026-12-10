@@ -5,16 +5,16 @@
 -- behaves like the real one: the same schools, the same plans, the same
 -- users and memberships.
 --
--- The password hashes are NOT copied. The development accounts use a
--- known password ("lumen-dev") so they can be signed in without
--- hunting for credentials. The Argon2id hash below is that password.
+-- The PIN hashes are NOT copied. The development accounts use a known
+-- PIN (`LUMEN2`) so they can be signed in without hunting for
+-- credentials. The Argon2id hash below is that PIN.
 --
 -- Apply it with `scripts/dev-db.sh up`, or by hand:
 --   psql "$DATABASE_URL" -f db/seed.sql
 -- =========================================================================
 
--- The Argon2id hash of "lumen-dev".
-\set dev_password_hash '$argon2id$v=19$m=65536,t=3,p=4$wtOvcQICBBqWwbf4NyIw5g$CAjBXJJ+6PFlxgNt/MRqGeIScWbtzwmVuOPC5Ant7V4'
+-- The Argon2id hash of the development PIN.
+\set dev_pin_hash '$argon2id$v=19$m=65536,t=3,p=4$1GavBBL2PhlbosD2rwIhzw$bIYj9N5vLLf/ekr5MotVtkS2mFp3oTI8v5KbKhACV8I'
 
 -- ---------------------------------------------------------------------------
 -- The plan catalog
@@ -52,12 +52,12 @@ on conflict (code) do update
 -- ---------------------------------------------------------------------------
 -- The schools
 -- ---------------------------------------------------------------------------
-insert into public.schools (id, name, short_code, status, created_at) values
-  ('00000000-0000-0000-0000-000000000001', 'Shared ICFES Bank', 'shared-bank',
+insert into public.schools (id, name, short_code, access_code, status, created_at) values
+  ('00000000-0000-0000-0000-000000000001', 'Shared ICFES Bank', 'shared-bank', '330001',
    'active', '2026-10-20T04:26:28.305905+00:00'),
-  ('168aa116-36d1-4524-a6cf-bf130e03138e', 'Colegio San Martin', 'COLEGIO-SAN-MART',
+  ('168aa116-36d1-4524-a6cf-bf130e03138e', 'Colegio San Martin', 'COLEGIO-SAN-MART', '330002',
    'trial', '2026-10-20T15:38:52.782089+00:00'),
-  ('bd27f21b-72be-4b22-bf32-3da070985cac', 'Colegio San Juan', 'COLEGIO-SAN-JUAN',
+  ('bd27f21b-72be-4b22-bf32-3da070985cac', 'Colegio San Juan', 'COLEGIO-SAN-JUAN', '330003',
    'trial', '2026-10-20T15:50:13.553762+00:00')
 on conflict (id) do nothing;
 
@@ -69,23 +69,23 @@ on conflict (id) do nothing;
 -- keep their bcrypt hashes there, so their passwords still work. Here
 -- they all use the known development password.
 -- ---------------------------------------------------------------------------
-insert into public.users (id, email, password_hash, full_name, email_verified, created_at) values
-  ('a44bf071-eb84-4908-80ad-f29b2cbed3a6', 'admin@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('fdc8aab8-58b4-4d5d-adef-86a02bd6e446', 'admin1@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('8cfa9f34-3bd0-4d69-9a30-254a277bb907', 'admin2@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('bfc1e842-a6fc-4cb4-a37e-43903457761a', 'admin3@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('300bd3b7-7b8d-437f-bab2-09e92be25559', 'admin4@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('4c900db5-671d-4d8d-ac98-a712cf03dbde', 'admin5@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('8add5b62-71f0-4fd2-853f-f63b334a500d', 'admin6@cms.edu.co',
-   :'dev_password_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
-  ('fa624505-d51f-45c4-9abe-8768c9992075', 'uber@edu.com',
-   :'dev_password_hash', 'Uber Cardoso', true, '2026-10-20T15:50:13.553762+00:00')
+insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at) values
+  ('a44bf071-eb84-4908-80ad-f29b2cbed3a6', 'admin', 'admin@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('fdc8aab8-58b4-4d5d-adef-86a02bd6e446', 'admin1', 'admin1@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('8cfa9f34-3bd0-4d69-9a30-254a277bb907', 'admin2', 'admin2@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('bfc1e842-a6fc-4cb4-a37e-43903457761a', 'admin3', 'admin3@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('300bd3b7-7b8d-437f-bab2-09e92be25559', 'admin4', 'admin4@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('4c900db5-671d-4d8d-ac98-a712cf03dbde', 'admin5', 'admin5@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('8add5b62-71f0-4fd2-853f-f63b334a500d', 'admin6', 'admin6@cms.edu.co',
+   :'dev_pin_hash', 'Ricardo Lema', true, '2026-10-20T15:38:52.782089+00:00'),
+  ('fa624505-d51f-45c4-9abe-8768c9992075', 'uber', 'uber@edu.com',
+   :'dev_pin_hash', 'Uber Cardoso', true, '2026-10-20T15:50:13.553762+00:00')
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -150,19 +150,19 @@ on conflict (id) do nothing;
 -- super admin (the one who uploads the platform content), a teacher and a
 -- student, because those are the three roles the content module connects.
 --
--- All three use the same development password as the rest of the seed.
+-- All three use the same development PIN as the rest of the seed.
 --
---   super@lumen.co       super admin de plataforma
---   docente@lumen.co     docente del colegio compartido
---   estudiante@lumen.co  estudiante del colegio compartido
+--   super       super admin de plataforma
+--   docente     docente del colegio compartido
+--   estudiante  estudiante del colegio compartido
 -- ---------------------------------------------------------------------------
-insert into public.users (id, email, password_hash, full_name, email_verified, created_at) values
-  ('00000000-0000-0000-0000-000000000101', 'super@lumen.co',
-   :'dev_password_hash', 'Super Lumen', true, '2026-10-20T04:26:28.305905+00:00'),
-  ('00000000-0000-0000-0000-000000000102', 'docente@lumen.co',
-   :'dev_password_hash', 'Docente Lumen', true, '2026-10-20T04:26:28.305905+00:00'),
-  ('00000000-0000-0000-0000-000000000103', 'estudiante@lumen.co',
-   :'dev_password_hash', 'Estudiante Lumen', true, '2026-10-20T04:26:28.305905+00:00')
+insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at) values
+  ('00000000-0000-0000-0000-000000000101', 'super', 'super@lumen.co',
+   :'dev_pin_hash', 'Super Lumen', true, '2026-10-20T04:26:28.305905+00:00'),
+  ('00000000-0000-0000-0000-000000000102', 'docente', 'docente@lumen.co',
+   :'dev_pin_hash', 'Docente Lumen', true, '2026-10-20T04:26:28.305905+00:00'),
+  ('00000000-0000-0000-0000-000000000103', 'estudiante', 'estudiante@lumen.co',
+   :'dev_pin_hash', 'Estudiante Lumen', true, '2026-10-20T04:26:28.305905+00:00')
 on conflict (id) do nothing;
 
 insert into public.profiles (id, full_name, locale) values

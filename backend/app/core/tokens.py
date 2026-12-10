@@ -43,7 +43,7 @@ class IssuedToken:
 def create_access_token(
     *,
     user_id: uuid.UUID | str,
-    email: str | None,
+    username: str,
     settings: Settings | None = None,
     expires_delta: timedelta | None = None,
     extra_claims: dict[str, Any] | None = None,
@@ -56,7 +56,7 @@ def create_access_token(
 
     claims: dict[str, Any] = {
         "sub": str(user_id),
-        "email": email,
+        "username": username,
         "iat": int(now.timestamp()),
         "exp": int(expires_at.timestamp()),
         "iss": cfg.jwt_issuer,
@@ -95,8 +95,7 @@ def generate_refresh_token() -> tuple[str, str]:
 
     Returns `(token, token_hash)`. The token is given to the client
     once; only the hash is persisted. The hash is a SHA-256 digest,
-    which is enough because refresh tokens carry 256 bits of entropy
-    (unlike a user-chosen password, it needs no slow KDF).
+    which is enough because refresh tokens carry 256 bits of entropy.
     """
     token = secrets.token_urlsafe(48)
     return token, hash_refresh_token(token)

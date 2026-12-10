@@ -8,7 +8,7 @@ import type { SessionContext } from "@/lib/auth/functions";
 import { mount } from "../../support/render";
 
 const session: SessionContext = {
-  user: { id: "u1", email: "docente@sagcor.edu.co" },
+  user: { id: "u1", username: "docente.sagcor" },
   profile: null,
   memberships: [],
   platformRole: null,

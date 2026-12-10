@@ -44,7 +44,6 @@ async def _seed_plans(engine) -> None:
 async def _admin_with_school(client, engine, platform_admin, prefix: str) -> str:
     """Create a school with its administrator and return their token."""
     await _seed_plans(engine)
-    email = f"{prefix}-{uuid.uuid4().hex[:8]}@example.com"
     response = client.post(
         "/v1/platform/schools",
         headers=platform_admin,
@@ -52,22 +51,20 @@ async def _admin_with_school(client, engine, platform_admin, prefix: str) -> str
             "school_name": f"Colegio {uuid.uuid4().hex[:8]}",
             "short_code": f"{prefix.upper()}{uuid.uuid4().hex[:6].upper()}",
             "plan_code": "basico",
-            "admin_email": email,
+            "admin_username": f"{prefix}-{uuid.uuid4().hex[:8]}",
             "admin_name": "Admin",
         },
     )
     assert response.status_code == 201, response.text
 
-    client.post(
-        "/v1/auth/reset-password",
-        json={
-            "token": response.json()["activation_token"],
-            "password": "a good password",
-        },
-    )
+    access = response.json()
     login = client.post(
         "/v1/auth/login",
-        json={"email": email, "password": "a good password"},
+        json={
+            "username": access["admin_username"],
+            "code": access["access_code"],
+            "pin": access["admin_pin"],
+        },
     )
     assert login.status_code == 200, login.text
     return login.json()["tokens"]["access_token"]

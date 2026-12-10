@@ -30,14 +30,16 @@ MIGRATION_DIRS = paths.MIGRATION_DIRS
 # parser below does not see.
 COLUMNS_ADDED_BY_ALTER = {
     "profiles": {"avatar_url"},
-    "users": {"locked_until", "last_login_at"},
+    "users": {"locked_until", "last_login_at", "username", "pin_hash"},
     "schools": {
+        "access_code",
         "city",
         "display_name",
         "logo_url",
         "primary_color",
     },
-    "school_memberships": {"admin_role", "invited_by", "invited_at"},
+    "school_memberships": {"admin_role", "invited_by", "invited_at", "support_until"},
+    "login_attempts": {"username_hash"},
     "academic_periods": {"closed_at", "delivery_modality"},
     "material_schools": {"archived_at"},
     "icfes_simulations": {"material_id", "average_score", "status"},
@@ -58,6 +60,10 @@ COLUMNS_ADDED_BY_ALTER = {
 # brought them.
 COLUMNS_DROPPED_BY_ADAPTATION = {
     "materials": {"code", "status"},
+    # The password gave way to the PIN (decision D2).
+    "users": {"password_hash"},
+    # The trail of the sign-in follows the username, not the email.
+    "login_attempts": {"email_hash"},
 }
 
 _CREATE_TABLE_RE = re.compile(

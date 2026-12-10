@@ -33,6 +33,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.operations import generate_access_code
 from app.db.enums import BillingInterval, SubscriptionStatus
 from app.db.models import (
     Entitlement,
@@ -68,6 +69,9 @@ class BootstrapResult:
     subscription_id: uuid.UUID | None
     entitlement_id: uuid.UUID | None
     already_existed: bool
+    # The code the members of the school type to sign in. It is the
+    # one the platform team hands over with the access card.
+    access_code: str | None = None
 
 
 async def bootstrap_school(
@@ -79,11 +83,16 @@ async def bootstrap_school(
     plan_code: str,
     trial_days: int = DEFAULT_TRIAL_DAYS,
     city: str | None = None,
+    access_code: str | None = None,
 ) -> BootstrapResult:
     """Create a school for a user, with its trial subscription.
 
     Idempotent: if the caller already has a primary membership, the
     existing school is returned and nothing is created.
+
+    The school gets an access code: the digits its members type,
+    together with their username and their PIN, to sign in. When the
+    caller does not bring one, it is drawn here.
     """
     # --- Validate the inputs -------------------------------------------
     if not school_name or not school_name.strip():
@@ -110,12 +119,14 @@ async def bootstrap_school(
     )
     existing = existing_result.scalar_one_or_none()
     if existing is not None:
+        existing_school = await get_school(session, existing.school_id)
         return BootstrapResult(
             school_id=existing.school_id,
             membership_id=existing.id,
             subscription_id=None,
             entitlement_id=None,
             already_existed=True,
+            access_code=existing_school.access_code,
         )
 
     # --- Resolve the plan -----------------------------------------------
@@ -129,12 +140,16 @@ async def bootstrap_school(
     now = datetime.now(UTC)
     period_end = now + timedelta(days=trial_days)
 
+    # The code of the school on sign-in.
+    school_access_code = access_code or await unique_access_code(session)
+
     try:
         # --- Create the school ------------------------------------------
         school = School(
             id=uuid.uuid4(),
             name=normalized_name,
             short_code=normalized_code,
+            access_code=school_access_code,
             city=city.strip() if city and city.strip() else None,
             status="trial",
         )
@@ -207,7 +222,29 @@ async def bootstrap_school(
         subscription_id=subscription.id,
         entitlement_id=entitlement.school_id,
         already_existed=False,
+        access_code=school_access_code,
     )
+
+
+# ---------------------------------------------------------------------------
+# The access code of a school
+# ---------------------------------------------------------------------------
+
+
+async def unique_access_code(session: AsyncSession) -> str:
+    """An access code that no school is using yet.
+
+    The code is short, so a collision is possible: it is drawn until
+    it is free.
+    """
+    for _ in range(10):
+        candidate = generate_access_code()
+        taken = await session.execute(
+            select(School.id).where(School.access_code == candidate).limit(1)
+        )
+        if taken.scalar_one_or_none() is None:
+            return candidate
+    raise BootstrapError("23505", "No se pudo generar un codigo de acceso para el colegio.")
 
 
 # ---------------------------------------------------------------------------
@@ -263,5 +300,6 @@ __all__ = [
     "BootstrapResult",
     "bootstrap_school",
     "get_school",
+    "unique_access_code",
     "update_school",
 ]

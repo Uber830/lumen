@@ -13,6 +13,8 @@ class SchoolOut(BaseModel):
     id: UUID
     name: str
     short_code: str
+    # The code the members of the school type to sign in.
+    access_code: str
     status: str
     display_name: str | None = None
     logo_url: str | None = None

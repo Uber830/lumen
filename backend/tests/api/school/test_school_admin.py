@@ -197,7 +197,7 @@ async def test_the_invitation_creates_a_secondary(client, seeded_school):
         "/v1/school/admins/invite",
         headers={"Authorization": f"Bearer {mint_token()}"},
         json={
-            "email": f"nuevo.{uuid.uuid4().hex[:8]}@colegio.edu",
+            "username": f"nuevo.{uuid.uuid4().hex[:8]}.test",
             "full_name": "Carla Mendez",
             "admin_role": "secundario",
         },
@@ -215,7 +215,7 @@ async def test_the_invitation_refuses_a_second_principal(client, seeded_school):
         "/v1/school/admins/invite",
         headers={"Authorization": f"Bearer {mint_token()}"},
         json={
-            "email": f"otro.{uuid.uuid4().hex[:8]}@colegio.edu",
+            "username": f"otro.{uuid.uuid4().hex[:8]}.test",
             "full_name": "Carla Mendez",
             "admin_role": "principal",
         },
@@ -233,7 +233,7 @@ async def test_promoting_somebody_is_refused_while_there_is_a_principal(client, 
         "/v1/school/admins/invite",
         headers={"Authorization": f"Bearer {mint_token()}"},
         json={
-            "email": f"promover.{uuid.uuid4().hex[:8]}@colegio.edu",
+            "username": f"promover.{uuid.uuid4().hex[:8]}.test",
             "full_name": "Carla Mendez",
             "admin_role": "secundario",
         },
@@ -258,7 +258,7 @@ async def test_the_principal_hands_the_rank_over(client, seeded_school):
         "/v1/school/admins/invite",
         headers={"Authorization": f"Bearer {mint_token()}"},
         json={
-            "email": f"cesion.{uuid.uuid4().hex[:8]}@colegio.edu",
+            "username": f"cesion.{uuid.uuid4().hex[:8]}.test",
             "full_name": "Carla Mendez",
             "admin_role": "secundario",
         },

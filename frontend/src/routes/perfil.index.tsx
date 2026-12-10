@@ -1,12 +1,11 @@
 import { createFileRoute, useRouteContext, useRouter } from "@tanstack/react-router";
-import { Check, Copy, Loader2, Sparkles, Upload } from "lucide-react";
+import { Check, Copy, Loader2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { PasswordInput } from "@/components/password-input";
 import { PageHeader, SectionCard } from "@/components/ui-kit";
 import { ProfileNav } from "@/features/profile/profile-nav";
+import { issueMyPin } from "@/lib/auth/browser";
 import { getCurrentSession, updateProfile } from "@/lib/auth/functions";
-import { generatePassword } from "@/lib/auth/password";
 import { AvatarUploadError, uploadAvatar } from "@/lib/profile/upload";
 import { fileUrl } from "@/lib/storage/files";
 
@@ -41,7 +40,7 @@ function Field({
   value: string;
   onChange?: (next: string) => void;
   htmlFor?: string;
-  type?: "text" | "email" | "tel" | "password";
+  type?: "text" | "tel";
   readOnly?: boolean;
   placeholder?: string;
 }) {
@@ -63,86 +62,94 @@ function Field({
   );
 }
 
-function PasswordFieldWithActions({
-  id,
-  name,
-  value,
-  onChange,
-  autoComplete,
-  placeholder,
-}: {
-  id: string;
-  name: string;
-  value: string;
-  onChange: (v: string) => void;
-  autoComplete?: string;
-  placeholder?: string;
-}) {
-  const [justCopied, setJustCopied] = useState(false);
-
-  function onGenerate() {
-    onChange(generatePassword());
-  }
+/** The PIN, as a copyable box. It is shown once: the person writes it on the card it carries. */
+function PinBox({ pin }: { pin: string }) {
+  const [copied, setCopied] = useState(false);
 
   async function onCopy() {
-    if (!value) return;
     try {
-      await navigator.clipboard.writeText(value);
-      setJustCopied(true);
-      window.setTimeout(() => setJustCopied(false), 1500);
+      await navigator.clipboard.writeText(pin);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard access can fail if the document is not focused (e.g. the user just opened DevTools).
-      // Swallow — the user can still copy by selecting the input manually.
+      // The clipboard can fail when the document is not focused: the PIN can still be selected by
+      // hand.
     }
   }
 
   return (
-    <div>
-      <label htmlFor={id} className="flex items-center justify-between gap-2 text-sm font-medium">
-        <span>Nueva contrasena</span>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onGenerate}
-            aria-label="Generar contrasena aleatoria"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden />
-            Generar
-          </button>
-          <button
-            type="button"
-            onClick={onCopy}
-            disabled={!value}
-            aria-label={
-              justCopied
-                ? "Contraseña copiada al portapapeles"
-                : "Copiar contrasena al portapapeles"
-            }
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {justCopied ? (
-              <>
-                <Check className="size-3.5" strokeWidth={2} aria-hidden />
-                Copiado
-              </>
-            ) : (
-              <>
-                <Copy className="size-3.5" strokeWidth={1.75} aria-hidden />
-                Copiar
-              </>
-            )}
-          </button>
-        </div>
-      </label>
-      <PasswordInput
-        id={id}
-        name={name}
-        autoComplete={autoComplete}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-      />
+    <div className="flex items-center gap-2">
+      <p className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3.5 py-2.5 font-mono text-sm">
+        {pin}
+      </p>
+      <button
+        type="button"
+        onClick={onCopy}
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {copied ? (
+          <>
+            <Check className="size-3.5" strokeWidth={2} aria-hidden />
+            Copiado
+          </>
+        ) : (
+          <>
+            <Copy className="size-3.5" strokeWidth={1.75} aria-hidden />
+            Copiar
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+
+/** The PIN of the signed-in person. It is issued on demand and it is shown once: the previous one
+ * stops working at the same moment. */
+function PinCard() {
+  const [pin, setPin] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onIssue() {
+    setPending(true);
+    setError(null);
+    try {
+      setPin(await issueMyPin());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo emitir un PIN nuevo.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {pin ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Anotá el PIN: se muestra una sola vez y el anterior deja de funcionar.
+          </p>
+          <PinBox pin={pin} />
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          El PIN es tu clave personal: se escribe junto con tu usuario y el código del colegio. Si
+          lo perdés, emite uno nuevo.
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onIssue}
+        disabled={pending}
+        className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {pending ? "Emitiendo..." : pin ? "Emitir otro PIN" : "Emitir un PIN nuevo"}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -200,49 +207,42 @@ function AvatarField({
             className="size-24 shrink-0 rounded-idx object-cover ring-1 ring-border"
           />
         ) : (
-          <span
-            aria-hidden
-            className="grid size-24 shrink-0 place-items-center rounded-idx bg-primary-soft text-2xl font-bold text-primary"
-          >
+          <div className="grid size-24 shrink-0 place-items-center rounded-idx bg-muted text-2xl font-semibold text-muted-foreground">
             {initials}
-          </span>
+          </div>
         )}
         {uploading && (
-          <span
-            aria-hidden
-            className="absolute inset-0 grid place-items-center rounded-idx bg-card/70"
-          >
-            <Loader2 className="size-5 animate-spin text-primary" />
+          <span className="absolute inset-0 grid place-items-center rounded-idx bg-background/70">
+            <Loader2 className="size-5 animate-spin" aria-hidden />
           </span>
         )}
       </div>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        className="hidden"
-        aria-label="Subir foto de perfil"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void onPick(f);
-          // Reset so picking the same file again still triggers change.
-          e.target.value = "";
-        }}
-      />
-      <button
-        type="button"
-        disabled={uploading}
-        onClick={() => fileInputRef.current?.click()}
-        className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <Upload className="size-4" strokeWidth={1.75} aria-hidden />
-        {uploading ? "Subiendo..." : localUrl ? "Cambiar foto" : "Subir foto"}
-      </button>
-      {errorMsg && (
-        <p role="alert" className="basis-full text-sm text-destructive">
-          {errorMsg}
-        </p>
-      )}
+      <div className="flex flex-col gap-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onPick(file);
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Upload className="size-4" aria-hidden />
+          {uploading ? "Subiendo..." : "Cambiar la foto"}
+        </button>
+        {errorMsg && (
+          <p role="alert" className="basis-full text-sm text-destructive">
+            {errorMsg}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -251,10 +251,9 @@ type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 function saveErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : "";
-  // The backend sends "A user with that email already exists." (409) via the server function's
-  // thrown error; show a Spanish message.
+  // The backend answers with a 409 when the username is already in use; show it in Spanish.
   if (/already exists/i.test(raw) || /ya existe/i.test(raw)) {
-    return "Ese correo ya está en uso por otra cuenta.";
+    return "Ese usuario ya está en uso por otra cuenta.";
   }
   return raw || "No se pudieron guardar los cambios.";
 }
@@ -270,25 +269,24 @@ function Perfil() {
   // feeds the avatar and the title; the form writes the typed values itself.
   const [fullName, setFullName] = useState<string>(() => session?.profile?.full_name ?? "");
   const [familyName, setFamilyName] = useState<string>(() => session?.profile?.family_name ?? "");
-  const [email, setEmail] = useState<string>(() => session?.user.email ?? "");
+  const [username, setUsername] = useState<string>(() => session?.user.username ?? "");
   const [phone, setPhone] = useState<string>(() => session?.profile?.phone ?? "");
   const [serverSnapshot, setServerSnapshot] = useState(session?.profile ?? null);
-  const [serverEmail, setServerEmail] = useState<string>(() => session?.user.email ?? "");
-  const [newPassword, setNewPassword] = useState("");
+  const [serverUsername, setServerUsername] = useState<string>(() => session?.user.username ?? "");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Compute the display name once the data is loaded. The schema stores the full name in
   // profiles.full_name; given_name and family_name were never populated by the signup form, so we
-  // use full_name as the source of truth and fall back to email.
-  const displayName = serverSnapshot?.full_name || session?.user.email || "Usuario";
+  // use full_name as the source of truth and fall back to the username.
+  const displayName = serverSnapshot?.full_name || session?.user.username || "Usuario";
 
   // Re-fetch the session after a successful avatar upload so every consumer (this page, the
   // app-shell header) sees the new URL without us having to thread state through TanStack Router.
   async function refreshSession() {
     const next = await getCurrentSession();
     setServerSnapshot(next?.profile ?? null);
-    setServerEmail(next?.user.email ?? "");
+    setServerUsername(next?.user.username ?? "");
     // Re-run the parent route's beforeLoad so the app-shell header (which reads the avatar/name from
     // the route context, not from this page's state) reflects the change without a manual nav.
     await router.invalidate();
@@ -303,7 +301,7 @@ function Perfil() {
         full_name?: string;
         family_name?: string | null;
         phone?: string;
-        email?: string;
+        username?: string;
       } = {};
       const currentName = serverSnapshot?.full_name ?? "";
       const currentFamily = serverSnapshot?.family_name ?? "";
@@ -311,8 +309,8 @@ function Perfil() {
       if (fullName.trim() !== currentName.trim()) patch.full_name = fullName.trim();
       if (familyName.trim() !== currentFamily.trim()) patch.family_name = familyName.trim() || null;
       if (phone.trim() !== currentPhone.trim()) patch.phone = phone.trim();
-      if (email.trim().toLowerCase() !== serverEmail.trim().toLowerCase()) {
-        patch.email = email.trim();
+      if (username.trim().toLowerCase() !== serverUsername.trim().toLowerCase()) {
+        patch.username = username.trim().toLowerCase();
       }
 
       if (Object.keys(patch).length === 0) {
@@ -325,7 +323,7 @@ function Perfil() {
       setFullName(result.full_name ?? "");
       setFamilyName(result.family_name ?? "");
       setPhone(result.phone ?? "");
-      setEmail(result.email ?? "");
+      setUsername(result.username ?? "");
       // Re-pull the whole snapshot so any server-side defaults (updated_at, etc.) flow into the page
       // state.
       await refreshSession();
@@ -363,11 +361,11 @@ function Perfil() {
               placeholder="Sin especificar"
             />
             <Field
-              label="Correo institucional"
-              htmlFor="profile-email"
-              type="email"
-              value={email}
-              onChange={setEmail}
+              label="Usuario"
+              htmlFor="profile-username"
+              value={username}
+              onChange={(next) => setUsername(next.toLowerCase())}
+              placeholder="nombre.apellido"
             />
             <Field
               label="Teléfono"
@@ -377,31 +375,16 @@ function Perfil() {
               onChange={setPhone}
             />
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            El usuario es con el que entras: minúsculas, números, punto, guion y guion bajo.
+          </p>
         </SectionCard>
 
         <SectionCard
           title="Seguridad"
-          description="Cambiá tu contrasena cuando lo necesites. Si no se te ocurre una, generamos una por vos."
+          description="El PIN es tu clave personal dentro del colegio."
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Contraseña actual"
-              htmlFor="current-password"
-              type="password"
-              value=""
-              onChange={() => {}}
-              readOnly
-              placeholder="No se puede cambiar en esta versión"
-            />
-            <PasswordFieldWithActions
-              id="new-password"
-              name="newPassword"
-              value={newPassword}
-              onChange={setNewPassword}
-              autoComplete="new-password"
-              placeholder="********"
-            />
-          </div>
+          <PinCard />
         </SectionCard>
       </div>
 

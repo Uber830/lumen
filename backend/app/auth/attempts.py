@@ -1,7 +1,7 @@
 """The trail of the sign-in attempts: the rate limit and the account lock.
 
-The email is never stored, only its HMAC, so the table is safe to read when
-the sign-ins are audited: it is not a list of customers.
+The username is never stored, only its HMAC, so the table is safe to
+read when the sign-ins are audited: it is not a list of customers.
 """
 
 from __future__ import annotations
@@ -21,17 +21,17 @@ OUTCOME_INVALID = "invalid_credentials"
 OUTCOME_LOCKED = "locked"
 
 
-def hash_email(email: str, secret: str) -> str:
-    """Keyed HMAC of an email, as a hex digest: without the secret it cannot
+def hash_username(username: str, secret: str) -> str:
+    """Keyed HMAC of a username, as a hex digest: without the secret it cannot
     be matched against a table of known hashes."""
-    normalized = email.strip().lower().encode()
+    normalized = username.strip().lower().encode()
     return hmac.new(secret.encode(), normalized, hashlib.sha256).hexdigest()
 
 
 async def record_attempt(
     session: AsyncSession,
     *,
-    email_hash: str,
+    username_hash: str,
     ip_address: str | None,
     outcome: str,
 ) -> None:
@@ -39,7 +39,7 @@ async def record_attempt(
     session.add(
         LoginAttempt(
             id=uuid.uuid4(),
-            email_hash=email_hash,
+            username_hash=username_hash,
             ip_address=ip_address,
             outcome=outcome,
         )
@@ -50,17 +50,18 @@ async def record_attempt(
 async def count_failures(
     session: AsyncSession,
     *,
-    email_hash: str,
+    username_hash: str,
     ip_address: str | None,
     window: timedelta,
 ) -> int:
-    """Failed attempts in the window, for the email and the address.
+    """Failed attempts in the window, for the username and the address.
 
     Counting the address alone punishes a school behind a single NAT; counting
-    the email alone lets a guesser walk away from the limit by changing address.
+    the username alone lets a guesser walk away from the limit by changing
+    address.
     """
     since = datetime.now(UTC) - window
-    conditions = [LoginAttempt.email_hash == email_hash]
+    conditions = [LoginAttempt.username_hash == username_hash]
     if ip_address:
         conditions.append(LoginAttempt.ip_address == ip_address)
     else:
@@ -78,14 +79,15 @@ async def count_failures(
     return int(result.scalar_one())
 
 
-async def count_failures_by_email(
+async def count_failures_by_username(
     session: AsyncSession,
     *,
-    email_hash: str,
+    username_hash: str,
     window: timedelta,
 ) -> int:
-    """Failed attempts of an email in the window: the lock counts the email alone,
-    so a guesser who changes address on every attempt never reaches the threshold."""
+    """Failed attempts of a username in the window: the lock counts the username
+    alone, so a guesser who changes address on every attempt never reaches the
+    threshold."""
     since = datetime.now(UTC) - window
     result = await session.execute(
         select(func.count())
@@ -93,7 +95,7 @@ async def count_failures_by_email(
         .where(
             LoginAttempt.created_at >= since,
             LoginAttempt.outcome != OUTCOME_SUCCESS,
-            LoginAttempt.email_hash == email_hash,
+            LoginAttempt.username_hash == username_hash,
         )
     )
     return int(result.scalar_one())
@@ -117,8 +119,8 @@ __all__ = [
     "OUTCOME_LOCKED",
     "OUTCOME_SUCCESS",
     "count_failures",
-    "count_failures_by_email",
-    "hash_email",
+    "count_failures_by_username",
+    "hash_username",
     "is_locked",
     "lock_account",
     "record_attempt",

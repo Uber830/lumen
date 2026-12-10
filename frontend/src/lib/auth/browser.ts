@@ -5,9 +5,18 @@
 import { api, ApiError } from "@/lib/api/client";
 import type { AuthResponse, SessionInfo } from "@/lib/api/types";
 
+type PinResponse = {
+  /** The PIN of the account, in clear. */
+  pin: string;
+};
+
 type SignInInput = {
-  email: string;
-  password: string;
+  /** The text that says who the person is. */
+  username: string;
+  /** The six digits of the school they enter. */
+  code: string;
+  /** Their personal secret. */
+  pin: string;
   /** Keep the session in this browser. It does not make the refresh token last longer: the browser
    * just does not forget it when it closes. */
   remember_me?: boolean;
@@ -36,16 +45,14 @@ export async function signOut(): Promise<void> {
   }
 }
 
-/** Activate an invited account, or reset a password: an admin creates a user with no password and
- * hands them a link carrying this token, which sets the first password. */
-export async function activateAccount(input: { token: string; password: string }): Promise<void> {
+/** Issue a new PIN for the signed-in person. The plain PIN travels only in this answer: the
+ * database keeps the hash, and the previous PIN stops working at once. */
+export async function issueMyPin(): Promise<string> {
   try {
-    await api.post("/v1/auth/reset-password", {
-      token: input.token,
-      password: input.password,
-    });
+    const response = await api.post<PinResponse>("/v1/auth/me/pin", {});
+    return response.pin;
   } catch (error) {
-    throw new Error(authErrorMessage(error, "No se pudo activar la cuenta."), {
+    throw new Error(authErrorMessage(error, "No se pudo emitir un PIN nuevo."), {
       cause: error,
     });
   }
@@ -53,8 +60,8 @@ export async function activateAccount(input: { token: string; password: string }
 
 function authErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
-    if (error.status === 401) return "Correo o contrasena incorrectos.";
-    if (error.status === 409) return "Ya existe una cuenta con ese correo.";
+    if (error.status === 401) return "El usuario, el codigo o el PIN no coinciden.";
+    if (error.status === 409) return "Ya existe una cuenta con ese usuario.";
     if (error.status === 429) {
       return "Demasiados intentos. Espera unos minutos antes de volver a intentar.";
     }
