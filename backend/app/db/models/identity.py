@@ -21,7 +21,18 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -101,6 +112,13 @@ class User(Base):
 
     def __repr__(self) -> str:  # pragma: no cover - debug helper
         return f"<User {self.username}>"
+
+
+# The username is unique in the whole platform and it does not care about
+# the case: "Ana" and "ana" are the same person. The index is functional,
+# so it cannot be a plain UniqueConstraint. The migration that created it
+# is `20261210010000_user_access_credentials.sql`.
+Index("users_username_lower_key", func.lower(User.username), unique=True)
 
 
 class Profile(Base):

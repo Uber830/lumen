@@ -278,7 +278,10 @@ def cleanup_users(engine):
             # break with a token that points to nobody.
             await session.execute(
                 delete(User).where(
-                    User.username.like("%" + TEST_USERNAME_PREFIX),
+                    # The suite usernames end in ".test"; the numbered
+                    # variants ("ana.test2") are the ones the endpoint
+                    # creates when it repeats a name.
+                    User.username.regexp_match(r"\.test\d*$"),
                     User.id != UUID(TEST_USER_ID),
                 )
             )
