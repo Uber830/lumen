@@ -6,7 +6,7 @@ import re
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class AdminUserOut(BaseModel):
@@ -816,3 +816,73 @@ class SupportAttachmentOut(BaseModel):
     name: str
     size: int = 0
     url: str = ""
+
+
+class BulkStudentIn(BaseModel):
+    """One student of the batch."""
+
+    full_name: str = Field(min_length=2, max_length=120)
+    # The text the student signs in with. When it is missing, the backend
+    # builds it from the name and numbers it when it is taken.
+    username: str | None = Field(default=None, min_length=3, max_length=40)
+    # The contact address, when the school knows it. It is not the way
+    # the student signs in.
+    email: EmailStr | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("full_name must not be blank")
+        return value
+
+    @field_validator("username")
+    @classmethod
+    def _strip_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip().lower()
+        if not value:
+            raise ValueError("username must not be blank")
+        return value
+
+
+class BulkStudentsRequest(BaseModel):
+    """Body for POST /v1/school/students/bulk.
+
+    The grade the students belong to and the rows of the list. Each row
+    is independent: a failure does not stop the rest.
+    """
+
+    course_id: uuid.UUID
+    students: list[BulkStudentIn] = Field(min_length=1, max_length=500)
+
+
+class BulkStudentCreated(BaseModel):
+    """One student that was created, with the credentials to hand over."""
+
+    user_id: uuid.UUID
+    membership_id: uuid.UUID
+    full_name: str
+    # The text the student signs in with.
+    username: str
+    # The PIN of the new account, in clear. The database keeps the hash.
+    pin: str
+
+
+class BulkStudentFailure(BaseModel):
+    """One row of the list that could not be created."""
+
+    index: int
+    full_name: str | None = None
+    username: str | None = None
+    error: str
+
+
+class BulkStudentsResponse(BaseModel):
+    """The students that were created and the rows that failed."""
+
+    course_id: uuid.UUID
+    created: list[BulkStudentCreated] = Field(default_factory=list)
+    failures: list[BulkStudentFailure] = Field(default_factory=list)

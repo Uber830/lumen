@@ -23,7 +23,7 @@ from app.db.session import get_db
 from app.deps import get_context
 from app.platform import catalog
 from app.platform.storage import get_storage
-from app.school import community, cycles, icfes, identity, operations, support, team
+from app.school import bulk, community, cycles, icfes, identity, operations, support, team
 from app.school.schemas import (
     ActivationCreatedOut,
     ActivationIn,
@@ -34,6 +34,8 @@ from app.school.schemas import (
     AdminSchoolOut,
     AdminUserOut,
     AssignmentPageOut,
+    BulkStudentsRequest,
+    BulkStudentsResponse,
     CourseOut,
     CoursePageOut,
     CurrentPeriodOut,
@@ -523,7 +525,7 @@ async def school_overview(
 async def list_school_teachers(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
-    q: Annotated[str | None, Query(description="Nombre o correo del docente")] = None,
+    q: Annotated[str | None, Query(description="Nombre o usuario del docente")] = None,
     status: Annotated[str | None, Query(description="activo o inactivo")] = None,
     course_id: Annotated[uuid.UUID | None, Query(description="Curso del filtro")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -550,7 +552,7 @@ async def list_school_teachers(
 async def list_school_students(
     context: Annotated[RequestContext, Depends(get_context)],
     session: Annotated[AsyncSession, Depends(get_db)],
-    q: Annotated[str | None, Query(description="Nombre o correo del estudiante")] = None,
+    q: Annotated[str | None, Query(description="Nombre o usuario del estudiante")] = None,
     status: Annotated[str | None, Query(description="activo o inactivo")] = None,
     course_id: Annotated[uuid.UUID | None, Query(description="Curso del filtro")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -571,6 +573,32 @@ async def list_school_students(
         per_page=per_page,
     )
     return MemberPage.model_validate(page_data)
+
+
+@router.post(
+    "/students/bulk",
+    response_model=BulkStudentsResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def bulk_create_students(
+    body: BulkStudentsRequest,
+    context: Annotated[RequestContext, Depends(get_context)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> BulkStudentsResponse:
+    """Create the students of one grade in a single call.
+
+    The administrator reports the names of the people of a grade; the
+    answer carries the credentials of each one, ready to be printed on
+    the cards. The rows are independent: one that fails does not stop
+    the rest of the list.
+    """
+    membership = _require_admin(context)
+    return await bulk.create_students_of_grade(
+        session,
+        school_id=membership.school_id,
+        course_id=body.course_id,
+        rows=body.students,
+    )
 
 
 @router.patch("/members/{membership_id}", response_model=MemberEditOut)
