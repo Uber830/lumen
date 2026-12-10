@@ -11,7 +11,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.platform import support
+from app.platform import support, support_access
 
 
 class CaseOptions(BaseModel):
@@ -141,6 +141,131 @@ class CreateCaseRequest(BaseModel):
         return value
 
 
+class SupportAccessRequest(BaseModel):
+    """The body of the grant of a support access.
+
+    The access is read-only, it expires on its own and it goes to the
+    audit trail with the reason of the case.
+    """
+
+    # Who of the platform team gets the access. Empty means the caller.
+    user_id: UUID | None = None
+    reason: str = Field(min_length=1, max_length=400)
+    hours: int = Field(default=support_access.SUPPORT_HOURS, ge=1, le=24)
+
+    @field_validator("reason")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be blank")
+        return value
+
+
+class SupportAccessOut(BaseModel):
+    """One access of the platform team to a school."""
+
+    membership_id: UUID
+    school_id: UUID
+    user_id: UUID
+    username: str
+    full_name: str | None = None
+    support_until: datetime
+    reason: str = ""
+    # activo, expirado or revocado.
+    status: str = support_access.ACCESS_ACTIVE
+
+
+class SupportAccessList(BaseModel):
+    """The accesses of the platform team, the alive ones and the ones that ended."""
+
+    items: list[SupportAccessOut]
+
+
+class SupportMemberOut(BaseModel):
+    """One person of the school, as the console shows it."""
+
+    user_id: UUID
+    full_name: str | None = None
+    username: str
+    role: str
+    status: str
+    joined_at: datetime
+
+
+class SupportCourseOut(BaseModel):
+    """One course of the school, as the console shows it."""
+
+    id: UUID
+    name: str
+    grade_label: str
+    students: int
+
+
+class SupportSchoolView(BaseModel):
+    """The read-only view of a school."""
+
+    school_id: UUID
+    name: str
+    short_code: str
+    city: str | None = None
+    status: str
+    # The six digits the members of the school type to sign in.
+    access_code: str
+    students: int
+    teachers: int
+    courses: list[SupportCourseOut] = Field(default_factory=list)
+    members: list[SupportMemberOut] = Field(default_factory=list)
+
+
+def support_access_out(grant: support_access.SupportGrant) -> SupportAccessOut:
+    """One access, as the console shows it."""
+    return SupportAccessOut(
+        membership_id=grant.membership_id,
+        school_id=grant.school_id,
+        user_id=grant.user_id,
+        username=grant.username,
+        full_name=grant.full_name,
+        support_until=grant.support_until,
+        reason=grant.reason,
+        status=grant.status,
+    )
+
+
+def support_school_view(view: support_access.SupportView) -> SupportSchoolView:
+    """The read-only view of a school, as the console shows it."""
+    return SupportSchoolView(
+        school_id=view.school_id,
+        name=view.name,
+        short_code=view.short_code,
+        city=view.city,
+        status=view.status,
+        access_code=view.access_code,
+        students=view.students,
+        teachers=view.teachers,
+        courses=[
+            SupportCourseOut(
+                id=course.id,
+                name=course.name,
+                grade_label=course.grade_label,
+                students=course.students,
+            )
+            for course in view.courses
+        ],
+        members=[
+            SupportMemberOut(
+                user_id=member.user_id,
+                full_name=member.full_name,
+                username=member.username,
+                role=member.role,
+                status=member.status,
+                joined_at=member.joined_at,
+            )
+            for member in view.members
+        ],
+    )
+
+
 def case_options() -> CaseOptions:
     """The closed catalogs of the module."""
     return CaseOptions(
@@ -161,5 +286,13 @@ __all__ = [
     "CreateCaseRequest",
     "PlatformAttachmentOut",
     "ReplyRequest",
+    "SupportAccessList",
+    "SupportAccessOut",
+    "SupportAccessRequest",
+    "SupportCourseOut",
+    "SupportMemberOut",
+    "SupportSchoolView",
     "case_options",
+    "support_access_out",
+    "support_school_view",
 ]

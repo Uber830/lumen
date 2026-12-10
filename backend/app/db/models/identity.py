@@ -305,6 +305,12 @@ class SchoolMembership(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    # Why the platform team was given that access: the case it works on.
+    # It is null for every other role.
+    support_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
     # The activation link is not stored here: it is rotated every time
     # the admin asks for it, and only its hash lives in
     # password_reset_tokens.
