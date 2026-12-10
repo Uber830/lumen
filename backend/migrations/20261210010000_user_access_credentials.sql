@@ -23,7 +23,7 @@ alter table public.users add column if not exists pin_hash text;
 -- Backfill: the username comes from the local part of the email. Two
 -- accounts that share it are numbered by creation order.
 with base as (
-  select id, lower(split_part(email, '@', 1)) as candidate
+  select id, created_at, lower(split_part(email, '@', 1)) as candidate
   from public.users
   where email is not null
 ),
@@ -37,9 +37,10 @@ set username = case when r.n = 1 then r.candidate else r.candidate || r.n::text 
 from ranked r
 where r.id = u.id and u.username is null;
 
--- The accounts without email get a username derived from their id.
+-- The accounts without email get a username derived from their id. The
+-- whole id goes in, so two accounts never share the name.
 update public.users
-set username = 'usuario' || substr(replace(id::text, '-', ''), 1, 8)
+set username = 'usuario' || replace(id::text, '-', '')
 where username is null;
 
 -- The existing accounts stay without a PIN: the school issues one.
