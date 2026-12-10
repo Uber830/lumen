@@ -41,7 +41,7 @@ async def _seed_school_with_admin(engine, role: SchoolRole) -> tuple[School, Use
         id=uuid.uuid4(),
         name=f"Colegio {uuid.uuid4().hex[:8]}",
         short_code=f"X{uuid.uuid4().hex[:6].upper()}",
-        access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
+        access_code=f"{int(uuid.uuid4()) % 900000 + 100000:06d}",
         status="active",
     )
     user = User(

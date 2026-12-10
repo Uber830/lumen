@@ -214,7 +214,8 @@ async def revoke_access(
     if membership is None or membership.role != SchoolRole.SUPPORT:
         raise NotFoundError("The support access does not exist.")
 
-    membership.revoked_at = datetime.now(UTC)
+    now = datetime.now(UTC)
+    membership.revoked_at = now
 
     user = await session.get(User, membership.user_id)
     profile = await session.get(Profile, membership.user_id)
@@ -238,7 +239,8 @@ async def revoke_access(
         user_id=membership.user_id,
         username=user.username if user else "",
         full_name=profile.full_name if profile else None,
-        support_until=membership.support_until or membership.revoked_at,
+        # The access had an expiry; a row without one is closed the same way.
+        support_until=membership.support_until or now,
         reason=membership.support_reason or "",
         status=ACCESS_REVOKED,
     )

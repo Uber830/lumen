@@ -220,7 +220,7 @@ async def _add_other_school(engine, school_id, course_id) -> None:
                 id=school_id,
                 name="Otro colegio",
                 short_code=f"O{school_id.hex[:6].upper()}",
-                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
+                access_code=f"{int(uuid.uuid4()) % 900000 + 100000:06d}",
                 status="active",
             )
         )
