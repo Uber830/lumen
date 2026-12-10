@@ -631,7 +631,7 @@ async def test_load_session_context_prefers_the_primary_membership(engine):
                     id=school_id,
                     name=f"Two School {school_id.hex[:6]}",
                     short_code=f"D{school_id.hex[:6].upper()}",
-                    access_code=f"{school_id.int % 900000 + 100000:06d}",
+                    access_code=f"{int(school_id) % 900000 + 100000:06d}",
                     status="active",
                 )
             )

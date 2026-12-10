@@ -90,7 +90,7 @@ async def other_school(engine) -> AsyncGenerator[uuid.UUID, None]:
                 id=school_id,
                 name=f"Otro colegio {school_id.hex[:8]}",
                 short_code=f"O{school_id.hex[:6].upper()}",
-                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
+                access_code=f"{int(uuid.uuid4()) % 900000 + 100000:06d}",
                 status="active",
             )
         )
