@@ -116,7 +116,9 @@ describe("the classes of the teacher", () => {
 describe("the tasks of the teacher", () => {
   it("lists the tasks that wait for a grade", async () => {
     const { Tareas } = await import("@/features/teacher/views/teacher-tasks");
-    const text = await mountText(<Tareas />);
+    const text = await mountText(
+      <Tareas schoolId={session.primarySchoolId} teacherId={session.user.id} />,
+    );
 
     expect(text).toContain("Ecuaciones de primer grado");
     expect(text).toContain("Por calificar");
@@ -127,7 +129,9 @@ describe("the tasks of the teacher", () => {
 describe("the evaluations of the teacher", () => {
   it("lists the evaluations and how many questions each one has", async () => {
     const { Evaluaciones } = await import("@/features/teacher/views/teacher-evaluations");
-    const text = await mountText(<Evaluaciones />);
+    const text = await mountText(
+      <Evaluaciones schoolId={session.primarySchoolId} teacherId={session.user.id} />,
+    );
 
     expect(text).toContain("Ecuaciones");
     expect(text).toContain("Nueva evaluación");
