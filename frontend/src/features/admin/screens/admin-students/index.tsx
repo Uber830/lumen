@@ -1,10 +1,11 @@
 import { useRouteContext } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button, PageHeader, SectionCard } from "@/components/ui-kit";
 import { type SchoolMember } from "@/features/academics/types";
 import { AccessDataCard, type AccessCredential } from "@/features/admin/access-data";
+import type { BulkStudentCreated } from "@/lib/school/bulk";
 import {
   useSchoolCourseOptions,
   useSchoolStudents,
@@ -12,6 +13,8 @@ import {
 } from "@/lib/school/community";
 import { useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
 
+import { BulkStudentsDialog } from "./bulk-dialog";
+import { CredentialsTable } from "./credentials-table";
 import { MemberDialogs } from "./member-dialogs";
 import { NewStudentDialog } from "./new-student-dialog";
 import { PageFootnote } from "./page-footnote";
@@ -42,6 +45,11 @@ export function EstudiantesPage() {
   const [fullName, setFullName] = useState("");
   const [newCourseId, setNewCourseId] = useState("");
   const [credentials, setCredentials] = useState<AccessCredential[]>([]);
+  // The bulk creation of a grade: the dialog and the table of credentials
+  // it answers with.
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkCredentials, setBulkCredentials] = useState<BulkStudentCreated[]>([]);
+  const [bulkCourseId, setBulkCourseId] = useState("");
   const [selectedStudent, setSelectedStudent] = useState<SchoolMemberRow | null>(null);
   // The student whose edit form is open.
   const [editingStudent, setEditingStudent] = useState<SchoolMemberRow | null>(null);
@@ -136,16 +144,41 @@ export function EstudiantesPage() {
         title="Estudiantes"
         subtitle={`${students.isLoading ? "—" : total} estudiantes matriculados. Controla el acceso, el curso y el promedio.`}
         actions={
-          <Button icon={Plus} onClick={() => setOpen(true)}>
-            Nuevo estudiante
-          </Button>
+          <>
+            <Button variant="outline" icon={Users} onClick={() => setBulkOpen(true)}>
+              Alta masiva
+            </Button>
+            <Button icon={Plus} onClick={() => setOpen(true)}>
+              Nuevo estudiante
+            </Button>
+          </>
         }
       />
 
-      <AccessDataCard
-        credentials={credentials}
-        roleLabel="el estudiante"
-        onHide={() => setCredentials([])}
+      <div className="print:hidden">
+        <AccessDataCard
+          credentials={credentials}
+          roleLabel="el estudiante"
+          onHide={() => setCredentials([])}
+        />
+      </div>
+
+      <CredentialsTable
+        rows={bulkCredentials}
+        courseLabel={
+          courseOptions.find((course) => course.value === bulkCourseId)?.label ?? "el grado"
+        }
+        onHide={() => setBulkCredentials([])}
+      />
+
+      <BulkStudentsDialog
+        open={bulkOpen}
+        setOpen={setBulkOpen}
+        courseOptions={courseOptions}
+        onCreated={(rows, courseId) => {
+          setBulkCourseId(courseId);
+          setBulkCredentials(rows);
+        }}
       />
 
       <NewStudentDialog

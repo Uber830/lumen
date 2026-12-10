@@ -2,7 +2,6 @@
 // student hands in (a file, a photo, a written answer), not an exam: it reads "Entregar" and
 // never "Rendir", which belongs to evaluations.
 
-import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { ClipboardList, Paperclip, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -55,18 +54,22 @@ function dueValue(dueAt: string | null): number {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-export function Tareas() {
-  const { session } = useRouteContext({ from: "/estudiante/tareas" });
-  const schoolId = session.primarySchoolId;
-  const studentId = session.user.id;
-
+export function Tareas({
+  schoolId,
+  studentId,
+  materia,
+  onMateria,
+}: {
+  schoolId: string | null;
+  studentId: string;
+  /** The subject the list is filtered by. It lives in the address of the module. */
+  materia?: string;
+  /** The reader changes the filter from here: the address is what keeps it. */
+  onMateria: (materia: string | undefined) => void;
+}) {
   const [query, setQuery] = useState("");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
-  // The subject the list is filtered by lives in the address: the filter
-  // can arrive from "Mis materias" and the reader can change it here.
-  const navigate = useNavigate({ from: "/estudiante/tareas" });
-  const { materia } = useSearch({ from: "/estudiante/tareas" });
   const subjectId = materia ?? "all";
 
   const tasks = useTasks(schoolId);
@@ -160,12 +163,7 @@ export function Tareas() {
 
           <SelectField
             value={subjectId}
-            onChange={(value) => {
-              void navigate({
-                to: "/estudiante/tareas",
-                search: value === "all" ? {} : { materia: value },
-              });
-            }}
+            onChange={(value) => onMateria(value === "all" ? undefined : value)}
             label="Filtrar por materia"
             options={[
               { id: "all", label: "Todas las materias" },
@@ -178,7 +176,7 @@ export function Tareas() {
               {filteredSubject.name}
               <button
                 type="button"
-                onClick={() => void navigate({ to: "/estudiante/tareas", search: {} })}
+                onClick={() => onMateria(undefined)}
                 className="inline-flex items-center rounded-idx hover:bg-primary/10"
                 title="Ver las tareas de todas las materias"
               >
