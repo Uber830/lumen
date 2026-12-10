@@ -1,27 +1,17 @@
-// The screen lives in its own module, so the router can split it.
+// The tasks moved into the LLMs module. The old address still works: it lands on
+// the module, on the tasks, keeping the subject that was chosen.
 
-import { createFileRoute } from "@tanstack/react-router";
-
-import { Tareas } from "@/features/student/screens/student-tasks";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/estudiante/tareas")({
-  head: () => ({
-    meta: [
-      { title: "Tareas — Lumen" },
-      {
-        name: "description",
-        content: "Los trabajos que te asignan tus docentes, y el estado de cada entrega.",
-      },
-      { property: "og:title", content: "Tareas — Lumen" },
-      {
-        property: "og:description",
-        content: "Entrega tus trabajos y revisa lo que ya entregaste.",
-      },
-    ],
-  }),
-  // "Mis materias" sends the student here with the subject already chosen.
   validateSearch: (search: Record<string, unknown>): { materia?: string } => ({
     materia: typeof search.materia === "string" ? search.materia : undefined,
   }),
-  component: Tareas,
+  beforeLoad: ({ search }) => {
+    throw redirect({
+      to: "/estudiante/llms",
+      search: { seccion: "tareas", materia: search.materia },
+    });
+  },
+  component: () => null,
 });

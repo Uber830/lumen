@@ -8,6 +8,6 @@ export { SectionCard, RowList, RowLine, CollapsibleCard } from "./cards";
 export { StatCard, MiniStat, SkeletonCards, MeterRow } from "./figures";
 export { SegmentedControl, Toolbar, SearchField, SelectField } from "./inputs";
 export { Callout, EmptyState, EmptyHint } from "./messages";
-export { PageHeader, ModuleHead } from "./page-head";
+export { PageHeader, CreationHead } from "./page-head";
 export { Pagination } from "./pagination";
 export { TableShell, PanelTable, tableHeadClass, tableCellClass, SkeletonRows } from "./table";

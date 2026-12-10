@@ -43,7 +43,6 @@ export function Evaluaciones({
   schoolId: string | null;
   teacherId: string;
 }) {
-
   const myCourseSubjects = useMyCourseSubjects(schoolId, teacherId);
   const evaluations = useTeacherEvaluations(schoolId);
 

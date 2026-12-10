@@ -40,7 +40,9 @@ import { Route as DocenteEvaluacionesRouteImport } from './routes/docente.evalua
 import { Route as DocenteIcfesRouteImport } from './routes/docente.icfes'
 import { Route as DocenteIcfesResultadosRouteImport } from './routes/docente.icfes-resultados'
 import { Route as DocenteIcfesSimulacrosRouteImport } from './routes/docente.icfes-simulacros'
+import { Route as DocenteLlmsRouteImport } from './routes/docente.llms'
 import { Route as DocenteMateriaRouteImport } from './routes/docente.materia'
+import { Route as DocenteModulosRouteImport } from './routes/docente.modulos'
 import { Route as DocenteTareasRouteImport } from './routes/docente.tareas'
 import { Route as EstudianteIndexRouteImport } from './routes/estudiante.index'
 import { Route as EstudianteBibliotecaRouteImport } from './routes/estudiante.biblioteca'
@@ -48,8 +50,10 @@ import { Route as EstudianteCalificacionesRouteImport } from './routes/estudiant
 import { Route as EstudianteChatRouteImport } from './routes/estudiante.chat'
 import { Route as EstudianteEvaluacionesRouteImport } from './routes/estudiante.evaluaciones'
 import { Route as EstudianteIcfesRouteImport } from './routes/estudiante.icfes'
+import { Route as EstudianteLlmsRouteImport } from './routes/estudiante.llms'
 import { Route as EstudianteMaterialesRouteImport } from './routes/estudiante.materiales'
 import { Route as EstudianteMateriasRouteImport } from './routes/estudiante.materias'
+import { Route as EstudianteModulosRouteImport } from './routes/estudiante.modulos'
 import { Route as EstudianteNotasRouteImport } from './routes/estudiante.notas'
 import { Route as EstudianteTareasRouteImport } from './routes/estudiante.tareas'
 import { Route as PerfilIndexRouteImport } from './routes/perfil.index'
@@ -218,9 +222,19 @@ const DocenteIcfesSimulacrosRoute = DocenteIcfesSimulacrosRouteImport.update({
   path: '/icfes-simulacros',
   getParentRoute: () => DocenteRoute,
 } as any)
+const DocenteLlmsRoute = DocenteLlmsRouteImport.update({
+  id: '/llms',
+  path: '/llms',
+  getParentRoute: () => DocenteRoute,
+} as any)
 const DocenteMateriaRoute = DocenteMateriaRouteImport.update({
   id: '/materia',
   path: '/materia',
+  getParentRoute: () => DocenteRoute,
+} as any)
+const DocenteModulosRoute = DocenteModulosRouteImport.update({
+  id: '/modulos',
+  path: '/modulos',
   getParentRoute: () => DocenteRoute,
 } as any)
 const DocenteTareasRoute = DocenteTareasRouteImport.update({
@@ -259,6 +273,11 @@ const EstudianteIcfesRoute = EstudianteIcfesRouteImport.update({
   path: '/icfes',
   getParentRoute: () => EstudianteRoute,
 } as any)
+const EstudianteLlmsRoute = EstudianteLlmsRouteImport.update({
+  id: '/llms',
+  path: '/llms',
+  getParentRoute: () => EstudianteRoute,
+} as any)
 const EstudianteMaterialesRoute = EstudianteMaterialesRouteImport.update({
   id: '/materiales',
   path: '/materiales',
@@ -267,6 +286,11 @@ const EstudianteMaterialesRoute = EstudianteMaterialesRouteImport.update({
 const EstudianteMateriasRoute = EstudianteMateriasRouteImport.update({
   id: '/materias',
   path: '/materias',
+  getParentRoute: () => EstudianteRoute,
+} as any)
+const EstudianteModulosRoute = EstudianteModulosRouteImport.update({
+  id: '/modulos',
+  path: '/modulos',
   getParentRoute: () => EstudianteRoute,
 } as any)
 const EstudianteNotasRoute = EstudianteNotasRouteImport.update({
@@ -362,15 +386,19 @@ export interface FileRoutesByFullPath {
   '/docente/icfes': typeof DocenteIcfesRoute
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
+  '/docente/llms': typeof DocenteLlmsRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/docente/modulos': typeof DocenteModulosRoute
   '/docente/tareas': typeof DocenteTareasRouteWithChildren
   '/estudiante/biblioteca': typeof EstudianteBibliotecaRoute
   '/estudiante/calificaciones': typeof EstudianteCalificacionesRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
+  '/estudiante/llms': typeof EstudianteLlmsRoute
   '/estudiante/materiales': typeof EstudianteMaterialesRoute
   '/estudiante/materias': typeof EstudianteMateriasRoute
+  '/estudiante/modulos': typeof EstudianteModulosRoute
   '/estudiante/notas': typeof EstudianteNotasRoute
   '/estudiante/tareas': typeof EstudianteTareasRoute
   '/perfil/notificaciones': typeof PerfilNotificacionesRoute
@@ -411,14 +439,18 @@ export interface FileRoutesByTo {
   '/docente/icfes': typeof DocenteIcfesRoute
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
+  '/docente/llms': typeof DocenteLlmsRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/docente/modulos': typeof DocenteModulosRoute
   '/estudiante/biblioteca': typeof EstudianteBibliotecaRoute
   '/estudiante/calificaciones': typeof EstudianteCalificacionesRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
+  '/estudiante/llms': typeof EstudianteLlmsRoute
   '/estudiante/materiales': typeof EstudianteMaterialesRoute
   '/estudiante/materias': typeof EstudianteMateriasRoute
+  '/estudiante/modulos': typeof EstudianteModulosRoute
   '/estudiante/notas': typeof EstudianteNotasRoute
   '/estudiante/tareas': typeof EstudianteTareasRoute
   '/perfil/notificaciones': typeof PerfilNotificacionesRoute
@@ -466,15 +498,19 @@ export interface FileRoutesById {
   '/docente/icfes': typeof DocenteIcfesRoute
   '/docente/icfes-resultados': typeof DocenteIcfesResultadosRoute
   '/docente/icfes-simulacros': typeof DocenteIcfesSimulacrosRoute
+  '/docente/llms': typeof DocenteLlmsRoute
   '/docente/materia': typeof DocenteMateriaRoute
+  '/docente/modulos': typeof DocenteModulosRoute
   '/docente/tareas': typeof DocenteTareasRouteWithChildren
   '/estudiante/biblioteca': typeof EstudianteBibliotecaRoute
   '/estudiante/calificaciones': typeof EstudianteCalificacionesRoute
   '/estudiante/chat': typeof EstudianteChatRoute
   '/estudiante/evaluaciones': typeof EstudianteEvaluacionesRoute
   '/estudiante/icfes': typeof EstudianteIcfesRoute
+  '/estudiante/llms': typeof EstudianteLlmsRoute
   '/estudiante/materiales': typeof EstudianteMaterialesRoute
   '/estudiante/materias': typeof EstudianteMateriasRoute
+  '/estudiante/modulos': typeof EstudianteModulosRoute
   '/estudiante/notas': typeof EstudianteNotasRoute
   '/estudiante/tareas': typeof EstudianteTareasRoute
   '/perfil/notificaciones': typeof PerfilNotificacionesRoute
@@ -523,15 +559,19 @@ export interface FileRouteTypes {
     | '/docente/icfes'
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
+    | '/docente/llms'
     | '/docente/materia'
+    | '/docente/modulos'
     | '/docente/tareas'
     | '/estudiante/biblioteca'
     | '/estudiante/calificaciones'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
+    | '/estudiante/llms'
     | '/estudiante/materiales'
     | '/estudiante/materias'
+    | '/estudiante/modulos'
     | '/estudiante/notas'
     | '/estudiante/tareas'
     | '/perfil/notificaciones'
@@ -572,14 +612,18 @@ export interface FileRouteTypes {
     | '/docente/icfes'
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
+    | '/docente/llms'
     | '/docente/materia'
+    | '/docente/modulos'
     | '/estudiante/biblioteca'
     | '/estudiante/calificaciones'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
+    | '/estudiante/llms'
     | '/estudiante/materiales'
     | '/estudiante/materias'
+    | '/estudiante/modulos'
     | '/estudiante/notas'
     | '/estudiante/tareas'
     | '/perfil/notificaciones'
@@ -626,15 +670,19 @@ export interface FileRouteTypes {
     | '/docente/icfes'
     | '/docente/icfes-resultados'
     | '/docente/icfes-simulacros'
+    | '/docente/llms'
     | '/docente/materia'
+    | '/docente/modulos'
     | '/docente/tareas'
     | '/estudiante/biblioteca'
     | '/estudiante/calificaciones'
     | '/estudiante/chat'
     | '/estudiante/evaluaciones'
     | '/estudiante/icfes'
+    | '/estudiante/llms'
     | '/estudiante/materiales'
     | '/estudiante/materias'
+    | '/estudiante/modulos'
     | '/estudiante/notas'
     | '/estudiante/tareas'
     | '/perfil/notificaciones'
@@ -882,11 +930,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocenteIcfesSimulacrosRouteImport
       parentRoute: typeof DocenteRoute
     }
+    '/docente/llms': {
+      id: '/docente/llms'
+      path: '/llms'
+      fullPath: '/docente/llms'
+      preLoaderRoute: typeof DocenteLlmsRouteImport
+      parentRoute: typeof DocenteRoute
+    }
     '/docente/materia': {
       id: '/docente/materia'
       path: '/materia'
       fullPath: '/docente/materia'
       preLoaderRoute: typeof DocenteMateriaRouteImport
+      parentRoute: typeof DocenteRoute
+    }
+    '/docente/modulos': {
+      id: '/docente/modulos'
+      path: '/modulos'
+      fullPath: '/docente/modulos'
+      preLoaderRoute: typeof DocenteModulosRouteImport
       parentRoute: typeof DocenteRoute
     }
     '/docente/tareas': {
@@ -938,6 +1000,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EstudianteIcfesRouteImport
       parentRoute: typeof EstudianteRoute
     }
+    '/estudiante/llms': {
+      id: '/estudiante/llms'
+      path: '/llms'
+      fullPath: '/estudiante/llms'
+      preLoaderRoute: typeof EstudianteLlmsRouteImport
+      parentRoute: typeof EstudianteRoute
+    }
     '/estudiante/materiales': {
       id: '/estudiante/materiales'
       path: '/materiales'
@@ -950,6 +1019,13 @@ declare module '@tanstack/react-router' {
       path: '/materias'
       fullPath: '/estudiante/materias'
       preLoaderRoute: typeof EstudianteMateriasRouteImport
+      parentRoute: typeof EstudianteRoute
+    }
+    '/estudiante/modulos': {
+      id: '/estudiante/modulos'
+      path: '/modulos'
+      fullPath: '/estudiante/modulos'
+      preLoaderRoute: typeof EstudianteModulosRouteImport
       parentRoute: typeof EstudianteRoute
     }
     '/estudiante/notas': {
@@ -1111,7 +1187,9 @@ interface DocenteRouteChildren {
   DocenteIcfesRoute: typeof DocenteIcfesRoute
   DocenteIcfesResultadosRoute: typeof DocenteIcfesResultadosRoute
   DocenteIcfesSimulacrosRoute: typeof DocenteIcfesSimulacrosRoute
+  DocenteLlmsRoute: typeof DocenteLlmsRoute
   DocenteMateriaRoute: typeof DocenteMateriaRoute
+  DocenteModulosRoute: typeof DocenteModulosRoute
   DocenteTareasRoute: typeof DocenteTareasRouteWithChildren
   DocenteIndexRoute: typeof DocenteIndexRoute
 }
@@ -1125,7 +1203,9 @@ const DocenteRouteChildren: DocenteRouteChildren = {
   DocenteIcfesRoute: DocenteIcfesRoute,
   DocenteIcfesResultadosRoute: DocenteIcfesResultadosRoute,
   DocenteIcfesSimulacrosRoute: DocenteIcfesSimulacrosRoute,
+  DocenteLlmsRoute: DocenteLlmsRoute,
   DocenteMateriaRoute: DocenteMateriaRoute,
+  DocenteModulosRoute: DocenteModulosRoute,
   DocenteTareasRoute: DocenteTareasRouteWithChildren,
   DocenteIndexRoute: DocenteIndexRoute,
 }
@@ -1139,8 +1219,10 @@ interface EstudianteRouteChildren {
   EstudianteChatRoute: typeof EstudianteChatRoute
   EstudianteEvaluacionesRoute: typeof EstudianteEvaluacionesRoute
   EstudianteIcfesRoute: typeof EstudianteIcfesRoute
+  EstudianteLlmsRoute: typeof EstudianteLlmsRoute
   EstudianteMaterialesRoute: typeof EstudianteMaterialesRoute
   EstudianteMateriasRoute: typeof EstudianteMateriasRoute
+  EstudianteModulosRoute: typeof EstudianteModulosRoute
   EstudianteNotasRoute: typeof EstudianteNotasRoute
   EstudianteTareasRoute: typeof EstudianteTareasRoute
   EstudianteIndexRoute: typeof EstudianteIndexRoute
@@ -1152,8 +1234,10 @@ const EstudianteRouteChildren: EstudianteRouteChildren = {
   EstudianteChatRoute: EstudianteChatRoute,
   EstudianteEvaluacionesRoute: EstudianteEvaluacionesRoute,
   EstudianteIcfesRoute: EstudianteIcfesRoute,
+  EstudianteLlmsRoute: EstudianteLlmsRoute,
   EstudianteMaterialesRoute: EstudianteMaterialesRoute,
   EstudianteMateriasRoute: EstudianteMateriasRoute,
+  EstudianteModulosRoute: EstudianteModulosRoute,
   EstudianteNotasRoute: EstudianteNotasRoute,
   EstudianteTareasRoute: EstudianteTareasRoute,
   EstudianteIndexRoute: EstudianteIndexRoute,

@@ -1,23 +1,11 @@
-// The screen lives in its own module, so the router can split it.
+// The grades moved into the LLMs module. The old address still works: it lands on
+// the module, on the grades.
 
-import { createFileRoute } from "@tanstack/react-router";
-
-import { Calificaciones } from "@/features/student/screens/student-grades";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/estudiante/calificaciones")({
-  head: () => ({
-    meta: [
-      { title: "Calificaciones — Lumen" },
-      {
-        name: "description",
-        content: "Tus notas por materia: de un periodo o de todo el año.",
-      },
-      { property: "og:title", content: "Calificaciones — Lumen" },
-      {
-        property: "og:description",
-        content: "Promedios por materia y el trabajo que te calificaron.",
-      },
-    ],
-  }),
-  component: Calificaciones,
+  beforeLoad: () => {
+    throw redirect({ to: "/estudiante/llms", search: { seccion: "calificaciones" } });
+  },
+  component: () => null,
 });

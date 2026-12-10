@@ -1,22 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+// The tasks moved into the LLMs module. The old address still works: it lands on
+// the module, on the tasks.
 
-import { Tareas } from "@/features/teacher/views/teacher-tasks";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/docente/tareas/")({
-  head: () => ({
-    meta: [
-      { title: "Tareas — Lumen" },
-      {
-        name: "description",
-        content: "Las tareas que creás para tus cursos, con las entregas que esperan por nota.",
-      },
-      { property: "og:title", content: "Tareas — Lumen" },
-      {
-        property: "og:description",
-        content:
-          "Publicá una tarea, seguí las entregas y calificá lo que tus estudiantes entregaron.",
-      },
-    ],
-  }),
-  component: Tareas,
+  beforeLoad: () => {
+    throw redirect({ to: "/docente/llms", search: { seccion: "tareas" } });
+  },
+  component: () => null,
 });
