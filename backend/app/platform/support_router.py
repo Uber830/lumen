@@ -22,7 +22,7 @@ from app.core.uploads import read_upload
 from app.db.models import Profile, School, User
 from app.db.session import get_db
 from app.deps import require_platform_admin
-from app.platform import catalog, support
+from app.platform import catalog, support, support_access
 from app.platform.support_schemas import (
     AuditEventOut,
     CaseDetail,
@@ -33,7 +33,13 @@ from app.platform.support_schemas import (
     CreateCaseRequest,
     PlatformAttachmentOut,
     ReplyRequest,
+    SupportAccessList,
+    SupportAccessOut,
+    SupportAccessRequest,
+    SupportSchoolView,
     case_options,
+    support_access_out,
+    support_school_view,
 )
 
 router = APIRouter(prefix="/v1/platform", tags=["platform"])
@@ -328,6 +334,86 @@ async def resolve_case(
     refreshed = await support.get_case(session, case_id)
     assert refreshed is not None
     return await _detail(session, refreshed)
+
+
+# ---------------------------------------------------------------------------
+# The support access of the platform team to a school
+# ---------------------------------------------------------------------------
+
+
+@router.get("/support-access", response_model=SupportAccessList)
+async def list_support_access(
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+    school_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> SupportAccessList:
+    """The accesses of the platform team to the schools, the alive ones and the ones that
+    ended.
+
+    The school of the query narrows the list to one school.
+    """
+    grants = await support_access.list_access(session, school_id=school_id)
+    return SupportAccessList(items=[support_access_out(grant) for grant in grants])
+
+
+@router.post(
+    "/schools/{school_id}/support-access",
+    response_model=SupportAccessOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def grant_support_access(
+    school_id: uuid.UUID,
+    body: SupportAccessRequest,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> SupportAccessOut:
+    """Give a member of the platform team a read-only access to a school.
+
+    The access expires on its own after eight hours and the movement goes to the
+    audit trail with the reason of the case. When the body carries nobody, the
+    access goes to the caller.
+    """
+    grant = await support_access.grant_access(
+        session,
+        school_id=school_id,
+        user_id=body.user_id or context.user_id,
+        actor_id=context.user_id,
+        actor_name=await _actor_name(session, context.user_id),
+        reason=body.reason,
+        hours=body.hours,
+    )
+    return support_access_out(grant)
+
+
+@router.delete("/support-access/{membership_id}", response_model=SupportAccessOut)
+async def revoke_support_access(
+    membership_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> SupportAccessOut:
+    """Take back a support access before it expires."""
+    grant = await support_access.revoke_access(
+        session,
+        membership_id=membership_id,
+        actor_id=context.user_id,
+        actor_name=await _actor_name(session, context.user_id),
+    )
+    return support_access_out(grant)
+
+
+@router.get("/schools/{school_id}/support-view", response_model=SupportSchoolView)
+async def read_support_view(
+    school_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> SupportSchoolView:
+    """The read-only view of a school: its figures, its courses and its people.
+
+    It is the only thing a support access opens: the school itself never
+    accepts the support role.
+    """
+    view = await support_access.school_view(session, school_id=school_id)
+    return support_school_view(view)
 
 
 __all__ = ["router"]

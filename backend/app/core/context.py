@@ -43,6 +43,16 @@ class Membership:
     # None for teachers and students.
     admin_role: SchoolAdminRole | None = None
 
+    @property
+    def is_support(self) -> bool:
+        """True when the membership is the platform team looking at the school.
+
+        A support membership is a record, not a capability: it says that
+        somebody of the platform team is inside the school, and it never
+        grants the school endpoints.
+        """
+        return self.role == SchoolRole.SUPPORT
+
 
 @dataclass(frozen=True, slots=True)
 class RequestContext:
@@ -75,16 +85,21 @@ class RequestContext:
 
     @property
     def primary_school_id(self) -> uuid.UUID | None:
-        """The school the caller is working in, by default."""
-        primary = next((m for m in self.memberships if m.is_primary), None)
+        """The school the caller is working in, by default.
+
+        A support membership does not count: the platform team looks at a
+        school from the console of the support, not from the school itself.
+        """
+        operational = [m for m in self.memberships if not m.is_support]
+        primary = next((m for m in operational if m.is_primary), None)
         if primary is not None:
             return primary.school_id
-        return self.memberships[0].school_id if self.memberships else None
+        return operational[0].school_id if operational else None
 
     @property
     def school_ids(self) -> tuple[uuid.UUID, ...]:
-        """Every school the caller belongs to."""
-        return tuple(m.school_id for m in self.memberships)
+        """Every school the caller belongs to, the support ones aside."""
+        return tuple(m.school_id for m in self.memberships if not m.is_support)
 
     # ------------------------------------------------------------------
     # Assertions
@@ -96,10 +111,19 @@ class RequestContext:
         caller has no membership at all: a 404 does not confirm that
         the school exists, so the endpoint cannot be used to probe
         for other tenants' ids.
+
+        A support membership is refused with a 403: the person of the
+        platform team reads the school from the console of the support,
+        never from the school itself.
         """
         membership = self._by_school.get(school_id)
         if membership is None:
             raise NotFoundError("Not found.")
+        if membership.is_support:
+            raise ForbiddenError(
+                "This access is for support only: it does not allow school operations.",
+                code="support_access_only",
+            )
         return membership
 
     def require_role(
@@ -130,14 +154,19 @@ class RequestContext:
             )
 
     def require_any_membership(self) -> Membership:
-        """Return the caller's primary membership, or refuse."""
-        if not self.memberships:
+        """Return the caller's primary membership, or refuse.
+
+        A support membership does not count: the platform team looks at a
+        school from the console of the support, not from the school itself.
+        """
+        operational = [m for m in self.memberships if not m.is_support]
+        if not operational:
             raise ForbiddenError(
                 "You do not belong to any school.",
                 code="no_membership",
             )
-        primary = next((m for m in self.memberships if m.is_primary), None)
-        return primary or self.memberships[0]
+        primary = next((m for m in operational if m.is_primary), None)
+        return primary or operational[0]
 
 
 async def load_context(
