@@ -27,6 +27,8 @@ import type {
   RegisteredSchool,
   SchoolDetail,
   SchoolSummary,
+  SupportAccess,
+  SupportSchoolView,
   UploadResult,
 } from "@/lib/platform/types";
 
@@ -41,6 +43,10 @@ const platformKeys = {
   cases: (filters: CaseFilters) => ["platform", "cases", filters] as const,
   case: (id: string | null) => ["platform", "case", id ?? "none"] as const,
   caseOptions: ["platform", "case-options"] as const,
+  supportAccess: (schoolId: string | null) =>
+    ["platform", "support-access", schoolId ?? "all"] as const,
+  supportView: (schoolId: string | null) =>
+    ["platform", "support-view", schoolId ?? "none"] as const,
 };
 
 interface CatalogFilters {
@@ -463,6 +469,63 @@ export function useResolveCase(): UseMutationResult<CaseDetail, Error, string> {
     mutationFn: (id) => api.post<CaseDetail>(`/v1/platform/cases/${id}/resolve`),
     onSuccess: (updated) => {
       qc.setQueryData(platformKeys.case(updated.id), updated);
+      void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** The accesses of the platform team to the schools, the alive ones and the ones that ended. */
+export function useSupportAccess(schoolId: string | null): UseQueryResult<SupportAccess[], Error> {
+  return useQuery({
+    queryKey: platformKeys.supportAccess(schoolId),
+    queryFn: () =>
+      api.get<SupportAccess[]>("/v1/platform/support-access", {
+        school_id: schoolId ?? undefined,
+      }),
+  });
+}
+
+/** The read-only view of a school: its figures, its courses and its people. */
+export function useSupportSchoolView(
+  schoolId: string | null,
+): UseQueryResult<SupportSchoolView, Error> {
+  return useQuery({
+    queryKey: platformKeys.supportView(schoolId),
+    queryFn: () => api.get<SupportSchoolView>(`/v1/platform/schools/${schoolId}/support-view`),
+    enabled: !!schoolId,
+  });
+}
+
+/** Give the platform team a read-only access to a school.
+
+ * The access expires on its own after eight hours and the movement goes to the audit trail.
+ * Without a user, the access goes to the caller.
+ */
+export function useGrantSupportAccess(): UseMutationResult<
+  SupportAccess,
+  Error,
+  { school_id: string; reason: string; user_id?: string }
+> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ school_id, reason, user_id }) =>
+      api.post<SupportAccess>(`/v1/platform/schools/${school_id}/support-access`, {
+        reason,
+        ...(user_id ? { user_id } : {}),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** Take back a support access before it ends. */
+export function useRevokeSupportAccess(): UseMutationResult<SupportAccess, Error, string> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (membershipId) =>
+      api.delete<SupportAccess>(`/v1/platform/support-access/${membershipId}`),
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["platform"] });
     },
   });
