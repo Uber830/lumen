@@ -120,12 +120,16 @@ on conflict (school_id) do update
 -- One administrator, two teachers and two students per school, so that
 -- the panel has real figures to show. The accounts have no password:
 -- they are demonstration rows, not people who sign in.
+--
+-- The username carries the code of the school ("demo01.admin"): the
+-- username is unique in the whole platform, and the school of the
+-- demonstration has people of its own.
 -- ---------------------------------------------------------------------------
 insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at)
 select
   ('a0000001-0000-4000-8000-' || lpad(s.n::text, 12, '0'))::uuid,
-  'admin' || lpad(s.n::text, 2, '0'),
-  'admin' || lpad(s.n::text, 2, '0') || '@demo.local',
+  'demo' || lpad(s.n::text, 2, '0') || '.admin',
+  'demo' || lpad(s.n::text, 2, '0') || '.admin@demo.local',
   '',
   'Administrador ' || lpad(s.n::text, 2, '0'),
   true,
@@ -138,8 +142,9 @@ on conflict (id) do nothing;
 insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at)
 select
   ('b0000001-0000-4000-8000-' || lpad((s.n * 2 - 1)::text, 12, '0'))::uuid,
-  'docente' || lpad((s.n * 2 - 1)::text, 2, '0'),
-  'docente' || lpad((s.n * 2 - 1)::text, 2, '0') || '@demo.local',
+  'demo' || lpad(s.n::text, 2, '0') || '.docente' || lpad((s.n * 2 - 1)::text, 2, '0'),
+  'demo' || lpad(s.n::text, 2, '0') || '.docente' || lpad((s.n * 2 - 1)::text, 2, '0')
+    || '@demo.local',
   '',
   'Docente ' || lpad((s.n * 2 - 1)::text, 2, '0'),
   true,
@@ -152,8 +157,9 @@ on conflict (id) do nothing;
 insert into public.users (id, username, email, pin_hash, full_name, email_verified, created_at)
 select
   ('c0000001-0000-4000-8000-' || lpad((s.n * 2)::text, 12, '0'))::uuid,
-  'estudiante' || lpad((s.n * 2)::text, 2, '0'),
-  'estudiante' || lpad((s.n * 2)::text, 2, '0') || '@demo.local',
+  'demo' || lpad(s.n::text, 2, '0') || '.estudiante' || lpad((s.n * 2)::text, 2, '0'),
+  'demo' || lpad(s.n::text, 2, '0') || '.estudiante' || lpad((s.n * 2)::text, 2, '0')
+    || '@demo.local',
   '',
   'Estudiante ' || lpad((s.n * 2)::text, 2, '0'),
   true,
