@@ -234,8 +234,8 @@ export function EstudianteMaterias() {
                             <span className="flex flex-wrap items-center gap-2">
                               {row.pendingTasks > 0 ? (
                                 <ButtonLink
-                                  to="/estudiante/tareas"
-                                  search={{ materia: row.id }}
+                                  to="/estudiante/llms"
+                                  search={{ seccion: "tareas", materia: row.id }}
                                   size="xs"
                                 >
                                   {row.pendingTasks} {row.pendingTasks === 1 ? "tarea" : "tareas"}
@@ -243,8 +243,8 @@ export function EstudianteMaterias() {
                               ) : null}
                               {row.pendingEvaluations > 0 ? (
                                 <ButtonLink
-                                  to="/estudiante/evaluaciones"
-                                  search={{ materia: row.id }}
+                                  to="/estudiante/llms"
+                                  search={{ seccion: "evaluaciones", materia: row.id }}
                                   size="xs"
                                 >
                                   {row.pendingEvaluations}{" "}

@@ -24,7 +24,7 @@ export function PageHeader({
 }
 
 /** Creation head: module and course over the title, plus "Descartar" and "Publicar" actions. */
-export function ModuleHead({
+export function CreationHead({
   note,
   noteDetail,
   title,

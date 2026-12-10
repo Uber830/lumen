@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { Select } from "@/components/select-field";
-import { Button, Callout, ModuleHead, SectionCard } from "@/components/ui-kit";
+import { Button, Callout, CreationHead, SectionCard } from "@/components/ui-kit";
 import { LocalFile } from "@/features/files/local-file";
 import { fileTypeLabel } from "@/features/teacher/activities/file-format";
 import { FileChip, FileDrop } from "@/features/teacher/activities/file-pieces";
@@ -126,7 +126,7 @@ export function NuevaTarea() {
       return;
     }
 
-    await navigate({ to: "/docente/tareas" });
+    await navigate({ to: "/docente/llms", search: { seccion: "tareas" } });
   }
 
   if (!schoolId) {
@@ -142,7 +142,7 @@ export function NuevaTarea() {
 
   return (
     <>
-      <ModuleHead
+      <CreationHead
         note={
           <>
             <ClipboardList className="size-[14px] text-primary" strokeWidth={1.9} aria-hidden />
@@ -154,7 +154,10 @@ export function NuevaTarea() {
         description="Es contenido tuyo: lo publicas aquí lo ven solo tus estudiantes, lo entregan y tú lo calificas."
         actions={
           <>
-            <Button variant="ghost" onClick={() => navigate({ to: "/docente/tareas" })}>
+            <Button
+              variant="ghost"
+              onClick={() => navigate({ to: "/docente/llms", search: { seccion: "tareas" } })}
+            >
               Descartar
             </Button>
             <Button icon={Check} onClick={publish} disabled={createTask.isPending}>
