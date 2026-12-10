@@ -905,7 +905,10 @@ async def list_schools(
     session: Annotated[AsyncSession, Depends(get_db)],
     q: Annotated[str | None, Query(max_length=120)] = None,
     plan: Annotated[str | None, Query(max_length=64)] = None,
-    status: Annotated[str | None, Query(max_length=16)] = None,
+    status: Annotated[
+        str | None,
+        Query(max_length=16, description="El estado del colegio: active o trial"),
+    ] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=catalog.MAX_PER_PAGE)] = catalog.DEFAULT_PER_PAGE,
 ) -> SchoolPage:

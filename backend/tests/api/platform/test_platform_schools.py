@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.enums import SchoolRole, SubscriptionStatus
+from app.db.enums import SchoolRole, SchoolStatus, SubscriptionStatus
 from app.db.models import (
     Entitlement,
     Plan,
@@ -270,3 +270,58 @@ def test_it_validates_the_payload(client, platform_admin):
         json={"school_name": "A", "short_code": "x", "plan_code": "basico"},
     )
     assert response.status_code == 422
+
+
+async def test_the_listing_refuses_a_state_that_does_not_exist(client, platform_admin):
+    """The states of a school are a closed vocabulary.
+
+    There is no suspended school: the platform registers the school and
+    gives it its plan, and that is all it can do with it.
+    """
+    response = client.get("/v1/platform/schools?status=suspended", headers=platform_admin)
+
+    assert response.status_code == 422, response.text
+    assert "active" in response.json()["available"]
+
+
+async def test_the_listing_filters_by_the_states_a_school_has(client, platform_admin):
+    """The filter speaks the vocabulary of the states a school has."""
+    response = client.get("/v1/platform/schools?status=active", headers=platform_admin)
+
+    assert response.status_code == 200, response.text
+    assert all(item["status"] == "active" for item in response.json()["items"])
+
+
+def test_the_platform_team_cannot_suspend_or_delete_a_school(client, platform_admin):
+    """There is no way to take a school out of the network."""
+    school_id = uuid.uuid4()
+
+    assert (
+        client.delete(f"/v1/platform/schools/{school_id}", headers=platform_admin).status_code
+        == 405
+    )
+    assert (
+        client.patch(f"/v1/platform/schools/{school_id}", headers=platform_admin).status_code == 405
+    )
+
+
+def test_the_platform_api_has_no_way_to_delete_or_suspend_a_school(test_app):
+    """The guard of the product, checked on the API itself.
+
+    The platform team registers a school, gives it its plan and reads
+    it. Nothing that takes it out of the network exists.
+    """
+    paths = test_app.openapi()["paths"]
+    school_paths = {
+        path: methods for path, methods in paths.items() if path.startswith("/v1/platform/schools")
+    }
+
+    assert school_paths, "the platform has no endpoints about schools"
+    for path, methods in school_paths.items():
+        assert "delete" not in methods, path
+        assert "patch" not in methods, path
+
+
+def test_the_model_has_no_suspended_school():
+    """The state does not exist, so no endpoint can put a school in it."""
+    assert "suspended" not in {status.value for status in SchoolStatus}
