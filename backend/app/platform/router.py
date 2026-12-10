@@ -124,7 +124,7 @@ async def issue_school_admin_pin(
     pin = await issue_user_pin(session, user_id=user.id)
     await session.commit()
 
-    return AdminPinResponse(user_id=str(user.id), username=user.username, pin=pin)
+    return AdminPinResponse(user_id=user.id, username=user.username, pin=pin)
 
 
 __all__ = ["router"]

@@ -92,6 +92,7 @@ async def test_the_invited_teacher_can_sign_in(client, auth_header, engine, seed
     # The school code is the one of the seeded school.
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         school = await session.get(School, seeded_school)
+        assert school is not None
         code = school.access_code
 
     sign_in_response = client.post(
