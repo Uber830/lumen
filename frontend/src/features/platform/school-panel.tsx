@@ -1,11 +1,17 @@
-import { AlertTriangle, BookOpen, Check, X } from "lucide-react";
+import { AlertTriangle, BookOpen, Check, KeyRound, X } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
-import { StatusPill, Tag } from "@/components/ui-kit";
+import { Callout, StatusPill, Tag } from "@/components/ui-kit";
+import { CopyValue } from "@/features/platform/access-data-card";
 import { AccessSwitch } from "@/features/platform/access-switch";
 import { ApiError } from "@/lib/api/client";
-import { useSchool, useSetSchoolMaterialAccess } from "@/lib/platform/hooks";
+import {
+  useIssueSchoolAdminPin,
+  useSchool,
+  useSetSchoolMaterialAccess,
+} from "@/lib/platform/hooks";
+import type { AdminPinResponse } from "@/lib/platform/types";
 import { MATERIAL_STATUS_LABEL, MATERIAL_STATUS_TONE } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
 
@@ -21,14 +27,29 @@ export function SchoolPanel({
 }) {
   const school = useSchool(schoolId);
   const setAccess = useSetSchoolMaterialAccess();
+  const issueAdminPin = useIssueSchoolAdminPin();
 
   const [pendingRemoval, setPendingRemoval] = useState<{ id: string; name: string }[] | null>(null);
+  // The PIN that was just issued, with the school it belongs to. It is shown once, and it never
+  // travels to another school: the panel checks the id before showing it.
+  const [issued, setIssued] = useState<{ schoolId: string; pin: AdminPinResponse } | null>(null);
   // The piece that was about to lose the school.
   const [pendingMaterial, setPendingMaterial] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   const detail = school.data;
+
+  async function onIssueAdminPin() {
+    if (!detail) return;
+    setProblem(null);
+    try {
+      const pin = await issueAdminPin.mutateAsync(detail.id);
+      setIssued({ schoolId: detail.id, pin });
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "No se pudo emitir el PIN.");
+    }
+  }
 
   async function toggleMaterial(materialId: string, title: string, enabled: boolean) {
     if (!detail) return;
@@ -154,6 +175,48 @@ export function SchoolPanel({
                   Los grados, los estudiantes y los docentes los carga y los actualiza el
                   administrador del colegio.
                 </p>
+              </section>
+
+              <section>
+                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
+                  <KeyRound className="size-3.5" strokeWidth={1.9} aria-hidden />
+                  Datos de acceso
+                </h3>
+                <ul className="flex flex-col divide-y divide-border">
+                  <li className="flex items-center gap-3 py-2.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">Código del colegio</span>
+                      <span className="block font-mono text-xs tracking-[0.12em] text-muted-foreground">
+                        {detail.access_code || "—"}
+                      </span>
+                    </span>
+                    {detail.access_code && (
+                      <CopyValue value={detail.access_code} label="el código del colegio" />
+                    )}
+                  </li>
+                </ul>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Los miembros del colegio escriben este código junto con su usuario y su PIN.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void onIssueAdminPin()}
+                  disabled={issueAdminPin.isPending}
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {issueAdminPin.isPending
+                    ? "Emitiendo..."
+                    : "Emitir un PIN nuevo para el administrador"}
+                </button>
+                {issued && issued.schoolId === detail.id && (
+                  <Callout tone="warning" className="mt-3" title={"PIN de " + issued.pin.username}>
+                    <p className="font-mono text-[13px] tracking-[0.14em]">{issued.pin.pin}</p>
+                    <p className="mt-1 text-xs">
+                      Se muestra una sola vez: anótalo y entrégaselo en persona. El anterior deja de
+                      funcionar.
+                    </p>
+                  </Callout>
+                )}
               </section>
 
               <section>
