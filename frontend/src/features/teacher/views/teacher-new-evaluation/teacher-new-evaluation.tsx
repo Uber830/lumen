@@ -7,7 +7,7 @@ import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { Check, Medal } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Button, Callout, ModuleHead } from "@/components/ui-kit";
+import { Button, Callout, CreationHead } from "@/components/ui-kit";
 import {
   emptyQuestion,
   questionComplete,
@@ -147,7 +147,7 @@ export function NuevaEvaluacion() {
       return;
     }
 
-    await navigate({ to: "/docente/evaluaciones" });
+    await navigate({ to: "/docente/llms", search: { seccion: "evaluaciones" } });
   }
 
   if (!schoolId) {
@@ -163,7 +163,7 @@ export function NuevaEvaluacion() {
 
   return (
     <>
-      <ModuleHead
+      <CreationHead
         note={
           <>
             <Medal className="size-[14px] text-primary" strokeWidth={1.9} aria-hidden />
@@ -175,7 +175,10 @@ export function NuevaEvaluacion() {
         description="Es contenido tuyo: lo publicas aquí lo ven solo tus estudiantes, y ellos lo responden dentro de la app."
         actions={
           <>
-            <Button variant="ghost" onClick={() => navigate({ to: "/docente/evaluaciones" })}>
+            <Button
+              variant="ghost"
+              onClick={() => navigate({ to: "/docente/llms", search: { seccion: "evaluaciones" } })}
+            >
               Descartar
             </Button>
             <Button icon={Check} onClick={publish} disabled={createEvaluation.isPending}>

@@ -147,10 +147,10 @@ export function StudentHome() {
           description="Tareas y evaluaciones que tus docentes te asignaron"
           actions={
             <span className="flex shrink-0 items-center gap-2">
-              <ButtonLink to="/estudiante/tareas" size="xs">
+              <ButtonLink to="/estudiante/llms" search={{ seccion: "tareas" }} size="xs">
                 Ver tareas
               </ButtonLink>
-              <ButtonLink to="/estudiante/evaluaciones" size="xs">
+              <ButtonLink to="/estudiante/llms" search={{ seccion: "evaluaciones" }} size="xs">
                 Ver evaluaciones
               </ButtonLink>
             </span>
