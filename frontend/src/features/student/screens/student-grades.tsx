@@ -2,7 +2,6 @@
 // of one subject and period: its average carries the pieces and the detail groups them by
 // subject; the figures of the day live in "Mi inicio".
 
-import { useRouteContext } from "@tanstack/react-router";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -66,10 +65,13 @@ function formatRange(start: string | null, end: string | null): string | null {
   return `${from} — ${to}`;
 }
 
-export function Calificaciones() {
-  const { session } = useRouteContext({ from: "/estudiante/calificaciones" });
-  const schoolId = session.primarySchoolId;
-  const studentId = session.user.id;
+export function Calificaciones({
+  schoolId,
+  studentId,
+}: {
+  schoolId: string | null;
+  studentId: string;
+}) {
 
   const [mode, setMode] = useState<ViewMode>("periodo");
   const [periodName, setPeriodName] = useState<string>("");
