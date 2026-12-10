@@ -107,9 +107,7 @@ def test_the_access_can_be_granted_to_another_member_of_the_team(
     assert body["username"] == "soporte.test"
 
 
-def test_the_access_is_only_for_the_platform_team(
-    client, platform_admin, a_school, engine
-) -> None:
+def test_the_access_is_only_for_the_platform_team(client, platform_admin, a_school, engine) -> None:
     """The people of a school do not need an access to be supported."""
     from tests.support.users import create_test_account
 
@@ -148,9 +146,7 @@ def test_the_school_never_accepts_the_support_role(client, engine, a_school) -> 
     assert response.status_code == 403, response.text
 
 
-async def test_the_access_expires_on_its_own(
-    client, platform_admin, a_school, engine
-) -> None:
+async def test_the_access_expires_on_its_own(client, platform_admin, a_school, engine) -> None:
     """The access ends by itself: nobody has to take it back."""
     granted = client.post(
         f"/v1/platform/schools/{a_school}/support-access",
