@@ -1,3 +1,4 @@
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { useState } from "react";
 
@@ -6,11 +7,16 @@ import {
   useAudit,
   useCaseOptions,
   useCases,
+  useGrantSupportAccess,
   usePlatformSchools,
   useResolveCase,
+  useRevokeSupportAccess,
+  useSupportAccess,
+  useSupportSchoolView,
 } from "@/lib/platform/hooks";
 import { type AuditEntry, type CaseSummary } from "@/lib/platform/types";
 
+import { AccessTab } from "./access-tab";
 import { AuditTab } from "./audit-tab";
 import { CasesTab } from "./cases-tab";
 import { SupportPanels } from "./support-panels";
@@ -29,10 +35,14 @@ const LEVEL_LABEL = {
   error: "Error",
 } as const;
 
-type Tab = "casos" | "auditoria";
+type Tab = "casos" | "auditoria" | "acceso";
 
 export function Soporte() {
-  const [tab, setTab] = useState<Tab>("casos");
+  // The address carries the college the team is looking at: the console
+  // opens on the access tab when the link names one.
+  const { school } = useSearch({ from: "/super/soporte" });
+  const navigate = useNavigate({ from: "/super/soporte" });
+  const [tab, setTab] = useState<Tab>(school ? "acceso" : "casos");
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -60,6 +70,12 @@ export function Soporte() {
     page: auditPage,
     per_page: PER_PAGE,
   });
+  // The access of the platform team to the schools, and the read-only
+  // view of the one that is selected.
+  const supportAccess = useSupportAccess(school ?? null);
+  const supportView = useSupportSchoolView(school ?? null);
+  const grantAccess = useGrantSupportAccess();
+  const revokeAccess = useRevokeSupportAccess();
 
   const total = cases.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -97,6 +113,7 @@ export function Soporte() {
           [
             ["casos", "Casos"],
             ["auditoria", "Auditoría"],
+            ["acceso", "Acceso"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -142,7 +159,7 @@ export function Soporte() {
           setReplyTo={setReplyTo}
           setOpenId={setOpenId}
         />
-      ) : (
+      ) : tab === "auditoria" ? (
         <AuditTab
           audit={audit}
           schools={schools}
@@ -155,6 +172,23 @@ export function Soporte() {
           LEVEL_TONE={LEVEL_TONE}
           LEVEL_LABEL={LEVEL_LABEL}
           PER_PAGE={PER_PAGE}
+        />
+      ) : (
+        <AccessTab
+          schools={schools.data?.items ?? []}
+          schoolId={school ?? ""}
+          onSchoolChange={(id) =>
+            void navigate({ to: "/super/soporte", search: { school: id || undefined } })
+          }
+          access={supportAccess.data ?? []}
+          accessLoading={supportAccess.isLoading}
+          view={supportView.data ?? null}
+          viewLoading={supportView.isLoading}
+          onGrant={(reason) => grantAccess.mutate({ school_id: school ?? "", reason })}
+          granting={grantAccess.isPending}
+          onRevoke={(membershipId) => revokeAccess.mutate(membershipId)}
+          revoking={revokeAccess.isPending}
+          error={grantAccess.error?.message ?? null}
         />
       )}
 
