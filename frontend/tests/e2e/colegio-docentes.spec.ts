@@ -18,7 +18,7 @@ test.describe("los docentes del colegio", () => {
     // The name carries the run: two runs leave two teachers behind.
     const nombre = `Docente e2e ${Date.now()}`;
     await page.getByLabel(/Nombre completo/i).fill(nombre);
-    await page.getByLabel(/^Usuario$/i).fill(`e2e.${Date.now()}`);
+    await page.getByLabel(/Usuario/i).fill(`e2e.${Date.now()}`);
     await page.getByRole("button", { name: /Crear docente/i }).click();
     // The modal of the form closes with its animation. The search is typed when it is already
     // gone: written over the modal, the value is lost and the list keeps showing every teacher.
@@ -79,7 +79,7 @@ test.describe("los docentes del colegio", () => {
     const formulario = page.getByRole("dialog").last();
     await expect(formulario.getByRole("heading", { name: "Editar docente" })).toBeVisible(READY);
     await expect(formulario.getByLabel(/Nombre completo/i)).toBeVisible();
-    await expect(formulario.getByLabel(/^Usuario$/i)).toBeVisible();
+    await expect(formulario.getByLabel(/Usuario/i)).toBeVisible();
     // The course of a student is not here, and neither are the subjects.
     await expect(formulario.locator("input[type=radio]")).toHaveCount(0);
     await expect(formulario.locator("input")).toHaveCount(2);
