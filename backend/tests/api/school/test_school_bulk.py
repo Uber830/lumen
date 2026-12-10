@@ -17,6 +17,8 @@ What is checked here:
 from __future__ import annotations
 
 import uuid
+from collections.abc import Coroutine
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select
@@ -190,16 +192,11 @@ def _auth_sync() -> dict[str, str]:
     return {"Authorization": f"Bearer {mint_token()}"}
 
 
-def _run(work):
+def _run(work: Coroutine[Any, Any, Any]) -> Any:
     """Run an async callable from a sync test."""
     import asyncio
 
     return asyncio.run(work)
-
-
-async def _access_code(engine, school_id) -> str:
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        return str(await session.scalar(select(School.access_code).where(School.id == school_id)))
 
 
 async def _add_user(engine, username: str) -> None:
@@ -223,7 +220,7 @@ async def _add_other_school(engine, school_id, course_id) -> None:
                 id=school_id,
                 name="Otro colegio",
                 short_code=f"O{school_id.hex[:6].upper()}",
-                access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
+                access_code=f"{int(uuid.uuid4()) % 900000 + 100000:06d}",
                 status="active",
             )
         )
@@ -235,10 +232,9 @@ async def _add_other_school(engine, school_id, course_id) -> None:
 
 async def _enrolled_count(engine, course_id) -> int:
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        return int(
-            await session.scalar(
-                select(func.count())
-                .select_from(StudentEnrollment)
-                .where(StudentEnrollment.course_id == course_id)
-            )
+        count = await session.scalar(
+            select(func.count())
+            .select_from(StudentEnrollment)
+            .where(StudentEnrollment.course_id == course_id)
         )
+        return int(count or 0)
