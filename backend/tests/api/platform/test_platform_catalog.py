@@ -120,7 +120,7 @@ def catalog_school(engine) -> Iterator[uuid.UUID]:
                     id=school_id,
                     name=f"Catalogo Colegio {school_id.hex[:8]}",
                     short_code=f"CAT{school_id.hex[:6].upper()}",
-                    access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
+                    access_code=f"{int(uuid.uuid4()) % 900000 + 100000:06d}",
                     status="active",
                 )
             )
@@ -164,7 +164,7 @@ def three_schools(engine) -> Iterator[list[uuid.UUID]]:
                         id=school_id,
                         name=f"Listado Colegio {school_id.hex[:8]}",
                         short_code=f"LIS{school_id.hex[:6].upper()}",
-                        access_code=f"{uuid.uuid4().int % 900000 + 100000:06d}",
+                        access_code=f"{int(uuid.uuid4()) % 900000 + 100000:06d}",
                         status="active",
                     )
                 )

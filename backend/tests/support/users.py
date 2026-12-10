@@ -33,7 +33,7 @@ PLATFORM_CODE = "000000"
 
 # The access codes are drawn from here, so two schools of the same run
 # never share one.
-_code_base = uuid.uuid4().int % 900000
+_code_base = int(uuid.uuid4()) % 900000
 _code_counter = itertools.count(1)
 
 

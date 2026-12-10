@@ -52,7 +52,7 @@ async def seed_school_with_members(
     admin_id = uuid.uuid4()
     teacher_id = uuid.uuid4()
     student_id = uuid.uuid4()
-    access_code = f"{school_id.int % 900000 + 100000:06d}"
+    access_code = f"{int(school_id) % 900000 + 100000:06d}"
 
     async with session_factory() as session:
         session.add(
