@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
+import { AccessDataCard } from "@/features/platform/access-data-card";
 import { useRegisterSchool } from "@/lib/platform/hooks";
 import type { RegisteredSchool } from "@/lib/platform/types";
 
@@ -84,24 +85,13 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
                 estos tres datos entra al panel.
               </span>
             </p>
-            <dl className="space-y-2 rounded-lg border border-border bg-muted/40 px-3 py-3">
-              <div>
-                <dt className="text-xs text-muted-foreground">Usuario</dt>
-                <dd className="code-cell break-all text-xs">{created.admin_username}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">PIN</dt>
-                <dd className="code-cell break-all text-xs">{created.admin_pin}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Código del colegio</dt>
-                <dd className="code-cell break-all text-xs">{created.access_code}</dd>
-              </div>
-            </dl>
-            <p className="text-xs text-muted-foreground">
-              El PIN se muestra una sola vez: anótalo en la tarjeta de acceso. El código del colegio
-              lo escriben todos los miembros.
-            </p>
+            <AccessDataCard
+              data={{
+                username: created.admin_username,
+                pin: created.admin_pin,
+                accessCode: created.access_code,
+              }}
+            />
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">

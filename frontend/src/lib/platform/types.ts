@@ -136,11 +136,20 @@ export interface SchoolDetail {
   short_code: string;
   city: string | null;
   status: string;
+  /** The digits the members of the school type to sign in. */
+  access_code: string;
   students: number;
   teachers: number;
   covered: number;
   total: number;
   catalog: SchoolCatalogItem[];
+}
+
+/** A new PIN for the administrator of a school. It is shown once. */
+export interface AdminPinResponse {
+  user_id: string;
+  username: string;
+  pin: string;
 }
 
 export interface RegisteredSchool {

@@ -13,6 +13,7 @@ import {
 import { ApiError, api, apiBaseUrl } from "@/lib/api/client";
 import { useEvent } from "@/lib/events/event-stream";
 import type {
+  AdminPinResponse,
   AuditEntry,
   CaseDetail,
   CaseOptions,
@@ -279,6 +280,19 @@ export function useRegisterSchool(): UseMutationResult<
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input) => api.post<RegisteredSchool>("/v1/platform/schools", input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** Issue a new PIN for the administrator of a school. The old one stops working at once: the
+ * plain PIN travels only in this answer. */
+export function useIssueSchoolAdminPin(): UseMutationResult<AdminPinResponse, Error, string> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (schoolId: string) =>
+      api.post<AdminPinResponse>(`/v1/platform/schools/${schoolId}/admin-pin`, {}),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["platform"] });
     },
