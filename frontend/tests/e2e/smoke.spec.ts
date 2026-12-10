@@ -15,8 +15,9 @@ test.describe("smoke", () => {
     await page.goto("/login");
 
     await expect(page.getByRole("heading", { name: /Iniciar sesión/i })).toBeVisible();
-    await expect(page.getByLabel(/Correo institucional/i)).toBeVisible();
-    await expect(page.getByLabel(/^Contraseña$/i)).toBeVisible();
+    await expect(page.getByLabel(/^Usuario$/i)).toBeVisible();
+    await expect(page.getByLabel(/Código del colegio/i)).toBeVisible();
+    await expect(page.getByLabel(/^PIN$/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Entrar/i })).toBeVisible();
   });
 
