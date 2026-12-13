@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 license = { text = "Proprietary" }
 
 dependencies = [
-    "fastapi>=0.115.0,<0.130",
+    "fastapi>=0.115.0,<0.167",
     "uvicorn[standard]>=0.34.0",
     "pydantic>=2.10.0,<2.13",
     "pydantic[email]>=2.10.0,<2.13",
