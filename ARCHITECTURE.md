@@ -132,6 +132,54 @@ Despliegues independientes:
 > sesión (`frontend/src/lib/auth/functions.ts`) necesitan el servidor de SSR
 > corriendo en Azure, que todavía no está configurado (`api_location`).
 
+### 2.1 Despliegue en Azure
+
+El frontend se publica en Azure Static Web Apps (SWA) y el backend, en un Azure
+App Service con la imagen de GHCR. Cada lado tiene su propia configuración.
+
+**SWA — variables de compilación.** Llegan mientras se compila el sitio, así que
+el workflow las toma de las variables del repositorio (son públicas: viajan
+dentro del bundle).
+
+| Variable        | Para qué                                               |
+| --------------- | ------------------------------------------------------ |
+| `VITE_API_URL`  | URL base del backend, sin barra final                   |
+| `VITE_SITE_URL` | URL canónica del sitio (canonical, Open Graph)         |
+
+**App Service — variables de aplicación.** El backend las lee al arrancar.
+
+| Variable               | Por qué hace falta                                        |
+| ---------------------- | --------------------------------------------------------- |
+| `ENVIRONMENT`          | `production`: el arranque falla si falta un secreto fuerte |
+| `DATABASE_URL`         | cadena de conexión a Postgres (pooler de sesión)          |
+| `JWT_SECRET`           | firma de los tokens (32 caracteres o más)                 |
+| `PLATFORM_ACCESS_CODE` | código de acceso del equipo de la plataforma (6 dígitos)  |
+| `CORS_ALLOWED_ORIGINS` | orígenes permitidos, separados por comas y sin `*`        |
+| `COOKIE_DOMAIN`        | dominio de las cookies de sesión                          |
+| `PLATFORM_STORAGE_DIR` | carpeta del material editorial                             |
+| `UPLOADS_DIR`          | carpeta de los archivos de la aplicación                  |
+
+Se pueden dejar con su valor por defecto: `LOG_LEVEL`, `DATABASE_POOL_*`,
+`JWT_ALGORITHM`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ACCESS_TOKEN_TTL_SECONDS`,
+`REFRESH_TOKEN_TTL_SECONDS`, `ARGON2_*`, `LOGIN_RATE_LIMIT_*`, `LOGIN_LOCK_*`.
+
+**Tres trampas del despliegue en Azure**
+
+1. **Las cookies mandan sobre el dominio.** La sesión viaja en cookies
+   `SameSite=Lax`, así que el navegador solo las envía si el sitio y la API
+   están en el mismo sitio (el mismo dominio registrable). Los hostnames de
+   Azure no lo son: `azurewebsites.net` está en la lista de sufijos públicos,
+   de modo que `*.azurestaticapps.net` y `*.azurewebsites.net` son sitios
+   distintos y las cookies no viajan. Hace falta un dominio propio
+   (`lumen.co` y `api.lumen.co`, con `COOKIE_DOMAIN=.lumen.co`) o servir la
+   API en el mismo origen que el sitio.
+2. **La API no vive bajo `/api`.** Sus rutas empiezan por `/v1`, así que el
+   «backend vinculado» de SWA (que reenvía `/api` al App Service) no encaja
+   sin un montaje adicional.
+3. **El disco de App Service es efímero.** Los archivos (material editorial y
+   entregas) se escriben en el disco local: sin un montaje de Azure Files se
+   pierden al reiniciar la instancia o al escalarla.
+
 ## 3. Identidad, tenant y autorización
 
 ### 3.1 Modelo de identidad

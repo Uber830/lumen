@@ -19,6 +19,18 @@ jobs:
         with:
           submodules: true
           lfs: false
+      - name: Check the production variables
+        if: github.event_name == 'push'
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+        run: |
+          # A production deploy without them would publish a site that calls
+          # its own origin, so it stops here instead.
+          if [ -z "$VITE_API_URL" ] || [ -z "$VITE_SITE_URL" ]; then
+            echo "::error::Faltan VITE_API_URL y VITE_SITE_URL. Definelas en Settings -> Secrets and variables -> Actions -> Variables."
+            exit 1
+          fi
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
@@ -32,6 +44,12 @@ jobs:
           api_location: "" # Api source code path - optional
           output_location: "dist/client" # Built app content directory - optional
           ###### End of Repository/Build Configurations ######
+          # Build-time variables of the frontend. They come from the repository
+          # variables (public values, not secrets): the site needs to know where
+          # the API is and which is its own canonical address.
+          env:
+            VITE_API_URL: ${{ vars.VITE_API_URL }}
+            VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
