@@ -1,23 +1,33 @@
-# Dependency updates for the three ecosystems the repository uses.
-# The backend is uv-managed, so the `uv` ecosystem is the one that
-# keeps `backend/uv.lock` in sync with `backend/pyproject.toml`; the
-# `pip` ecosystem would bump the manifest and leave the lock behind,
-# and CI installs with `--frozen`.
+# Dependency updates are off.
+#
+# Dependabot opened up to fifteen pull requests a week (five per
+# ecosystem) and almost all of them were routine bumps of the lockfile
+# that nobody reviewed. The versions are reviewed by hand instead.
+#
+# The file stays here, disabled, so the decision is visible and turning
+# it back on is a matter of removing the 'enabled: false' of each
+# ecosystem. The note about uv is kept: the backend is uv-managed, so
+# the 'uv' ecosystem is the one that keeps 'backend/uv.lock' in sync
+# with 'backend/pyproject.toml'; the 'pip' ecosystem would bump the
+# manifest and leave the lock behind, and CI installs with --frozen.
 version: 2
 updates:
   - package-ecosystem: "uv"
     directory: "/backend"
+    enabled: false
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
 
   - package-ecosystem: "npm"
     directory: "/frontend"
+    enabled: false
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    enabled: false
     schedule:
       interval: "weekly"
