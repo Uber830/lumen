@@ -53,7 +53,6 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "happy-dom": "21.0.4",
-    "nitro": "3.0.260603-beta",
     "sharp": "0.35.5",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",

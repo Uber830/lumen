@@ -120,11 +120,17 @@ tienen un servicio aparte: los guarda y los sirve el backend.
 
 Despliegues independientes:
 
-1. **Frontend:** build actual TanStack Start/Nitro.
+1. **Frontend:** build de TanStack Start publicado en Azure Static Web Apps: el
+   sitio estático va en `dist/client` y el bundle de SSR en `dist/server`.
 2. **Backend:** imagen Docker de FastAPI administrada con `uv`. Es el dueño
    de la base y de los archivos.
 3. **Postgres:** base con el esquema de las migraciones del repositorio
    (`db/migrations/` y `backend/migrations/`).
+
+> El bundle de `dist/server` no lleva adaptador de runtime: el sitio se publica
+> como estático en Azure Static Web Apps. Las server functions que leen la
+> sesión (`frontend/src/lib/auth/functions.ts`) necesitan el servidor de SSR
+> corriendo en Azure, que todavía no está configurado (`api_location`).
 
 ## 3. Identidad, tenant y autorización
 
