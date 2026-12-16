@@ -38,11 +38,11 @@ Versiones declaradas en `package.json`:
 - TanStack Query `^5.101.1`: `package.json:43`.
 - Vite `^8.1.5`: `package.json:85`.
 - Tailwind CSS y plugin Vite `^4.2.1`: `package.json:42`, `package.json:62`.
-- Nitro beta como runtime de servidor: `package.json:81`.
+- Sin runtime de Nitro: el build produce el sitio (`dist/client`) y el bundle de SSR (`dist/server`), que se publica en Azure Static Web Apps.
 - Configuración nativa de Vite + TanStack Start (sin preset externo): `frontend/vite.config.ts`.
 - npm como gestor: `frontend/package.json`, `frontend/package-lock.json`.
 
-La configuración nativa de Vite declara explícitamente los plugins (`tanstackStart`, `viteReact`, `tailwindcss`, `nitro` sin preset, para un servidor Node portable, `devtools` solo en dev) y el alias `@`. El proyecto añade un entry SSR propio para normalizar errores: `frontend/vite.config.ts:34-37`, `frontend/src/server.ts:12-59`.
+La configuración nativa de Vite declara explícitamente los plugins (`tanstackStart`, `viteReact`, `tailwindcss`, `devtools` solo en dev) y el alias `@`. El proyecto añade un entry SSR propio para normalizar errores: `frontend/vite.config.ts:34-37`, `frontend/src/server.ts:12-59`.
 
 ### 2.2 Routing
 
@@ -117,7 +117,7 @@ No hay proveedor configurado actualmente:
 - No existe directorio `supabase/`, migraciones SQL, ORM ni esquema.
 - No hay `.env` o `.env.example`.
 - No existen llamadas a Supabase, Firebase, Prisma, Drizzle, Postgres u otro proveedor.
-- No hay integración con servicios externos de build/editor: `frontend/vite.config.ts` usa solo plugins de Vite, TanStack, Tailwind y Nitro.
+- No hay integración con servicios externos de build/editor: `frontend/vite.config.ts` usa solo plugins de Vite, TanStack y Tailwind.
 
 Autenticación actual:
 

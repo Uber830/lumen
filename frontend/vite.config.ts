@@ -29,7 +29,7 @@ export default defineConfig(({ command }) => ({
     env: {
       builtin: true,
     },
-    ignorePatterns: ["dist", ".output", ".vinxi", "src/components/ui/**"],
+    ignorePatterns: ["dist", ".vinxi", "src/components/ui/**"],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
     },
@@ -188,7 +188,6 @@ export default defineConfig(({ command }) => ({
     ignorePatterns: [
       "node_modules",
       "dist",
-      ".output",
       ".vinxi",
       "pnpm-lock.yaml",
       "package-lock.json",
