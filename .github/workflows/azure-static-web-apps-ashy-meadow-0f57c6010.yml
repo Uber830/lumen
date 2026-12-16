@@ -15,13 +15,31 @@ jobs:
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           submodules: true
           lfs: false
+      - name: Check the production variables
+        if: github.event_name == 'push'
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+        run: |
+          # A production deploy without them would publish a site that calls
+          # its own origin, so it stops here instead.
+          if [ -z "$VITE_API_URL" ] || [ -z "$VITE_SITE_URL" ]; then
+            echo "::error::Faltan VITE_API_URL y VITE_SITE_URL. Definelas en Settings -> Secrets and variables -> Actions -> Variables."
+            exit 1
+          fi
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
+        # Build-time variables of the frontend. They come from the repository
+        # variables (public values, not secrets): the site needs to know where
+        # the API is and which is its own canonical address.
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ASHY_MEADOW_0F57C6010 }}
           repo_token: ${{ secrets.GITHUB_TOKEN }} # Used for Github integrations (i.e. PR comments)

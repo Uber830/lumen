@@ -54,6 +54,15 @@ Si `VITE_API_URL` no está, el cliente usa `http://localhost:8010` como
 respaldo. Si apunta a otro puerto, el frontend no carga datos y la consola
 muestra errores de red.
 
+En Azure Static Web Apps estas dos variables llegan en el momento de compilar: el
+workflow las toma de las variables del repositorio, no de los secretos (son
+públicas: viajan dentro del bundle).
+
+```sh
+gh variable set VITE_API_URL --repo Uber830/lumen --body "https://<api>"
+gh variable set VITE_SITE_URL --repo Uber830/lumen --body "https://<sitio>"
+```
+
 ---
 
 ## Layout
