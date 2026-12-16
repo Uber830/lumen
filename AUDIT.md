@@ -42,7 +42,7 @@ Versiones declaradas en `package.json`:
 - Configuración nativa de Vite + TanStack Start (sin preset externo): `frontend/vite.config.ts`.
 - npm como gestor: `frontend/package.json`, `frontend/package-lock.json`.
 
-La configuración nativa de Vite declara explícitamente los plugins (`tanstackStart`, `viteReact`, `tailwindcss`, `nitro` con preset `cloudflare-module`, `devtools` solo en dev) y el alias `@`. El proyecto añade un entry SSR propio para normalizar errores: `frontend/vite.config.ts:34-37`, `frontend/src/server.ts:12-59`.
+La configuración nativa de Vite declara explícitamente los plugins (`tanstackStart`, `viteReact`, `tailwindcss`, `nitro` sin preset, para un servidor Node portable, `devtools` solo en dev) y el alias `@`. El proyecto añade un entry SSR propio para normalizar errores: `frontend/vite.config.ts:34-37`, `frontend/src/server.ts:12-59`.
 
 ### 2.2 Routing
 
