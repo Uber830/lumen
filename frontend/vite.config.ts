@@ -4,13 +4,13 @@ import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { nitro } from "nitro/vite";
 import { defineConfig, loadEnv, lazyPlugins } from "vite-plus";
 
 // Load .env into process.env so the build-time define and the server
 // functions read the same value. Only dev/test: production reads the
-// Cloudflare secret binding. envDir is "." because Vite pins the config
-// dir; import.meta.url crashes the HMR re-evaluator here.
+// configuration from the environment of the server. envDir is "."
+// because Vite pins the config dir; import.meta.url crashes the HMR
+// re-evaluator here.
 loadEnv("development", ".", "VITE_");
 loadEnv("development", ".", "");
 
@@ -246,6 +246,13 @@ export default defineConfig(({ command }) => ({
           specifiers: ["server-only"],
         },
       },
+      // Azure publishes the site as static files, so the public pages are
+      // written to the build: the upload finds an index.html to serve.
+      prerender: {
+        enabled: true,
+        crawlLinks: false,
+        filter: (page) => page.path === "/",
+      },
     }),
     ...(command === "serve"
       ? [
@@ -263,11 +270,5 @@ export default defineConfig(({ command }) => ({
         ]
       : []),
     viteReact(),
-    ...(command === "build"
-      ? [
-          // Cloudflare Workers / Pages deployment target.
-          nitro({ preset: "cloudflare-module" }),
-        ]
-      : []),
   ]),
 }));

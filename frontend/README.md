@@ -213,7 +213,7 @@ npm run test:e2e    # Playwright (levanta el dev server solo)
 npm run typecheck   # tsc --noEmit
 npm run lint        # Oxlint (vía Vite+)
 npm run format:check # Oxfmt (vía Vite+)
-npm run build       # bundle de producción en .output/
+npm run build       # bundle de producción en dist/ (cliente y servidor)
 ```
 
 Las unitarias viven en `tests/unit/` (en espejo de `src/`), las e2e en
