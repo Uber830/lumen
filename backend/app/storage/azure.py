@@ -13,6 +13,7 @@ import time
 from collections.abc import Mapping
 
 from azure.core.exceptions import ResourceNotFoundError
+from azure.identity.aio import DefaultAzureCredential
 from azure.storage.blob import ContentSettings
 from azure.storage.blob.aio import BlobClient, BlobServiceClient, ContainerClient
 
@@ -59,8 +60,6 @@ def build_container(settings: Settings) -> ContainerClient:
         if connection_string:
             service = BlobServiceClient.from_connection_string(connection_string)
         else:
-            from azure.identity.aio import DefaultAzureCredential
-
             service = BlobServiceClient(
                 account_url=f"https://{account}.blob.core.windows.net",
                 credential=DefaultAzureCredential(),
