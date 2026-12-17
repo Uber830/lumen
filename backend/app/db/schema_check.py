@@ -22,12 +22,15 @@ The check runs two ways:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Base
+
+logger = logging.getLogger("lumen.db")
 
 # The tables the backend needs. Their absence means the migrations
 # were not applied.
@@ -192,9 +195,16 @@ async def verify_schema(session: AsyncSession) -> None:
     Called from the application's startup. A missing migration is a
     deployment problem, and it should stop the process instead of
     failing every request.
+
+    A database that does not answer is not a deployment problem: the
+    process stays up, the readiness probe reports it, and a database
+    that comes back needs no restart.
     """
     status = await schema_status(session)
     if status.ok:
+        return
+    if status.unreachable:
+        logger.error("The database is unreachable: %s", status.message())
         return
     raise SchemaOutOfDateError(status.message())
 
