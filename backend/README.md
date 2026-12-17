@@ -60,8 +60,12 @@ ver que las migraciones no se aplicaron.
 | `JWT_SECRET` | firma los tokens de acceso (obligatoria) |
 | `CORS_ALLOWED_ORIGINS` | orígenes permitidos, separados por comas |
 | `COOKIE_DOMAIN` | solo si el frontend y la API viven en subdominios distintos |
-| `PLATFORM_STORAGE_DIR` | la carpeta del material del catálogo (por defecto `backend/var/materiales`) |
-| `UPLOADS_DIR` | la carpeta de los archivos de la aplicación (por defecto `backend/var/archivos`) |
+| `PLATFORM_STORAGE_DIR` | la carpeta del material del catálogo (por defecto `backend/var/materiales`), cuando el destino es el disco |
+| `UPLOADS_DIR` | la carpeta de los archivos de la aplicación (por defecto `backend/var/archivos`), cuando el destino es el disco |
+| `STORAGE_PROVIDER` | dónde viven los archivos: `local` (el disco) o `azure` (un contenedor de Blob Storage) |
+| `AZURE_STORAGE_ACCOUNT` | la cuenta del almacén de blobs |
+| `AZURE_STORAGE_CONTAINER` | el contenedor (por defecto `lumen`) |
+| `AZURE_STORAGE_CONNECTION_STRING` | las credenciales; vacío usa la identidad del proceso |
 | `LOGIN_RATE_LIMIT_ATTEMPTS`, `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | la puerta del login (5 por minuto) |
 | `LOGIN_LOCK_THRESHOLD`, `LOGIN_LOCK_MINUTES` | el bloqueo de la cuenta (10 fallos, 15 min) |
 
@@ -247,10 +251,22 @@ origina, así que el cliente nunca pide una fila que todavía no existe.
 
 ### Archivos
 
-Los archivos viven en el disco del servidor (`UPLOADS_DIR`). El backend los
-guarda, los sirve y es el único que decide quién puede verlos: los avatares y
-los escudos son públicos, el material de una materia y las entregas de una
+Los archivos viven detrás de un adaptador (`app/storage`): el disco del
+servidor (`local`) o un contenedor de Azure Blob Storage (`azure`). El backend
+los guarda, los sirve y es el único que decide quién puede verlos: los avatares
+y los escudos son públicos, el material de una materia y las entregas de una
 tarea son de su colegio.
+
+El destino lo dice `STORAGE_PROVIDER`. El disco de un App Service es efímero
+(lo que se sube se pierde al reiniciar la instancia), así que un despliegue en
+la nube usa el almacén de blobs. El camino es siempre el mismo: la interfaz
+de `app/storage` (escribir, leer, borrar, mover) y una implementación por
+destino, así que cambiar de proveedor no toca ni a los routers ni al catálogo
+ni a las claves que ya están guardadas.
+
+Con `azure`, las credenciales son las del proceso: la identidad gestionada del
+App Service (con el rol *Storage Blob Data Contributor* sobre la cuenta) o una
+cadena de conexión, si se define `AZURE_STORAGE_CONNECTION_STRING`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
