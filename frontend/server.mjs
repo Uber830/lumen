@@ -74,21 +74,52 @@ async function forwardToApi(req, res) {
   delete headers.host;
   delete headers["content-length"];
   const body = await readBody(req);
+
+  // The browser can leave at any moment (the stream of events ends when the
+  // person closes the tab): the call to the backend ends with it.
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+
   const response = await fetch(target, {
     method: req.method,
     headers,
     body,
     redirect: "manual",
+    signal: controller.signal,
   });
+
   const out = {};
   response.headers.forEach((value, key) => {
-    if (key === "set-cookie") return;
+    // The body travels without compression: Node already decompresses it, so
+    // the length is not the one of the answer either.
+    if (key === "set-cookie" || key === "content-encoding" || key === "content-length") return;
+    if (key === "transfer-encoding" || key === "connection") return;
     out[key] = value;
   });
   const cookies = response.headers.getSetCookie?.() ?? [];
   if (cookies.length > 0) out["set-cookie"] = cookies;
   res.writeHead(response.status, out);
-  res.end(Buffer.from(await response.arrayBuffer()));
+
+  if (!response.body) {
+    res.end();
+    return;
+  }
+
+  // The answer goes as it comes: a stream of events never ends, and waiting
+  // for it to finish would leave the browser with nothing.
+  try {
+    for await (const chunk of response.body) {
+      if (!res.write(chunk)) {
+        // The browser is slow: wait until it can take more.
+        await new Promise((resolve) => res.once("drain", resolve));
+      }
+    }
+    res.end();
+  } catch {
+    // The browser left in the middle of the answer: there is nobody left to
+    // tell.
+    res.end();
+  }
 }
 
 /** Render a route on the server. */
@@ -116,6 +147,12 @@ const server = createServer((req, res) => {
   if (pathname.startsWith("/v1/") || pathname === "/health" || pathname === "/ready") {
     forwardToApi(req, res).catch((error) => {
       console.error("the backend did not answer", error);
+      // The answer may have started already (a stream of events): then there
+      // is nothing left to answer with a 502.
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
       res.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
       res.end("the backend did not answer");
     });
