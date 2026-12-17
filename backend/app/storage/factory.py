@@ -64,3 +64,10 @@ def build_material_store(settings: Settings | None = None) -> ObjectStore:
 
         return AzureBlobObjectStore(build_container(cfg), prefix=MATERIAL_PREFIX)
     return LocalObjectStore(material_root(cfg))
+
+
+async def close_stores() -> None:
+    """Close the clients of the destination. Called when the process shuts down."""
+    from app.storage.azure import close_containers
+
+    await close_containers()
