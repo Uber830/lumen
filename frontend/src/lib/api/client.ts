@@ -2,7 +2,23 @@
 // so the client sends `credentials: "include"` and the server functions forward it as an
 // `Authorization: Bearer` header. A 401 is refreshed once and the request retried.
 
-const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8010").replace(/\/$/, "");
+// The base address of the backend.
+//
+// In the browser it is the one the build carries: an empty value means the
+// site and the API share the origin, and the server forwards /v1 to the
+// backend. On the server there is no origin to be relative to, so the
+// environment says where the backend is (API_URL).
+const BUILD_API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8010";
+
+function resolveApiUrl(): string {
+  if (typeof document === "undefined") {
+    const fromEnv = typeof process !== "undefined" ? process.env?.API_URL : undefined;
+    return (fromEnv ?? BUILD_API_URL).replace(/\/$/, "");
+  }
+  return BUILD_API_URL.replace(/\/$/, "");
+}
+
+const API_URL = resolveApiUrl();
 
 export class ApiError extends Error {
   readonly status: number;

@@ -45,10 +45,11 @@ Viven en `frontend/.env` (está en `.gitignore`; se crea a partir de
 `frontend/.env.example`). Todas son públicas: acaban en el bundle, así que
 aquí no va nada secreto.
 
-| Variable        | Para qué                                                     |
-| --------------- | ------------------------------------------------------------ |
-| `VITE_API_URL`  | la URL base del backend. Por defecto `http://localhost:8010` |
-| `VITE_SITE_URL` | la URL canónica del sitio público (Open Graph, canonical)    |
+| Variable        | Para qué                                                           |
+| --------------- | ------------------------------------------------------------------ |
+| `VITE_API_URL`  | la URL base del backend. Por defecto `http://localhost:8010`       |
+| `VITE_SITE_URL` | la URL canónica del sitio público (Open Graph, canonical)          |
+| `VITE_APP_URL`  | la URL de la aplicación, cuando el sitio público se publica aparte |
 
 Si `VITE_API_URL` no está, el cliente usa `http://localhost:8010` como
 respaldo. Si apunta a otro puerto, el frontend no carga datos y la consola
