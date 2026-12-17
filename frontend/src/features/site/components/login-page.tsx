@@ -2,12 +2,13 @@
 // illustrative: a public screen cannot publish the client schools. The form has six states and
 // each one reads without relying on the colour.
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api/client";
 import type { SessionInfo } from "@/lib/api/types";
 import { signIn } from "@/lib/auth/browser";
 import { isValidUsername } from "@/lib/auth/username";
+import { useHydrated } from "@/lib/use-hydrated";
 
 import { SiteThemeToggle } from "./site-theme-toggle";
 import { CheckMark, SiteLogo, SpecPanel } from "./ui";
@@ -45,6 +46,16 @@ export function LoginPage({
   const [rememberMe, setRememberMe] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [state, setState] = useState<FormState>({ kind: "rest" });
+
+  // Until React takes over the page, a controlled field would throw away what the
+  // person wrote: the hydration resets the value to the state of React, and the
+  // state starts empty. So the form only accepts writing once it is hydrated.
+  const hydrated = useHydrated();
+  const usernameRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (hydrated) usernameRef.current?.focus();
+  }, [hydrated]);
 
   // The three credentials: the user, the code of the school and the PIN.
   // The code is six digits and the PIN is six characters: anything else is an
@@ -197,7 +208,8 @@ export function LoginPage({
                   autoComplete="username"
                   autoFocus
                   required
-                  disabled={sending}
+                  disabled={sending || !hydrated}
+                  ref={usernameRef}
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
                   placeholder="lucia.ferreyra"
@@ -222,7 +234,7 @@ export function LoginPage({
                   autoComplete="one-time-code"
                   maxLength={6}
                   required
-                  disabled={sending}
+                  disabled={sending || !hydrated}
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
                   placeholder="485213"
@@ -247,7 +259,7 @@ export function LoginPage({
                     autoComplete="current-password"
                     maxLength={12}
                     required
-                    disabled={sending}
+                    disabled={sending || !hydrated}
                     value={pin}
                     onChange={(event) => setPin(event.target.value)}
                     placeholder="••••••"
@@ -273,7 +285,7 @@ export function LoginPage({
                     type="checkbox"
                     name="remember_me"
                     checked={rememberMe}
-                    disabled={sending}
+                    disabled={sending || !hydrated}
                     onChange={(event) => setRememberMe(event.target.checked)}
                     className="size-4 rounded-idx border border-line-2 accent-[var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   />
@@ -314,7 +326,10 @@ export function LoginPage({
               <button
                 type="submit"
                 disabled={
-                  !formValid || sending || (state.kind === "rate-limited" && state.secondsLeft > 0)
+                  !formValid ||
+                  sending ||
+                  !hydrated ||
+                  (state.kind === "rate-limited" && state.secondsLeft > 0)
                 }
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-idx bg-ink px-5 py-3.5 font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--on-ink)] transition-colors hover:bg-[var(--ink-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
               >
