@@ -369,8 +369,11 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
-          # The canonical address of the site is the host of the deployment.
-          build-args: VITE_SITE_URL=${{ vars.VITE_APP_URL }}
+          # The canonical address of the site is the host of the deployment,
+          # and the login lives in that same host.
+          build-args: |
+            VITE_SITE_URL=${{ vars.VITE_APP_URL }}
+            VITE_APP_URL=${{ vars.VITE_APP_URL }}
           tags: |
             ghcr.io/uber830/lumen-frontend:latest
             ghcr.io/uber830/lumen-frontend:${{ github.sha }}

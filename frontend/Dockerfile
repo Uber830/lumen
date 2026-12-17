@@ -15,8 +15,13 @@ COPY . .
 # backend, so the browser calls the same host it was served from.
 # The canonical address of the site is the one the deployment gives.
 ARG VITE_SITE_URL=https://lumen.co
+# The address where the login lives. The site can be published apart from the
+# app (the static site points to it), so the header links there and not to a
+# relative path that only exists in the app.
+ARG VITE_APP_URL=""
 ENV VITE_API_URL="" \
-    VITE_SITE_URL=$VITE_SITE_URL
+    VITE_SITE_URL=$VITE_SITE_URL \
+    VITE_APP_URL=$VITE_APP_URL
 RUN npm run build
 
 # ---------------------------------------------------------------------------
