@@ -13,7 +13,10 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 # The site and the API share the origin: the server forwards /v1 to the
 # backend, so the browser calls the same host it was served from.
-ENV VITE_API_URL=""
+# The canonical address of the site is the one the deployment gives.
+ARG VITE_SITE_URL=https://lumen.co
+ENV VITE_API_URL="" \
+    VITE_SITE_URL=$VITE_SITE_URL
 RUN npm run build
 
 # ---------------------------------------------------------------------------
