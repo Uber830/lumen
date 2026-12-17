@@ -120,22 +120,27 @@ tienen un servicio aparte: los guarda y los sirve el backend.
 
 Despliegues independientes:
 
-1. **Frontend:** build de TanStack Start publicado en Azure Static Web Apps: el
-   sitio estático va en `dist/client` y el bundle de SSR en `dist/server`.
+1. **Frontend:** build de TanStack Start, en dos sitios: el sitio público
+   como estático en Azure Static Web Apps (`dist/client`) y la aplicación en un
+   App Service con la imagen de GHCR (`dist/client` + `dist/server`, servidos
+   por `frontend/server.mjs`).
 2. **Backend:** imagen Docker de FastAPI administrada con `uv`. Es el dueño
    de la base y de los archivos.
 3. **Postgres:** base con el esquema de las migraciones del repositorio
    (`db/migrations/` y `backend/migrations/`).
 
-> El bundle de `dist/server` no lleva adaptador de runtime: el sitio se publica
-> como estático en Azure Static Web Apps. Las server functions que leen la
-> sesión (`frontend/src/lib/auth/functions.ts`) necesitan el servidor de SSR
-> corriendo en Azure, que todavía no está configurado (`api_location`).
+> Las server functions que leen la sesión
+> (`frontend/src/lib/auth/functions.ts`) necesitan un servidor de SSR: por eso la
+> aplicación vive en un App Service (con `frontend/server.mjs` detrás) y no
+> solo como estático en SWA.
 
 ### 2.1 Despliegue en Azure
 
-El frontend se publica en Azure Static Web Apps (SWA) y el backend, en un Azure
-App Service con la imagen de GHCR. Cada lado tiene su propia configuración.
+Hay tres piezas: la API (un App Service con la imagen del backend), la
+aplicación (otro App Service del mismo plan, con la imagen del frontend) y el
+sitio público (Azure Static Web Apps). La aplicación sirve el sitio y reenvía
+`/v1` a la API: con un solo origen la cookie de sesión es de primera parte y
+viaja con cada llamada. Cada lado tiene su propia configuración.
 
 **SWA — variables de compilación.** Llegan mientras se compila el sitio, así que
 el workflow las toma de las variables del repositorio (son públicas: viajan
@@ -145,8 +150,21 @@ dentro del bundle).
 | --------------- | ------------------------------------------------------ |
 | `VITE_API_URL`  | URL base del backend, sin barra final                   |
 | `VITE_SITE_URL` | URL canónica del sitio (canonical, Open Graph)         |
+| `VITE_APP_URL`  | URL de la aplicación, donde vive el acceso             |
 
-**App Service — variables de aplicación.** El backend las lee al arrancar.
+**App Service de la aplicación — variables de compilación.** La imagen del
+frontend las lleva horneadas en el bundle (`VITE_SITE_URL` y `VITE_APP_URL`),
+porque el navegador necesita saber a qué host llamar.
+
+**App Service de la aplicación — variables de aplicación.**
+
+| Variable  | Por qué hace falta                            |
+| --------- | --------------------------------------------- |
+| `PORT`    | el puerto que escucha `server.mjs` (8080)     |
+| `API_URL` | el backend al que se reenvía `/v1`             |
+
+**App Service de la API — variables de aplicación.** El backend las lee al
+arrancar.
 
 | Variable               | Por qué hace falta                                        |
 | ---------------------- | --------------------------------------------------------- |
@@ -163,22 +181,28 @@ Se pueden dejar con su valor por defecto: `LOG_LEVEL`, `DATABASE_POOL_*`,
 `JWT_ALGORITHM`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ACCESS_TOKEN_TTL_SECONDS`,
 `REFRESH_TOKEN_TTL_SECONDS`, `ARGON2_*`, `LOGIN_RATE_LIMIT_*`, `LOGIN_LOCK_*`.
 
-**Tres trampas del despliegue en Azure**
+**Cuatro trampas del despliegue en Azure**
 
 1. **Las cookies mandan sobre el dominio.** La sesión viaja en cookies
    `SameSite=Lax`, así que el navegador solo las envía si el sitio y la API
    están en el mismo sitio (el mismo dominio registrable). Los hostnames de
    Azure no lo son: `azurewebsites.net` está en la lista de sufijos públicos,
    de modo que `*.azurestaticapps.net` y `*.azurewebsites.net` son sitios
-   distintos y las cookies no viajan. Hace falta un dominio propio
-   (`lumen.co` y `api.lumen.co`, con `COOKIE_DOMAIN=.lumen.co`) o servir la
-   API en el mismo origen que el sitio.
+   distintos y las cookies no viajan. Se resolvió sirviendo la aplicación y
+   la API en el mismo App Service (la aplicación reenvía `/v1` a la API); la
+   otra salida es un dominio propio (`lumen.co` y `api.lumen.co`, con
+   `COOKIE_DOMAIN=.lumen.co`).
 2. **La API no vive bajo `/api`.** Sus rutas empiezan por `/v1`, así que el
    «backend vinculado» de SWA (que reenvía `/api` al App Service) no encaja
    sin un montaje adicional.
 3. **El disco de App Service es efímero.** Los archivos (material editorial y
    entregas) se escriben en el disco local: sin un montaje de Azure Files se
    pierden al reiniciar la instancia o al escalarla.
+4. **Un reinicio no vuelve a tirar la imagen.** El App Service resuelve la
+   etiqueta del contenedor al arrancarlo, pero `az webapp restart` reutiliza la
+   imagen que ya tiene en caché: el sitio sigue con la versión anterior. Para
+   publicar una imagen nueva hay que recrear el contenedor (`az webapp stop`
+   y `az webapp start`).
 
 ## 3. Identidad, tenant y autorización
 
