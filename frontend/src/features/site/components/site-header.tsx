@@ -3,15 +3,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { loginHref } from "../app-url";
 import type { SiteNav } from "../types";
 import { SiteThemeToggle } from "./site-theme-toggle";
 import { CONTAINER, SiteButton, SiteLogo } from "./ui";
-
-// The public site is published in Azure Static Web Apps and the application in
-// an App Service: the sign-in lives in the application, so the button points
-// there when the build says which host that is.
-const APP_URL = (import.meta.env.VITE_APP_URL ?? "").replace(/\/$/, "");
-const LOGIN_HREF = APP_URL ? `${APP_URL}/login` : "/login";
 
 export function SiteHeader({
   nav,
@@ -65,7 +60,7 @@ export function SiteHeader({
 
         <div className="hidden items-center gap-3 md:flex">
           <SiteThemeToggle compact />
-          <SiteButton href={LOGIN_HREF} variant="outline" className="px-4 py-2.5">
+          <SiteButton href={loginHref()} variant="outline" className="px-4 py-2.5">
             {nav.login_label}
           </SiteButton>
           <SiteButton href={`mailto:${contactEmail}`} variant="accent" className="px-4 py-2.5">
@@ -105,7 +100,7 @@ export function SiteHeader({
           ))}
           <div className="flex flex-col gap-2 pt-4">
             <SiteThemeToggle />
-            <SiteButton href={LOGIN_HREF} variant="outline">
+            <SiteButton href={loginHref()} variant="outline">
               {nav.login_label}
             </SiteButton>
             <SiteButton href={`mailto:${contactEmail}`} variant="accent">
