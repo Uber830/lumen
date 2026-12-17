@@ -1,9 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { LoginPage } from "@/features/site/components/login-page";
-import { destinationForSession, safeNext } from "@/features/site/destination";
+import {
+  destinationForContext,
+  destinationForSession,
+  safeNext,
+} from "@/features/site/destination";
 import { useSiteContent } from "@/features/site/use-site-content";
+import { getCurrentSession } from "@/lib/auth/functions";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -34,6 +39,29 @@ function LoginRoute() {
   );
   const site = useSiteContent();
   const contactEmail = site.data?.contact_email ?? "";
+  const [checking, setChecking] = useState(true);
+
+  // A person who is already signed in does not need this form: they go straight to their
+  // panel. The check asks the server (the session lives in a cookie it cannot read), and
+  // the site published as static files has no server to ask: there the form is shown.
+  useEffect(() => {
+    let alive = true;
+    void getCurrentSession()
+      .then((session) => {
+        if (!alive || !session) return;
+        // A full load, so the panel starts with the session it needs.
+        window.location.assign(safeNext(next) ?? destinationForContext(session));
+      })
+      .catch(() => {
+        // Without a server there is no session to look for.
+      })
+      .finally(() => {
+        if (alive) setChecking(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [next]);
 
   /** Where the user lands: `next` wins when local; absolute URLs are ignored. */
   function onSignedIn(session: Parameters<typeof destinationForSession>[0]) {
@@ -42,5 +70,20 @@ function LoginRoute() {
     window.location.assign(target);
   }
 
+  if (checking) return <CheckingSession />;
+
   return <LoginPage onSignedIn={onSignedIn} contactEmail={contactEmail} />;
+}
+
+/** The screen while the session is looked for: it lasts as long as the answer. */
+function CheckingSession() {
+  return (
+    <div className="idx-site min-h-screen">
+      <main className="flex min-h-screen items-center justify-center px-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-3">
+          Comprobando la sesión…
+        </p>
+      </main>
+    </div>
+  );
 }
