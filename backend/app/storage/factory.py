@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.config import Settings, get_settings
+from app.storage.azure import AzureBlobObjectStore, build_container, close_containers
 from app.storage.base import ObjectStore
 from app.storage.local import LocalObjectStore
 
@@ -50,8 +51,6 @@ def build_file_store(settings: Settings | None = None) -> ObjectStore:
     """The store where the files of the people are written."""
     cfg = settings or get_settings()
     if cfg.storage_provider == "azure":
-        from app.storage.azure import AzureBlobObjectStore, build_container
-
         return AzureBlobObjectStore(build_container(cfg), prefix=APP_PREFIX)
     return LocalObjectStore(file_root(cfg))
 
@@ -60,14 +59,10 @@ def build_material_store(settings: Settings | None = None) -> ObjectStore:
     """The store where the material of the catalog is written."""
     cfg = settings or get_settings()
     if cfg.storage_provider == "azure":
-        from app.storage.azure import AzureBlobObjectStore, build_container
-
         return AzureBlobObjectStore(build_container(cfg), prefix=MATERIAL_PREFIX)
     return LocalObjectStore(material_root(cfg))
 
 
 async def close_stores() -> None:
     """Close the clients of the destination. Called when the process shuts down."""
-    from app.storage.azure import close_containers
-
     await close_containers()
