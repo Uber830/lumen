@@ -20,12 +20,14 @@ class ObjectStore(Protocol):
 
     async def read(self, key: str) -> bytes:
         """The content of a file. A file that is not there raises FileNotFoundError."""
+        ...
 
     async def delete(self, key: str) -> None:
         """Remove a file. A file that is already gone is not an error."""
 
     async def exists(self, key: str) -> bool:
         """Whether the file is there."""
+        ...
 
     async def move(self, key: str, new_key: str) -> None:
         """Move a file to another key."""

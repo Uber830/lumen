@@ -30,6 +30,7 @@ class MaterialStorage(Protocol):
 
     async def read(self, *, key: str) -> bytes:
         """Return the content of a file."""
+        ...
 
     async def move(self, *, key: str, new_key: str) -> None:
         """Move a file to another key."""
