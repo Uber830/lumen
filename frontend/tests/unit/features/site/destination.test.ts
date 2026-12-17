@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { destinationForSession, safeNext } from "@/features/site/destination";
+import {
+  destinationForContext,
+  destinationForSession,
+  safeNext,
+} from "@/features/site/destination";
 import type { SessionInfo } from "@/lib/api/types";
+import type { SessionContext } from "@/lib/auth/functions";
 
 const session = (overrides: Partial<SessionInfo> = {}): SessionInfo => ({
   user: { id: "1", username: "ana.colegio" },
@@ -66,6 +71,44 @@ describe("destinationForSession", () => {
         }),
       ),
     ).toBe("/estudiante");
+  });
+});
+
+describe("destinationForContext", () => {
+  const context = (overrides: Partial<SessionContext> = {}): SessionContext => ({
+    user: { id: "1", username: "ana.colegio" },
+    profile: null,
+    memberships: [],
+    platformRole: null,
+    primarySchoolId: null,
+    currentPeriod: null,
+    permissions: [],
+    school: null,
+    ...overrides,
+  });
+
+  const membership = (role: "school_admin" | "teacher" | "student") => ({
+    id: "m",
+    school_id: "s",
+    role,
+    is_primary: true,
+    joined_at: "",
+  });
+
+  it("sends the session of the server to the same panel", () => {
+    // The session the server functions return has another shape (camelCase): the
+    // panel must be the same one the sign-in sends to.
+    expect(destinationForContext(context({ platformRole: "platform_admin" }))).toBe("/super");
+    expect(destinationForContext(context({ memberships: [membership("school_admin")] }))).toBe(
+      "/admin",
+    );
+    expect(destinationForContext(context({ memberships: [membership("teacher")] }))).toBe(
+      "/docente",
+    );
+    expect(destinationForContext(context({ memberships: [membership("student")] }))).toBe(
+      "/estudiante",
+    );
+    expect(destinationForContext(context())).toBe("/");
   });
 });
 

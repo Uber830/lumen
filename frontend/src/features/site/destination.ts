@@ -1,12 +1,22 @@
 import type { SessionInfo } from "@/lib/api/types";
+import type { SessionContext } from "@/lib/auth/functions";
 
-export function destinationForSession(session: SessionInfo): string {
-  if (session.platform_role === "platform_admin") return "/super";
-  const roles = new Set(session.memberships.map((m) => m.role));
+/** The panel of a role: the platform team, the school, the teacher or the student. */
+function panelFor(platformRole: string | null, roles: ReadonlySet<string>): string {
+  if (platformRole === "platform_admin") return "/super";
   if (roles.has("school_admin")) return "/admin";
   if (roles.has("teacher")) return "/docente";
   if (roles.has("student")) return "/estudiante";
   return "/";
+}
+
+export function destinationForSession(session: SessionInfo): string {
+  return panelFor(session.platform_role, new Set<string>(session.memberships.map((m) => m.role)));
+}
+
+/** The same panel, from the session the server functions return: the shape there is camelCase. */
+export function destinationForContext(session: SessionContext): string {
+  return panelFor(session.platformRole, new Set<string>(session.memberships.map((m) => m.role)));
 }
 
 /** The `next` parameter, if it is a route of this site: an absolute URL would turn the login into
