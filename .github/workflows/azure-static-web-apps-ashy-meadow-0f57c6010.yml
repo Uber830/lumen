@@ -24,11 +24,13 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          VITE_APP_URL: ${{ vars.VITE_APP_URL }}
         run: |
           # A production deploy without them would publish a site that calls
-          # its own origin, so it stops here instead.
-          if [ -z "$VITE_API_URL" ] || [ -z "$VITE_SITE_URL" ]; then
-            echo "::error::Faltan VITE_API_URL y VITE_SITE_URL. Definelas en Settings -> Secrets and variables -> Actions -> Variables."
+          # its own origin, or whose login leads to a page that does not
+          # exist, so it stops here instead.
+          if [ -z "$VITE_API_URL" ] || [ -z "$VITE_SITE_URL" ] || [ -z "$VITE_APP_URL" ]; then
+            echo "::error::Faltan VITE_API_URL, VITE_SITE_URL o VITE_APP_URL. Definelas en Settings -> Secrets and variables -> Actions -> Variables."
             exit 1
           fi
       - name: Build And Deploy
