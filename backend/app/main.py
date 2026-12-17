@@ -41,6 +41,7 @@ from app.platform.support_router import router as platform_support_router
 from app.school.router import router as school_router
 from app.schools.router import router as schools_router
 from app.site.router import router as site_router
+from app.storage.factory import close_stores
 from app.subscriptions.router import router as subscriptions_router
 from app.tasks.router import router as tasks_router
 from app.users.router import router as users_router
@@ -73,6 +74,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             await dispose_engine()
         except Exception:  # pragma: no cover - best-effort cleanup
             logger.warning("Failed to close the database pool cleanly", exc_info=True)
+        try:
+            await close_stores()
+        except Exception:  # pragma: no cover - best-effort cleanup
+            logger.warning("Failed to close the file store cleanly", exc_info=True)
         logger.info("Lumen backend shutting down")
 
 

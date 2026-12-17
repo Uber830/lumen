@@ -24,6 +24,7 @@ from app.storage.base import safe_key
 COPY_TIMEOUT_SECONDS = 120.0
 
 
+_services: dict[tuple[str, str], BlobServiceClient] = {}
 _containers: dict[tuple[str, str], ContainerClient] = {}
 
 
@@ -54,18 +55,38 @@ def build_container(settings: Settings) -> ContainerClient:
         if settings.azure_storage_connection_string
         else ""
     )
-    if connection_string:
-        service = BlobServiceClient.from_connection_string(connection_string)
-    else:
-        from azure.identity.aio import DefaultAzureCredential
+    try:
+        if connection_string:
+            service = BlobServiceClient.from_connection_string(connection_string)
+        else:
+            from azure.identity.aio import DefaultAzureCredential
 
-        service = BlobServiceClient(
-            account_url=f"https://{account}.blob.core.windows.net",
-            credential=DefaultAzureCredential(),
-        )
+            service = BlobServiceClient(
+                account_url=f"https://{account}.blob.core.windows.net",
+                credential=DefaultAzureCredential(),
+            )
+    except Exception as exc:
+        # The credentials could not be used: the store is not available, and
+        # the reason is in the logs of the process.
+        raise ServiceUnavailableError(
+            "The storage account could not be reached with the configured credentials."
+        ) from exc
     container = service.get_container_client(settings.azure_storage_container)
+    _services[key] = service
     _containers[key] = container
     return container
+
+
+async def close_containers() -> None:
+    """Close the clients of the blob store.
+
+    Called when the process shuts down: a client that is not closed leaves the
+    connection open and the process complains about it on the way out.
+    """
+    for service in list(_services.values()):
+        await service.close()
+    _services.clear()
+    _containers.clear()
 
 
 class AzureBlobObjectStore:

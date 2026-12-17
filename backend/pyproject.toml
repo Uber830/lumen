@@ -27,7 +27,7 @@ dependencies = [
     "psycopg[binary]>=3.2.0,<4",
     "bcrypt>=4.1.0,<6",
     "python-multipart>=0.0.9",
-    "azure-storage-blob>=12.20.0,<13",
+    "azure-storage-blob[aio]>=12.20.0,<13",
     "azure-identity>=1.19.0,<2",
 ]
 
