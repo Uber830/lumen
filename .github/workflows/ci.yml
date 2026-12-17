@@ -336,3 +336,45 @@ jobs:
           # resolves the uv dependencies from scratch.
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  publish-frontend-image:
+    name: "Publish Frontend: GHCR"
+    runs-on: ubuntu-latest
+    needs: [frontend]
+    # Only main produces images, like the backend: the deployment consumes
+    # the image that the same commit built.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          # The canonical address of the site is the host of the deployment.
+          build-args: VITE_SITE_URL=${{ vars.VITE_APP_URL }}
+          tags: |
+            ghcr.io/uber830/lumen-frontend:latest
+            ghcr.io/uber830/lumen-frontend:${{ github.sha }}
+          # The layers of the previous build: without this every run
+          # resolves the dependencies from scratch.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

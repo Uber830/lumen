@@ -10,7 +10,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 
-import { api } from "@/lib/api/client";
+import { api, apiBaseUrl } from "@/lib/api/client";
 
 /** The contrast of the primary colour, calculated by the backend. */
 type ColorContrast = {
@@ -119,7 +119,7 @@ export function useUploadSchoolLogo(): UseMutationResult<SchoolIdentity, Error, 
     mutationFn: async (file: File) => {
       const form = new FormData();
       form.append("file", file, file.name);
-      const response = await fetch(`${apiBaseUrl()}/v1/school/logo`, {
+      const response = await fetch(`${apiBaseUrl}/v1/school/logo`, {
         method: "POST",
         credentials: "include",
         body: form,
@@ -140,8 +140,4 @@ export function useUploadSchoolLogo(): UseMutationResult<SchoolIdentity, Error, 
       void qc.invalidateQueries({ queryKey: identityKeys.settings() });
     },
   });
-}
-
-function apiBaseUrl(): string {
-  return (import.meta.env.VITE_API_URL ?? "http://localhost:8010").replace(/\/$/, "");
 }
