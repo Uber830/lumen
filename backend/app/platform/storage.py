@@ -93,21 +93,25 @@ def build_storage_key(*, file_name: str, material_code: str | None = None) -> st
     return f"pendientes/{uuid.uuid4().hex}/{safe}"
 
 
-_storage: MaterialStorage | None = None
+_override: MaterialStorage | None = None
 
 
 def get_storage() -> MaterialStorage:
-    """The storage the catalog writes to."""
-    global _storage
-    if _storage is None:
-        _storage = _MaterialStore(build_material_store())
-    return _storage
+    """The storage the catalog writes to.
+
+    It is built on every call: the local destination depends on the settings
+    of the moment (the tests point it at a temporary folder), and the azure
+    one keeps the client it already has. The tests can also replace it.
+    """
+    if _override is not None:
+        return _override
+    return _MaterialStore(build_material_store())
 
 
 def set_storage(storage: MaterialStorage | None) -> None:
     """Replace the storage. Used by the tests."""
-    global _storage
-    _storage = storage
+    global _override
+    _override = storage
 
 
 __all__ = [

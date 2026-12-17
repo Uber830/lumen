@@ -24,6 +24,9 @@ from app.storage.base import safe_key
 COPY_TIMEOUT_SECONDS = 120.0
 
 
+_containers: dict[tuple[str, str], ContainerClient] = {}
+
+
 def build_container(settings: Settings) -> ContainerClient:
     """The container where the files live.
 
@@ -31,12 +34,20 @@ def build_container(settings: Settings) -> ContainerClient:
     Without one the identity of the process is used: the managed identity of
     the App Service in Azure, and the credentials of the environment (or the
     Azure CLI) in a development machine.
+
+    The client is kept: building one opens a connection and looks for the
+    credentials, and the destination does not change while the process lives.
     """
     account = settings.azure_storage_account
     if not account:
         raise ServiceUnavailableError(
             "The storage account is not configured: set AZURE_STORAGE_ACCOUNT."
         )
+
+    key = (account, settings.azure_storage_container)
+    cached = _containers.get(key)
+    if cached is not None:
+        return cached
 
     connection_string = (
         settings.azure_storage_connection_string.get_secret_value()
@@ -52,7 +63,9 @@ def build_container(settings: Settings) -> ContainerClient:
             account_url=f"https://{account}.blob.core.windows.net",
             credential=DefaultAzureCredential(),
         )
-    return service.get_container_client(settings.azure_storage_container)
+    container = service.get_container_client(settings.azure_storage_container)
+    _containers[key] = container
+    return container
 
 
 class AzureBlobObjectStore:

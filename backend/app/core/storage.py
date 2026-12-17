@@ -69,27 +69,25 @@ _EXT_CONTENT_TYPE = {
     "zip": "application/zip",
 }
 
-_file_store: ObjectStore | None = None
+_override: ObjectStore | None = None
 
 
 def get_file_store(settings: Settings | None = None) -> ObjectStore:
     """The store where the files of the people are written.
 
-    The store is built once and kept: the destination does not change while
-    the process lives. The tests replace it.
+    It is built on every call: the local destination depends on the settings
+    of the moment (the tests point it at a temporary folder), and the azure
+    one keeps the client it already has. The tests can also replace it.
     """
-    global _file_store
-    if settings is not None:
-        return build_file_store(settings)
-    if _file_store is None:
-        _file_store = build_file_store()
-    return _file_store
+    if _override is not None:
+        return _override
+    return build_file_store(settings)
 
 
 def set_file_store(store: ObjectStore | None) -> None:
     """Replace the store. Used by the tests."""
-    global _file_store
-    _file_store = store
+    global _override
+    _override = store
 
 
 def storage_root(settings: Settings | None = None) -> Path:
