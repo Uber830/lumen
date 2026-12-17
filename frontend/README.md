@@ -15,6 +15,7 @@ disco y los sirve.
 - [La sesión](#la-sesión)
 - [El logo](#el-logo)
 - [El sitio público](#el-sitio-público)
+- [Despliegue](#despliegue)
 - [Pruebas](#pruebas)
 - [Convenciones](#convenciones)
 
@@ -55,13 +56,14 @@ Si `VITE_API_URL` no está, el cliente usa `http://localhost:8010` como
 respaldo. Si apunta a otro puerto, el frontend no carga datos y la consola
 muestra errores de red.
 
-En Azure Static Web Apps estas dos variables llegan en el momento de compilar: el
+En Azure Static Web Apps estas variables llegan en el momento de compilar: el
 workflow las toma de las variables del repositorio, no de los secretos (son
 públicas: viajan dentro del bundle).
 
 ```sh
 gh variable set VITE_API_URL --repo Uber830/lumen --body "https://<api>"
 gh variable set VITE_SITE_URL --repo Uber830/lumen --body "https://<sitio>"
+gh variable set VITE_APP_URL --repo Uber830/lumen --body "https://<app>"
 ```
 
 ---
@@ -214,6 +216,34 @@ tokens del ámbito `.idx-site`, y el panel lleva las dos clases
 La guía de estilo está en [`../docs/site-style-guide.md`](../docs/site-style-guide.md).
 
 ---
+
+## Despliegue
+
+El sitio vive en dos lugares y los dos se despliegan desde `main`:
+
+| Dónde                 | Qué es                               | Quién lo publica                           |
+| --------------------- | ------------------------------------ | ------------------------------------------ |
+| Azure Static Web Apps | el sitio público (la landing)        | el workflow `azure-static-web-apps-*.yml`  |
+| Azure App Service     | la aplicación (SSR + proxy a la API) | la imagen `ghcr.io/uber830/lumen-frontend` |
+
+La imagen la construye el `Dockerfile` de esta carpeta: compila el bundle, lo
+sirve con `server.mjs` (los estáticos, el SSR y el reenvío de `/v1` al
+backend) y sale con `VITE_SITE_URL` y `VITE_APP_URL` horneadas en el bundle.
+El CI la publica en GHCR (`Publish Frontend: GHCR`).
+
+El App Service corre la etiqueta `latest` de esa imagen. **Un reinicio no
+vuelve a tirarla**: el App Service reutiliza la imagen que ya tiene en caché,
+así que para publicar una versión nueva hay que recrear el contenedor.
+
+```sh
+az webapp stop  -n <app> -g <grupo>
+az webapp start -n <app> -g <grupo>
+```
+
+El sitio público y la aplicación son dos hosts, y por eso `VITE_APP_URL`
+travela en el bundle: el texto del sitio se edita en la base de datos, donde
+no se conoce el host del despliegue, y sus enlaces al acceso los corrige el
+frontend (`src/features/site/app-url.ts`).
 
 ## Pruebas
 
