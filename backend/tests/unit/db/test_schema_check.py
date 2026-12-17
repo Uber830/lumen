@@ -14,11 +14,15 @@ says.
 
 from __future__ import annotations
 
+import pytest
+
 from app.db.schema_check import (
     REQUIRED_COLUMNS,
     REQUIRED_TABLES,
+    SchemaOutOfDateError,
     SchemaStatus,
     status_of,
+    verify_schema,
 )
 
 
@@ -74,3 +78,41 @@ def test_the_message_says_what_to_do() -> None:
     assert "users" in message
     assert "schools.city" in message
     assert "scripts/dev-db.sh" in message
+
+
+class _UnreachableSession:
+    """A database that does not answer."""
+
+    async def execute(self, *_args: object, **_kwargs: object) -> None:
+        raise OSError("the database is not answering")
+
+
+class _EmptyResult:
+    """The answer of a database without a single table."""
+
+    def all(self) -> list[tuple[str, str]]:
+        return []
+
+
+class _DriftedSession:
+    """A database where the migrations were not applied."""
+
+    async def execute(self, *_args: object, **_kwargs: object) -> _EmptyResult:
+        return _EmptyResult()
+
+
+async def test_an_unreachable_database_does_not_stop_the_process() -> None:
+    """A database that is down is an availability problem, not a deployment one.
+
+    The container used to die with exit code 3 (the startup failed), and the
+    App Service answered 503 until somebody restarted it. The process stays
+    up, the readiness probe reports it, and a database that comes back needs
+    no restart.
+    """
+    await verify_schema(_UnreachableSession())  # type: ignore[arg-type]
+
+
+async def test_a_missing_migration_still_stops_the_process() -> None:
+    """A schema that is not the expected one is a deployment error."""
+    with pytest.raises(SchemaOutOfDateError):
+        await verify_schema(_DriftedSession())  # type: ignore[arg-type]

@@ -81,6 +81,24 @@ class Settings(BaseSettings):
     database_echo: bool = False
 
     # -----------------------------------------------------------------------
+    # The files
+    # -----------------------------------------------------------------------
+    # Where the files live: "local" (the disk of the server, the default for
+    # development) or "azure" (a container of Azure Blob Storage). The disk of
+    # an App Service is ephemeral, so a deployment that has to keep the files
+    # uses a blob store. The destination is chosen by the adapter, not by the
+    # callers: the routers and the catalog always speak the same keys.
+    storage_provider: Literal["local", "azure"] = "local"
+
+    # The account and the container of the blob store.
+    azure_storage_account: str = ""
+    azure_storage_container: str = "lumen"
+    # The credentials of the account. Empty means the identity of the process:
+    # the managed identity of the App Service in Azure, and the credentials of
+    # the environment (or the Azure CLI) in a development machine.
+    azure_storage_connection_string: SecretStr | None = None
+
+    # -----------------------------------------------------------------------
     # The files of the catalog
     # -----------------------------------------------------------------------
     # Where the material lives while the platform has no object storage; a relative

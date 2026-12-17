@@ -1,24 +1,27 @@
-"""The file store of the application: the files live on the disk of the server.
+"""The files of the application: avatars, the shields of the schools, the
+material of a class and the deliveries.
 
-A path is relative to the root of the store (``avatars/<user>/avatar.png``) and
-its first segment is the bucket the app used to have, so the rows already in the
-database keep their meaning. The synchronous helpers are for the tests and the
-scripts; the asynchronous ones are what the request handlers call, so a large read
-or write does not block the event loop.
+The files live behind an adapter (the package `app/storage`): the disk of the
+server or a container of Azure Blob Storage. This module keeps the names the
+routers use, and the rules that do not depend on the destination: the name of
+a file, the size limits and the path the API serves a file under.
+
+The synchronous helpers are for the tests and the scripts, and only work with
+the local destination. The requests use the asynchronous ones, which speak to
+whichever destination is configured.
 """
 
 from __future__ import annotations
 
-import functools
 import re
 import unicodedata
 import uuid
 from pathlib import Path
 
-from anyio.to_thread import run_sync
-
 from app.config import Settings, get_settings
 from app.core.errors import ServiceUnavailableError, ValidationError
+from app.storage.base import ObjectStore
+from app.storage.factory import build_file_store, file_root
 
 BUCKETS = (
     "avatars",
@@ -66,16 +69,31 @@ _EXT_CONTENT_TYPE = {
     "zip": "application/zip",
 }
 
+_override: ObjectStore | None = None
+
+
+def get_file_store(settings: Settings | None = None) -> ObjectStore:
+    """The store where the files of the people are written.
+
+    It is built on every call: the local destination depends on the settings
+    of the moment (the tests point it at a temporary folder), and the azure
+    one keeps the client it already has. The tests can also replace it.
+    """
+    if _override is not None:
+        return _override
+    return build_file_store(settings)
+
+
+def set_file_store(store: ObjectStore | None) -> None:
+    """Replace the store. Used by the tests."""
+    global _override
+    _override = store
+
 
 def storage_root(settings: Settings | None = None) -> Path:
     """The directory where the files live: a relative path is resolved against the
     backend folder, so the default (`var/archivos`) lands inside the project."""
-    cfg = settings or get_settings()
-    configured = Path(cfg.uploads_dir).expanduser()
-    if configured.is_absolute():
-        return configured.resolve()
-    backend_root = Path(__file__).resolve().parents[2]
-    return (backend_root / configured).resolve()
+    return file_root(settings)
 
 
 def safe_name(name: str) -> str:
@@ -98,6 +116,15 @@ def _safe_path(root: Path, relative: str) -> Path:
     return candidate
 
 
+def _local_only(settings: Settings | None = None) -> None:
+    """The synchronous helpers only speak to the local destination."""
+    cfg = settings or get_settings()
+    if cfg.storage_provider != "local":
+        raise ServiceUnavailableError(
+            "The synchronous file helpers only work with the local store."
+        )
+
+
 def write_file(
     relative: str,
     content: bytes,
@@ -105,8 +132,9 @@ def write_file(
     content_type: str | None = None,
     settings: Settings | None = None,
 ) -> str:
-    """Write a file in the store and return its relative path, creating the path and
-    replacing whatever was there under the same name."""
+    """Write a file in the local store and return its relative path, creating the
+    path and replacing whatever was there under the same name."""
+    _local_only(settings)
     root = storage_root(settings)
     target = _safe_path(root, relative)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +143,8 @@ def write_file(
 
 
 def read_file(relative: str, *, settings: Settings | None = None) -> bytes:
-    """Read a file of the store."""
+    """Read a file of the local store."""
+    _local_only(settings)
     root = storage_root(settings)
     target = _safe_path(root, relative)
     if not target.is_file():
@@ -130,17 +159,28 @@ async def write_file_async(
     content_type: str | None = None,
     settings: Settings | None = None,
 ) -> str:
-    """`write_file` off the event loop."""
-    return await run_sync(
-        functools.partial(
-            write_file, relative, content, content_type=content_type, settings=settings
-        )
-    )
+    """Write a file in the store and return its relative path."""
+    store = get_file_store(settings)
+    try:
+        await store.write(relative, content, content_type=content_type)
+    except (ServiceUnavailableError, ValidationError):
+        raise
+    except OSError as exc:
+        raise ServiceUnavailableError("The file store is not available.") from exc
+    return relative
 
 
 async def read_file_async(relative: str, *, settings: Settings | None = None) -> bytes:
-    """`read_file` off the event loop."""
-    return await run_sync(functools.partial(read_file, relative, settings=settings))
+    """Read a file of the store."""
+    store = get_file_store(settings)
+    try:
+        return await store.read(relative)
+    except FileNotFoundError:
+        raise
+    except (ServiceUnavailableError, ValidationError):
+        raise
+    except OSError as exc:
+        raise ServiceUnavailableError("The file store is not available.") from exc
 
 
 def content_type_for(relative: str) -> str:
@@ -177,10 +217,7 @@ async def upload_avatar(
         raise ValidationError("The image exceeds the 5 MB limit.", code="image_too_large")
 
     relative = f"avatars/{user_id}/avatar-{uuid.uuid4().hex}.{ext}"
-    try:
-        await write_file_async(relative, content, content_type=content_type, settings=settings)
-    except OSError as exc:
-        raise ServiceUnavailableError("The file store is not available.") from exc
+    await write_file_async(relative, content, content_type=content_type, settings=settings)
     return relative
 
 
@@ -205,10 +242,7 @@ async def upload_school_logo(
         raise ValidationError("The image exceeds the 2 MB limit.", code="image_too_large")
 
     relative = f"school-logos/{school_id}/logo-{uuid.uuid4().hex}.{ext}"
-    try:
-        await write_file_async(relative, content, content_type=content_type, settings=settings)
-    except OSError as exc:
-        raise ServiceUnavailableError("The file store is not available.") from exc
+    await write_file_async(relative, content, content_type=content_type, settings=settings)
     return relative
 
 
@@ -221,9 +255,8 @@ def replace_file(
     content_type: str | None = None,
     settings: Settings | None = None,
 ) -> str:
-    """Write a file that belongs to a school or a user: a name that already exists is
-    replaced, so the store does not grow with every version of the same document.
-    """
+    """Write a file of the local store that belongs to a school or a user."""
+    _local_only(settings)
     root = storage_root(settings)
     relative = f"{bucket}/{owner}/{filename}"
     target = _safe_path(root, relative)
@@ -241,18 +274,12 @@ async def replace_file_async(
     content_type: str | None = None,
     settings: Settings | None = None,
 ) -> str:
-    """`replace_file` off the event loop."""
-    return await run_sync(
-        functools.partial(
-            replace_file,
-            bucket=bucket,
-            owner=owner,
-            filename=filename,
-            content=content,
-            content_type=content_type,
-            settings=settings,
-        )
-    )
+    """Write a file that belongs to a school or a user: a name that already exists is
+    replaced, so the store does not grow with every version of the same document.
+    """
+    relative = f"{bucket}/{owner}/{filename}"
+    await write_file_async(relative, content, content_type=content_type, settings=settings)
+    return relative
 
 
 async def upload_support_attachment(
@@ -276,8 +303,5 @@ async def upload_support_attachment(
 
     name = safe_name(filename)
     relative = f"support-attachments/{school_id}/{uuid.uuid4().hex}-{name}"
-    try:
-        await write_file_async(relative, content, content_type=content_type, settings=settings)
-    except OSError as exc:
-        raise ServiceUnavailableError("The file store is not available.") from exc
+    await write_file_async(relative, content, content_type=content_type, settings=settings)
     return relative

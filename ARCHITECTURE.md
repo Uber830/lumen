@@ -197,7 +197,9 @@ Se pueden dejar con su valor por defecto: `LOG_LEVEL`, `DATABASE_POOL_*`,
    sin un montaje adicional.
 3. **El disco de App Service es efímero.** Los archivos (material editorial y
    entregas) se escriben en el disco local: sin un montaje de Azure Files se
-   pierden al reiniciar la instancia o al escalarla.
+   pierden al reiniciar la instancia o al escalarla. Por eso los archivos
+   viven detrás de un adaptador (`backend/app/storage/`), y el despliegue usa
+   un contenedor de Azure Blob Storage en vez del disco.
 4. **Un reinicio no vuelve a tirar la imagen.** El App Service resuelve la
    etiqueta del contenedor al arrancarlo, pero `az webapp restart` reutiliza la
    imagen que ya tiene en caché: el sitio sigue con la versión anterior. Para
