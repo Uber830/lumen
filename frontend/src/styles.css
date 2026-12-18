@@ -227,3 +227,29 @@
   font-size: 0.8125rem;
   letter-spacing: -0.01em;
 }
+
+/* The sheet of credentials: while it is on screen, the print shows it alone. The rest of the
+ * panel stays in the page but is made invisible, so the sheet keeps its place and lands on the
+ * first page of the paper. */
+@media print {
+  body.printing-credentials {
+    background: #fff;
+  }
+
+  body.printing-credentials * {
+    visibility: hidden;
+  }
+
+  body.printing-credentials [data-print-target],
+  body.printing-credentials [data-print-target] * {
+    visibility: visible;
+  }
+
+  body.printing-credentials [data-print-target] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
