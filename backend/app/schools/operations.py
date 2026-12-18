@@ -77,7 +77,7 @@ class BootstrapResult:
 async def bootstrap_school(
     session: AsyncSession,
     *,
-    user_id: uuid.UUID,
+    user_id: uuid.UUID | None,
     school_name: str,
     short_code: str,
     plan_code: str,
@@ -89,6 +89,11 @@ async def bootstrap_school(
 
     Idempotent: if the caller already has a primary membership, the
     existing school is returned and nothing is created.
+
+    The user is optional: a school can be created before the platform
+    team knows who will run it. Without a user there is no membership,
+    and a school with no membership has nobody who can sign in to it:
+    it stays closed until its administrator exists.
 
     The school gets an access code: the digits its members type,
     together with their username and their PIN, to sign in. When the
@@ -108,26 +113,29 @@ async def bootstrap_school(
     normalized_code = short_code.strip().upper()
 
     # --- Idempotency ---------------------------------------------------
-    existing_result = await session.execute(
-        select(SchoolMembership)
-        .where(
-            SchoolMembership.user_id == user_id,
-            SchoolMembership.is_primary.is_(True),
-            SchoolMembership.revoked_at.is_(None),
+    # Only when there is a user: without one there is no membership to
+    # look for, and the school is always a new one.
+    if user_id is not None:
+        existing_result = await session.execute(
+            select(SchoolMembership)
+            .where(
+                SchoolMembership.user_id == user_id,
+                SchoolMembership.is_primary.is_(True),
+                SchoolMembership.revoked_at.is_(None),
+            )
+            .limit(1)
         )
-        .limit(1)
-    )
-    existing = existing_result.scalar_one_or_none()
-    if existing is not None:
-        existing_school = await get_school(session, existing.school_id)
-        return BootstrapResult(
-            school_id=existing.school_id,
-            membership_id=existing.id,
-            subscription_id=None,
-            entitlement_id=None,
-            already_existed=True,
-            access_code=existing_school.access_code,
-        )
+        existing = existing_result.scalar_one_or_none()
+        if existing is not None:
+            existing_school = await get_school(session, existing.school_id)
+            return BootstrapResult(
+                school_id=existing.school_id,
+                membership_id=existing.id,
+                subscription_id=None,
+                entitlement_id=None,
+                already_existed=True,
+                access_code=existing_school.access_code,
+            )
 
     # --- Resolve the plan -----------------------------------------------
     plan_result = await session.execute(
@@ -139,6 +147,9 @@ async def bootstrap_school(
 
     now = datetime.now(UTC)
     period_end = now + timedelta(days=trial_days)
+    # The membership is only created when there is a user: a school
+    # without one waits for its administrator.
+    membership_id: uuid.UUID | None = None
 
     # The code of the school on sign-in.
     school_access_code = access_code or await unique_access_code(session)
@@ -162,16 +173,20 @@ async def bootstrap_school(
         # The admin membership. is_primary = true so the session picks
         # this school as primary, and admin_role makes it the
         # principal: the school is created with somebody who runs it.
-        membership = SchoolMembership(
-            id=uuid.uuid4(),
-            school_id=school.id,
-            user_id=user_id,
-            role="school_admin",
-            admin_role="principal",
-            is_primary=True,
-            joined_at=now,
-        )
-        session.add(membership)
+        # Without a user there is no membership: the school waits for
+        # its administrator.
+        if user_id is not None:
+            membership = SchoolMembership(
+                id=uuid.uuid4(),
+                school_id=school.id,
+                user_id=user_id,
+                role="school_admin",
+                admin_role="principal",
+                is_primary=True,
+                joined_at=now,
+            )
+            session.add(membership)
+            membership_id = membership.id
 
         # Trial subscription. The platform team rewrites this when a
         # paid plan is activated.
@@ -218,7 +233,7 @@ async def bootstrap_school(
 
     return BootstrapResult(
         school_id=school.id,
-        membership_id=membership.id,
+        membership_id=membership_id,
         subscription_id=subscription.id,
         entitlement_id=entitlement.school_id,
         already_existed=False,

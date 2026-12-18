@@ -223,10 +223,15 @@ function Colegios() {
                         </span>
                       </td>
                       <td className="px-5 py-3">
-                        <StatusPill
-                          label={SCHOOL_STATUS_LABEL[school.status] ?? school.status}
-                          tone={SCHOOL_STATUS_TONE[school.status] ?? "muted"}
-                        />
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <StatusPill
+                            label={SCHOOL_STATUS_LABEL[school.status] ?? school.status}
+                            tone={SCHOOL_STATUS_TONE[school.status] ?? "muted"}
+                          />
+                          {!school.has_admin && (
+                            <StatusPill label="Sin administrador" tone="warning" />
+                          )}
+                        </span>
                       </td>
                       <td className="px-5 py-3 text-right">
                         <button

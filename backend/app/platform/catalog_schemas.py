@@ -295,6 +295,19 @@ class SchoolSummary(BaseModel):
     teachers: int = 0
     covered: int = 0
     total: int = 0
+    # Whether somebody runs the school. A school without an administrator
+    # is closed: nobody can sign in to it yet.
+    has_admin: bool = False
+
+
+class SchoolAdminInfo(BaseModel):
+    """One administrator of a school, as the platform console shows it."""
+
+    username: str
+    full_name: str | None = None
+    # The rank inside the school: the principal runs it, the secondary
+    # one helps.
+    admin_role: str = "principal"
 
 
 class SchoolCatalogItem(BaseModel):
@@ -328,6 +341,9 @@ class SchoolDetail(BaseModel):
     teachers: int = 0
     covered: int = 0
     total: int = 0
+    # The administrators of the school. Empty means it is waiting for its
+    # first one.
+    admins: list[SchoolAdminInfo] = Field(default_factory=list)
     catalog: list[SchoolCatalogItem] = Field(default_factory=list)
 
 
@@ -388,6 +404,7 @@ class CatalogOptions(BaseModel):
 
 
 __all__ = [
+    "SchoolAdminInfo",
     "SchoolCatalogItem",
     "SchoolDetail",
     "SchoolMaterialAccessRequest",

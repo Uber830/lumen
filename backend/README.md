@@ -153,7 +153,8 @@ Dockerfile           imagen de producción multi-etapa
 
 **No hay registro público.** Quien quiera usar Lumen habla con el equipo de
 plataforma; el alta la hace `POST /v1/platform/schools` (solo `platform_admin`),
-que devuelve el enlace de activación del administrador.
+que devuelve el colegio con los datos de acceso de su administrador cuando el
+equipo ya sabe quién lo va a manejar.
 
 ### Sitio público
 
@@ -165,7 +166,8 @@ que devuelve el enlace de activación del administrador.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/v1/platform/schools` | crear un colegio con su administrador (solo plataforma) |
+| POST | `/v1/platform/schools` | crear un colegio, con su administrador si el equipo ya lo conoce (solo plataforma) |
+| POST | `/v1/platform/schools/{id}/admin` | darle un administrador a un colegio y sus datos de acceso (solo plataforma) |
 | GET | `/v1/platform/metrics` | las cifras del panel global: red, comunidad y catálogo |
 | GET | `/v1/platform/catalog-options` | los catálogos cerrados: tipos, áreas, grados y planes |
 | GET | `/v1/platform/catalog` | el catálogo editorial, con filtros y paginación |
@@ -369,10 +371,22 @@ cuenta existe.
 ### El alta de los colegios
 
 Nadie se registra solo. El equipo de plataforma da de alta el colegio con
-`POST /v1/platform/schools` y la respuesta trae el **enlace de activación** del
-administrador: su cuenta nace sin contraseña y la define con ese enlace
-(`POST /v1/auth/reset-password` con el token). Nadie tiene que llevar una
-contraseña escrita de un sitio a otro.
+`POST /v1/platform/schools`, y son **dos pasos** porque el equipo no siempre
+sabe, en el momento del alta, quién lo va a manejar:
+
+1. **El colegio.** Con los datos que el equipo tiene en ese momento. Si ya
+   conoce al administrador, los manda también y todo queda en un paso.
+2. **El administrador.** Con `POST /v1/platform/schools/{id}/admin`, que puede
+   ser en otro momento: el panel del colegio lo ofrece siempre.
+
+El usuario del administrador es opcional: cuando el equipo no lo escribe, la
+API lo arma a partir del nombre (`lucia.ferreyra`), y si ese ya está tomado lo
+numera (`lucia.ferreyra2`), porque el usuario es único en toda la plataforma.
+
+Mientras el colegio no tenga administrador **está cerrado**: la membresía es lo
+que abre la puerta, así que nadie entra a un colegio sin ella. El PIN se
+devuelve una sola vez y el equipo lo entrega en persona; nadie tiene que
+llevar una contraseña escrita de un sitio a otro.
 
 ---
 
