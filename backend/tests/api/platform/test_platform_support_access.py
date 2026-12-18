@@ -209,14 +209,20 @@ async def test_the_movements_are_written_in_the_audit_trail(
     )
 
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        # Only the movements of this school, and in the order they happened: the
+        # trail of the platform is shared, and a query without order returns the
+        # rows in an order that Postgres does not promise.
         rows = (
             (
                 await session.execute(
-                    select(AuditLog).where(
+                    select(AuditLog)
+                    .where(
                         AuditLog.event_type.in_(
                             ("support.access_granted", "support.access_revoked")
-                        )
+                        ),
+                        AuditLog.school_id == uuid.UUID(a_school),
                     )
+                    .order_by(AuditLog.created_at.asc())
                 )
             )
             .scalars()
