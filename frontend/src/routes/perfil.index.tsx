@@ -133,8 +133,8 @@ function PinCard() {
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          El PIN es tu clave personal: se escribe junto con tu usuario y el código del colegio. Si
-          lo perdés, emite uno nuevo.
+          El PIN es tu clave personal: se escribe junto con tu usuario. Si lo perdés, emite uno
+          nuevo.
         </p>
       )}
       <button

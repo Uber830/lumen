@@ -3,8 +3,8 @@
 Nobody signs up on their own: the accounts are created by the platform
 team or by the administrator of a school. The tests create them
 straight in the database, the same way those modules do, and they sign
-in through the real endpoint with the three credentials of the
-product: the username, the code of the school and the PIN.
+in through the real endpoint with the two credentials of the product:
+the username and the PIN.
 """
 
 from __future__ import annotations
@@ -26,10 +26,6 @@ from app.db.models import Profile, School, SchoolMembership, User
 # The PIN the test accounts use. It is a plain sentence on purpose: the
 # tests are about the flow, not about the strength of a PIN.
 DEFAULT_PIN = "a good pin"
-
-# The code of the platform team. It is the default of the settings, and
-# the tests run in development.
-PLATFORM_CODE = "000000"
 
 # The access codes are drawn from here, so two schools of the same run
 # never share one.
@@ -178,9 +174,8 @@ def create_test_account(
 ) -> TestAccount:
     """Create a user, a school it belongs to, and everything to sign in.
 
-    The three credentials are what the product asks for: the username
-    says who the person is, the code says which school they enter and
-    the PIN says that it is really them.
+    The two credentials are what the product asks for: the username
+    says who the person is and the PIN says that it is really them.
     """
     user_id = create_test_user(
         engine,
@@ -204,13 +199,12 @@ def sign_in(
     client: Any,
     *,
     username: str,
-    code: str,
     pin: str = DEFAULT_PIN,
 ) -> dict[str, Any]:
-    """Sign in with the three credentials and return the parsed response."""
+    """Sign in with the two credentials and return the parsed response."""
     response = client.post(
         "/v1/auth/login",
-        json={"username": username, "code": code, "pin": pin},
+        json={"username": username, "pin": pin},
     )
     assert response.status_code == 200, response.text
     return response.json()
@@ -221,14 +215,12 @@ def sign_in_account(client: Any, account: TestAccount) -> dict[str, Any]:
     return sign_in(
         client,
         username=account.username,
-        code=account.access_code,
         pin=account.pin,
     )
 
 
 __all__ = [
     "DEFAULT_PIN",
-    "PLATFORM_CODE",
     "TestAccount",
     "add_member",
     "create_test_account",

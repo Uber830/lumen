@@ -2,8 +2,7 @@
 
 The security properties under test:
 
-- The three credentials travel together: the username, the code of the
-  school and the PIN.
+- The two credentials travel together: the username and the PIN.
 - A wrong PIN never reveals that the account exists.
 - A refresh token is single-use: rotating it revokes the old one, and
   replaying a revoked token kills every session of that user.
@@ -37,10 +36,6 @@ from app.core.tokens import decode_access_token, hash_refresh_token
 from app.db.models import Profile, RefreshToken, School, SchoolMembership
 
 pytestmark = pytest.mark.usefixtures("cleanup_users")
-
-# The code the platform team signs in with. It is the default of the
-# settings, and the suite runs in development.
-PLATFORM_CODE = "000000"
 
 
 async def _school_with_member(
@@ -148,7 +143,7 @@ async def test_create_user_can_leave_the_account_pending(engine):
 # ---------------------------------------------------------------------------
 
 
-async def test_authenticate_accepts_the_three_credentials(engine):
+async def test_authenticate_accepts_the_credentials(engine):
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
@@ -162,9 +157,7 @@ async def test_authenticate_accepts_the_three_credentials(engine):
         found = await authenticate(
             session,
             username="auth.test",
-            code="123456",
             pin="the right pin",
-            platform_code=PLATFORM_CODE,
         )
         assert found.id == user.id
 
@@ -183,9 +176,7 @@ async def test_authenticate_is_case_insensitive_on_the_username(engine):
         found = await authenticate(
             session,
             username="CASE.test",
-            code="123456",
             pin="a pin",
-            platform_code=PLATFORM_CODE,
         )
         assert found.username == "case.test"
 
@@ -205,36 +196,35 @@ async def test_authenticate_rejects_a_wrong_pin(engine):
             await authenticate(
                 session,
                 username="wrong.test",
-                code="123456",
                 pin="the wrong pin",
-                platform_code=PLATFORM_CODE,
             )
 
 
-async def test_authenticate_rejects_a_wrong_code(engine):
-    """The code says which school the person enters."""
+async def test_authenticate_enters_the_school_of_the_membership(engine):
+    """The scope comes from the memberships, so no code is asked for."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         user = await create_user(
             session,
-            username="code.test",
+            username="scope.test",
             pin="a pin",
-            full_name="Code",
+            full_name="Scope",
         )
-        await _school_with_member(session, user_id=user.id)
+        school_id = await _school_with_member(session, user_id=user.id)
         await session.commit()
 
-        with pytest.raises(AuthenticationError):
-            await authenticate(
-                session,
-                username="code.test",
-                code="999999",
-                pin="a pin",
-                platform_code=PLATFORM_CODE,
-            )
+        found = await authenticate(
+            session,
+            username="scope.test",
+            pin="a pin",
+        )
+        assert found.id == user.id
+
+        context = await load_session_context(session, found.id)
+        assert context.primary_school_id == school_id
 
 
-async def test_authenticate_rejects_a_school_the_user_does_not_belong_to(engine):
-    """A valid code of another school is not enough: the membership is."""
+async def test_authenticate_rejects_an_account_without_a_membership(engine):
+    """An account with no school and no platform role has nowhere to enter."""
     async with AsyncSession(bind=engine, expire_on_commit=False) as session:
         await create_user(
             session,
@@ -260,9 +250,7 @@ async def test_authenticate_rejects_a_school_the_user_does_not_belong_to(engine)
             await authenticate(
                 session,
                 username="outsider.test",
-                code="654321",
                 pin="a pin",
-                platform_code=PLATFORM_CODE,
             )
 
 
@@ -273,9 +261,7 @@ async def test_authenticate_does_not_reveal_that_the_account_is_missing(engine):
             await authenticate(
                 session,
                 username="nobody.test",
-                code="123456",
                 pin="whatever",
-                platform_code=PLATFORM_CODE,
             )
 
         user = await create_user(
@@ -291,9 +277,7 @@ async def test_authenticate_does_not_reveal_that_the_account_is_missing(engine):
             await authenticate(
                 session,
                 username="known.test",
-                code="123456",
                 pin="the wrong pin",
-                platform_code=PLATFORM_CODE,
             )
 
     assert unknown.value.detail == wrong.value.detail
@@ -314,13 +298,11 @@ async def test_authenticate_rejects_an_account_without_a_pin(engine):
             await authenticate(
                 session,
                 username="invited.test",
-                code="123456",
                 pin="anything",
-                platform_code=PLATFORM_CODE,
             )
 
 
-async def test_the_platform_team_enters_with_the_platform_code(engine):
+async def test_the_platform_team_enters_without_a_school(engine):
     """The platform team does not belong to a school."""
     from app.db.models import PlatformRole
 
@@ -337,9 +319,7 @@ async def test_the_platform_team_enters_with_the_platform_code(engine):
         found = await authenticate(
             session,
             username="root.test",
-            code=PLATFORM_CODE,
             pin="a pin",
-            platform_code=PLATFORM_CODE,
         )
         assert found.id == user.id
 
@@ -371,9 +351,7 @@ async def test_issue_user_pin_replaces_the_pin(engine):
             await authenticate(
                 session,
                 username="rotate.test",
-                code="123456",
                 pin="the old pin",
-                platform_code=PLATFORM_CODE,
             )
 
 

@@ -13,8 +13,8 @@ import { AccessDataCard } from "@/features/platform/access-data-card";
 import { useRegisterSchool } from "@/lib/platform/hooks";
 import type { RegisteredSchool } from "@/lib/platform/types";
 
-/** Default plan; the answer carries the data of access of the admin: the username, the PIN and
- * the code of the school. */
+/** Default plan; the answer carries the data of access of the admin: the username and the
+ * PIN. */
 export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () => void }) {
   const register = useRegisterSchool();
 
@@ -82,14 +82,13 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
               <Check className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.9} aria-hidden />
               <span>
                 El colegio quedó registrado. Entregá esta tarjeta a {created.admin_username}: con
-                estos tres datos entra al panel.
+                estos dos datos entra al panel.
               </span>
             </p>
             <AccessDataCard
               data={{
                 username: created.admin_username,
                 pin: created.admin_pin,
-                accessCode: created.access_code,
               }}
             />
           </div>
