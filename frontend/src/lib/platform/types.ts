@@ -155,7 +155,38 @@ export interface SchoolDetail {
   total: number;
   /** The administrators of the school. Empty means it is waiting for its first one. */
   admins: SchoolAdminInfo[];
+  /** The help sessions of the platform team inside the school. */
+  admin_sessions: PlatformSession[];
   catalog: SchoolCatalogItem[];
+}
+
+/** One help session of the platform team inside a school.
+ *
+ * It is what a school that is starting up asks for: the team enters the
+ * school as its administrator for a couple of hours, to create its
+ * students, its teachers or its administrators. */
+export interface PlatformSession {
+  membership_id: string;
+  school_id: string;
+  user_id: string;
+  username: string;
+  full_name: string | null;
+  /** When the session ends by itself. */
+  expires_at: string;
+  /** The case the help works on. */
+  reason: string;
+  state: "activo" | "expirado" | "cerrado";
+}
+
+/** The school that was erased, with the figures it had. */
+export interface DeletedSchool {
+  school_id: string;
+  name: string;
+  short_code: string;
+  students: number;
+  teachers: number;
+  admins: number;
+  courses: number;
 }
 
 /** A new PIN for the administrator of a school. It is shown once. */
@@ -466,6 +497,9 @@ const AUDIT_EVENT_LABEL: Record<string, string> = {
   "support.case_resolved": "Caso cerrado",
   "support.access_granted": "El equipo entró a mirar el colegio",
   "support.access_revoked": "El equipo dejó de mirar el colegio",
+  "platform.session_started": "El equipo entró a ayudar al colegio",
+  "platform.session_closed": "El equipo salió del colegio",
+  "school.deleted": "El colegio fue borrado",
 };
 
 export function auditEventLabel(eventType: string): string {

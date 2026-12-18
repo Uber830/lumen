@@ -25,7 +25,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.operations import (
@@ -39,7 +39,9 @@ from app.auth.operations import (
 )
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.db.enums import SchoolAdminRole, SchoolRole
+from app.db.models.academics import Course
 from app.db.models.identity import Plan, School, SchoolMembership
+from app.platform.catalog import record_audit
 from app.schools.operations import BootstrapError, bootstrap_school
 
 
@@ -209,6 +211,9 @@ async def provision_school_admin(
             SchoolMembership.school_id == school_id,
             SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
             SchoolMembership.revoked_at.is_(None),
+            # A help session of the platform team is not part of the
+            # team of the school: it does not take the rank.
+            SchoolMembership.platform_session.is_(False),
         )
     )
     existing = list(existing_result.scalars().all())
@@ -248,11 +253,125 @@ async def provision_school_admin(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class DeletedSchool:
+    """The school that was erased, with the figures it had."""
+
+    school_id: uuid.UUID
+    name: str
+    short_code: str
+    students: int
+    teachers: int
+    admins: int
+    courses: int
+
+
+async def delete_school(
+    session: AsyncSession,
+    *,
+    school_id: uuid.UUID,
+    confirm: bool = False,
+    reason: str | None = None,
+    actor_id: uuid.UUID | None = None,
+    actor_name: str | None = None,
+) -> DeletedSchool:
+    """Erase a school with everything it holds.
+
+    The deletion is physical: the school goes away with its people,
+    its courses and its grades. The people keep their account, but
+    without a membership they have no door to come in.
+
+    A school that carries data is erased only when the caller
+    confirms: the server answers with the figures that are about to
+    disappear, so the console can warn before it happens. The audit
+    trail keeps the record with the name of the school and its figures.
+    """
+    school = await session.get(School, school_id)
+    if school is None:
+        raise NotFoundError("The school does not exist.")
+
+    membership_rows = await session.execute(
+        select(SchoolMembership.role, func.count())
+        .where(
+            SchoolMembership.school_id == school_id,
+            SchoolMembership.revoked_at.is_(None),
+            # A help session of the platform team is not part of the
+            # school.
+            SchoolMembership.platform_session.is_(False),
+        )
+        .group_by(SchoolMembership.role)
+    )
+    by_role = {role: count for role, count in membership_rows.all()}
+
+    course_rows = await session.execute(
+        select(func.count()).select_from(Course).where(Course.school_id == school_id)
+    )
+    course_count = int(course_rows.scalar() or 0)
+
+    students = int(by_role.get(SchoolRole.STUDENT, 0))
+    teachers = int(by_role.get(SchoolRole.TEACHER, 0))
+    admins = int(by_role.get(SchoolRole.SCHOOL_ADMIN, 0))
+
+    if not confirm and (students or teachers or admins or course_count):
+        raise ConflictError(
+            "This school carries data: erasing it takes its people and its courses away.",
+            code="school_has_data",
+            extra={
+                "students": students,
+                "teachers": teachers,
+                "admins": admins,
+                "courses": course_count,
+            },
+        )
+
+    await record_audit(
+        session,
+        event_type="school.deleted",
+        actor_id=actor_id,
+        actor_name=actor_name,
+        subject_type="school",
+        subject_id=school_id,
+        school_id=school_id,
+        level="warning",
+        detail={
+            "name": school.name,
+            "short_code": school.short_code,
+            "reason": (reason or "").strip(),
+            "students": students,
+            "teachers": teachers,
+            "admins": admins,
+            "courses": course_count,
+        },
+    )
+
+    # The record of the erasure goes before the school: the audit row
+    # points at it, and the school is about to disappear.
+    await session.flush()
+
+    # The row goes away and the database takes the rest with it: the
+    # memberships, the courses, the grades and the enrollments of the
+    # school are erased by the cascades of the schema.
+    await session.execute(delete(School).where(School.id == school_id))
+    await session.commit()
+
+    return DeletedSchool(
+        school_id=school_id,
+        name=school.name,
+        short_code=school.short_code,
+        students=students,
+        teachers=teachers,
+        admins=admins,
+        courses=course_count,
+    )
+
+
 __all__ = [
+    "DeletedSchool",
     "ProvisionedAdmin",
     "ProvisionedSchool",
     "admin_username_for",
     "default_plan_code",
+    "delete_school",
     "provision_school",
     "provision_school_admin",
 ]

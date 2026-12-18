@@ -38,6 +38,9 @@ async def list_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dict[
         .where(
             SchoolMembership.school_id == school_id,
             SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
+            # A help session of the platform team is not one of the
+            # administrators of the school.
+            SchoolMembership.platform_session.is_(False),
         )
         .order_by(SchoolMembership.admin_role.asc(), Profile.full_name.asc())
     )
@@ -88,6 +91,9 @@ async def count_principals(session: AsyncSession, school_id: uuid.UUID) -> int:
             SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
             SchoolMembership.admin_role == SchoolAdminRole.PRINCIPAL,
             SchoolMembership.revoked_at.is_(None),
+            # A help session of the platform team does not take the
+            # rank of principal.
+            SchoolMembership.platform_session.is_(False),
         )
     )
     return int(result.scalar() or 0)

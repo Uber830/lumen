@@ -1,16 +1,30 @@
-import { AlertTriangle, BookOpen, Check, KeyRound, UserPlus, Users, X } from "lucide-react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  KeyRound,
+  LifeBuoy,
+  LogIn,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
-import { Callout, StatusPill, Tag } from "@/components/ui-kit";
+import { Button, Callout, StatusPill, Tag } from "@/components/ui-kit";
 import { CopyValue } from "@/features/platform/access-data-card";
 import { AccessSwitch } from "@/features/platform/access-switch";
 import { ApiError } from "@/lib/api/client";
 import {
+  useCloseAdminSession,
   useCreateSchoolAdmin,
+  useDeleteSchool,
   useIssueSchoolAdminPin,
   useSchool,
   useSetSchoolMaterialAccess,
+  useStartAdminSession,
 } from "@/lib/platform/hooks";
 import type { AdminPinResponse, SchoolAdminCreated } from "@/lib/platform/types";
 import {
@@ -35,6 +49,9 @@ export function SchoolPanel({
   const setAccess = useSetSchoolMaterialAccess();
   const issueAdminPin = useIssueSchoolAdminPin();
   const createAdmin = useCreateSchoolAdmin();
+  const startSession = useStartAdminSession();
+  const closeSession = useCloseAdminSession();
+  const eraseSchool = useDeleteSchool();
 
   const [pendingRemoval, setPendingRemoval] = useState<{ id: string; name: string }[] | null>(null);
   // The PIN that was just issued, with the school it belongs to. It is shown once, and it never
@@ -49,8 +66,17 @@ export function SchoolPanel({
   const [adminName, setAdminName] = useState("");
   const [adminUsername, setAdminUsername] = useState("");
   const [newAdmin, setNewAdmin] = useState<SchoolAdminCreated | null>(null);
+  // The help: the reason of the case, written when the session opens.
+  const [helpReason, setHelpReason] = useState("");
+  // The erasure: the name the team has to write to confirm it.
+  const [erasing, setErasing] = useState(false);
+  const [eraseName, setEraseName] = useState("");
+  // The figures the server sends when the school carries data.
+  const [figures, setFigures] = useState<{ students: number; teachers: number } | null>(null);
 
   const detail = school.data;
+  // The help session that is alive in the school, if the team is inside.
+  const activeSession = detail?.admin_sessions?.find((item) => item.state === "activo") ?? null;
 
   async function onIssueAdminPin() {
     if (!detail) return;
@@ -119,6 +145,56 @@ export function SchoolPanel({
       setPendingMaterial(null);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "No se pudo guardar el cambio.");
+    }
+  }
+
+  /** Open the help: the team enters the school as its administrator. */
+  async function onStartHelp() {
+    if (!detail || helpReason.trim().length === 0) {
+      setProblem("Escribe el motivo de la ayuda: el caso que se trabaja.");
+      return;
+    }
+    setProblem(null);
+    try {
+      await startSession.mutateAsync({
+        schoolId: detail.id,
+        reason: helpReason.trim(),
+      });
+      setHelpReason("");
+      setNotice("Ya estás dentro del colegio: puedes cargarle sus personas desde su panel.");
+      // The scope of the session changed: the page is loaded again so
+      // the panel of the school opens with it.
+      window.location.assign("/admin");
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "No se pudo abrir la sesión de ayuda.");
+    }
+  }
+
+  /** Leave the school: the help is done. */
+  async function onCloseHelp(membershipId: string) {
+    setProblem(null);
+    try {
+      await closeSession.mutateAsync(membershipId);
+      setNotice("Saliste del colegio.");
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "No se pudo cerrar la sesión.");
+    }
+  }
+
+  /** Erase the school with everything it holds. */
+  async function onEraseSchool() {
+    if (!detail) return;
+    setProblem(null);
+    try {
+      await eraseSchool.mutateAsync({ schoolId: detail.id, confirm: true });
+      onClose();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        const body = error.body as { students?: number; teachers?: number } | undefined;
+        setFigures({ students: body?.students ?? 0, teachers: body?.teachers ?? 0 });
+        return;
+      }
+      setProblem(error instanceof Error ? error.message : "No se pudo borrar el colegio.");
     }
   }
 
@@ -362,6 +438,139 @@ export function SchoolPanel({
                   El interruptor habilita o retira el material para este colegio. El cambio aplica
                   de inmediato.
                 </p>
+              </section>
+
+              <section>
+                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
+                  <LifeBuoy className="size-3.5" strokeWidth={1.9} aria-hidden />
+                  Ayuda al colegio
+                </h3>
+                {activeSession ? (
+                  <div className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft px-3 py-3">
+                    <p className="text-xs text-warning">
+                      {activeSession.full_name ?? activeSession.username} está dentro como
+                      administrador. La sesión termina sola a las{" "}
+                      {new Date(activeSession.expires_at).toLocaleString("es-CO", {
+                        day: "2-digit",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      .
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        icon={LogIn}
+                        size="sm"
+                        onClick={() => window.location.assign("/admin")}
+                      >
+                        Ir al panel del colegio
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void onCloseHelp(activeSession.membership_id)}
+                        disabled={closeSession.isPending}
+                      >
+                        Salir del colegio
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 rounded-lg border border-border bg-muted/40 px-3 py-3">
+                    <p className="text-xs text-muted-foreground">
+                      Un colegio que está empezando puede pedirle al equipo que le cargue sus
+                      estudiantes, sus docentes o sus administradores. La ayuda entra como su
+                      administrador, caduca sola y queda en la auditoría.
+                    </p>
+                    <label className="grid gap-1 text-sm">
+                      <span className="text-xs font-medium">Motivo de la ayuda</span>
+                      <input
+                        value={helpReason}
+                        onChange={(event) => setHelpReason(event.target.value)}
+                        placeholder="El colegio pidió que le carguemos sus estudiantes"
+                        aria-label="Motivo de la ayuda"
+                        className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
+                      />
+                    </label>
+                    <Button
+                      icon={LogIn}
+                      size="sm"
+                      onClick={() => void onStartHelp()}
+                      disabled={startSession.isPending || helpReason.trim().length === 0}
+                    >
+                      {startSession.isPending ? "Entrando..." : "Entrar como administrador"}
+                    </Button>
+                  </div>
+                )}
+              </section>
+
+              <section>
+                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
+                  <Trash2 className="size-3.5" strokeWidth={1.9} aria-hidden />
+                  Borrar el colegio
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Borra el colegio con todo lo que tiene: sus personas, sus cursos y sus notas. No
+                  se puede deshacer.
+                </p>
+                {!erasing ? (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    icon={Trash2}
+                    className="mt-3"
+                    onClick={() => {
+                      setErasing(true);
+                      setEraseName("");
+                      setFigures(null);
+                      setProblem(null);
+                    }}
+                  >
+                    Borrar el colegio
+                  </Button>
+                ) : (
+                  <div className="mt-3 space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft px-3 py-3">
+                    <p className="text-xs text-destructive">
+                      Escribe <strong>{detail.name}</strong> para confirmar. Se borra todo: no hay
+                      vuelta atrás.
+                    </p>
+                    {figures && (
+                      <p className="text-xs text-destructive">
+                        El colegio tiene {figures.students} estudiante(s) y {figures.teachers}{" "}
+                        docente(s): se van con él.
+                      </p>
+                    )}
+                    <input
+                      value={eraseName}
+                      onChange={(event) => setEraseName(event.target.value)}
+                      placeholder={detail.name}
+                      aria-label="El nombre del colegio"
+                      className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => void onEraseSchool()}
+                        disabled={eraseName.trim() !== detail.name || eraseSchool.isPending}
+                      >
+                        {eraseSchool.isPending ? "Borrando..." : "Borrar para siempre"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setErasing(false);
+                          setEraseName("");
+                          setFigures(null);
+                        }}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </section>
 
               {pendingRemoval && pendingRemoval.length > 0 && (

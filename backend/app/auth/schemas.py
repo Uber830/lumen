@@ -83,6 +83,11 @@ class MembershipInfo(BaseModel):
     admin_role: str | None = None
     is_primary: bool
     joined_at: datetime
+    # True when the membership is a help session of the platform team
+    # inside the school: it is not part of the team of the school.
+    platform_session: bool = False
+    # When the temporary membership ends by itself.
+    expires_at: datetime | None = None
 
 
 class ProfileInfo(BaseModel):

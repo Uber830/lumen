@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Body, Depends, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,12 +18,18 @@ from app.auth.operations import issue_user_pin
 from app.core.context import RequestContext
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.db.enums import SchoolAdminRole, SchoolRole
-from app.db.models import SchoolMembership
+from app.db.models import Profile, SchoolMembership, User
 from app.db.session import get_db
 from app.deps import require_platform_admin
-from app.platform.operations import provision_school, provision_school_admin
+from app.platform import admin_session
+from app.platform.operations import delete_school, provision_school, provision_school_admin
 from app.platform.schemas import (
     AdminPinResponse,
+    AdminSessionRequest,
+    DeleteSchoolRequest,
+    DeleteSchoolResponse,
+    PlatformSessionList,
+    PlatformSessionOut,
     ProvisionSchoolAdminRequest,
     ProvisionSchoolAdminResponse,
     ProvisionSchoolRequest,
@@ -142,6 +148,9 @@ async def issue_school_admin_pin(
             SchoolMembership.school_id == school_id,
             SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
             SchoolMembership.revoked_at.is_(None),
+            # A help session of the platform team is not the
+            # administrator of the school: its PIN is not issued here.
+            SchoolMembership.platform_session.is_(False),
         )
         .order_by(SchoolMembership.joined_at.asc())
     )
@@ -168,6 +177,134 @@ async def issue_school_admin_pin(
     await session.commit()
 
     return AdminPinResponse(user_id=user.id, username=user.username, pin=pin)
+
+
+# ---------------------------------------------------------------------------
+# The help session of the platform team inside a school
+# ---------------------------------------------------------------------------
+
+
+async def _actor_name(session: AsyncSession, user_id: uuid.UUID | None) -> str:
+    """The name of the member of the platform team who is acting."""
+    if user_id is None:
+        return "Equipo Lumen"
+    result = await session.execute(
+        select(Profile.full_name, User.email)
+        .join(User, User.id == Profile.id, isouter=True)
+        .where(User.id == user_id)
+    )
+    full_name, email = result.first() or (None, None)
+    return full_name or email or "Equipo Lumen"
+
+
+def _session_out(session: admin_session.PlatformSession) -> PlatformSessionOut:
+    """One help session, as the console shows it."""
+    return PlatformSessionOut(
+        membership_id=session.membership_id,
+        school_id=session.school_id,
+        user_id=session.user_id,
+        username=session.username,
+        full_name=session.full_name,
+        expires_at=session.expires_at,
+        reason=session.reason,
+        state=session.state,
+    )
+
+
+@router.post(
+    "/schools/{school_id}/admin-session",
+    response_model=PlatformSessionOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def open_admin_session(
+    school_id: uuid.UUID,
+    body: AdminSessionRequest,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> PlatformSessionOut:
+    """Open a help session: the person of the platform team enters the school
+    as its administrator.
+
+    It is what a school that is starting up asks for: its students, its
+    teachers or its administrators to be created by the team. The
+    session ends by itself after a couple of hours, it can be closed
+    before, and it is written in the audit trail with the reason of the
+    case.
+    """
+    opened = await admin_session.start_session(
+        session,
+        school_id=school_id,
+        actor_id=context.user_id,
+        actor_name=await _actor_name(session, context.user_id),
+        reason=body.reason,
+        hours=body.hours,
+    )
+    return _session_out(opened)
+
+
+@router.get("/schools/{school_id}/admin-session", response_model=PlatformSessionList)
+async def read_admin_sessions(
+    school_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> PlatformSessionList:
+    """The help sessions of a school, the alive ones and the ones that ended."""
+    sessions = await admin_session.list_sessions(session, school_id=school_id)
+    return PlatformSessionList(items=[_session_out(item) for item in sessions])
+
+
+@router.delete("/sessions/{membership_id}", response_model=PlatformSessionOut)
+async def close_admin_session(
+    membership_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> PlatformSessionOut:
+    """Close a help session before it ends."""
+    closed = await admin_session.end_session(
+        session,
+        membership_id=membership_id,
+        actor_id=context.user_id,
+        actor_name=await _actor_name(session, context.user_id),
+    )
+    return _session_out(closed)
+
+
+# ---------------------------------------------------------------------------
+# The deletion of a school
+# ---------------------------------------------------------------------------
+
+
+@router.delete("/schools/{school_id}", response_model=DeleteSchoolResponse)
+async def erase_school(
+    school_id: uuid.UUID,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+    body: Annotated[DeleteSchoolRequest | None, Body()] = None,
+) -> DeleteSchoolResponse:
+    """Erase a school with everything it holds.
+
+    A school that carries data is erased only when the caller confirms:
+    the server answers with the figures that are about to disappear. The
+    audit trail keeps the record.
+    """
+    request = body or DeleteSchoolRequest()
+    erased = await delete_school(
+        session,
+        school_id=school_id,
+        confirm=request.confirm,
+        reason=request.reason,
+        actor_id=context.user_id,
+        actor_name=await _actor_name(session, context.user_id),
+    )
+    return DeleteSchoolResponse(
+        school_id=erased.school_id,
+        name=erased.name,
+        short_code=erased.short_code,
+        students=erased.students,
+        teachers=erased.teachers,
+        admins=erased.admins,
+        courses=erased.courses,
+    )
 
 
 __all__ = ["router"]

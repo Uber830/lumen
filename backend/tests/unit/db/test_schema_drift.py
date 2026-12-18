@@ -44,6 +44,7 @@ COLUMNS_ADDED_BY_ALTER = {
         "invited_at",
         "support_until",
         "support_reason",
+        "platform_session",
     },
     "login_attempts": {"username_hash"},
     "academic_periods": {"closed_at", "delivery_modality"},

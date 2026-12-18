@@ -32,6 +32,11 @@ export type SessionContext = {
     role: "school_admin" | "teacher" | "student";
     is_primary: boolean;
     joined_at: string;
+    /** True when the membership is a help session of the platform team
+     * inside the school: it is not part of the team of the school. */
+    platform_session?: boolean;
+    /** When the temporary membership ends by itself. */
+    expires_at?: string | null;
   }[];
   platformRole: "platform_admin" | null;
   primarySchoolId: string | null;

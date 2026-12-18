@@ -133,6 +133,28 @@ describe("el alta de un colegio", () => {
     await cleanup();
   });
 
+  it("ofrece entrar como administrador cuando el colegio lo pide", async () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+    const { panel, cleanup } = await render();
+
+    await typeInto(inputOf(panel, "Colegio o instituto"), "Colegio del Roble");
+    await click(panel, "Registrar colegio");
+
+    expect(panel.textContent).toContain("Entrar como administrador");
+
+    await typeInto(inputOf(panel, "Motivo de la ayuda"), "El colegio pidió cargar sus estudiantes");
+    await click(panel, "Entrar como administrador");
+
+    expect(post).toHaveBeenCalledWith(`/v1/platform/schools/${SCHOOL_ID}/admin-session`, {
+      reason: "El colegio pidió cargar sus estudiantes",
+    });
+    // La sesión cambió el alcance: la página se carga de nuevo.
+    expect(assign).toHaveBeenCalledWith("/admin");
+
+    assign.mockRestore();
+    await cleanup();
+  });
+
   it("el equipo puede escribir el usuario", async () => {
     const { panel, cleanup } = await render();
 

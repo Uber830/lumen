@@ -346,6 +346,9 @@ async def school_view(session: AsyncSession, *, school_id: uuid.UUID) -> Support
         .where(
             SchoolMembership.school_id == school_id,
             SchoolMembership.role != SchoolRole.SUPPORT,
+            # A help session of the platform team is not one of the
+            # people of the school.
+            SchoolMembership.platform_session.is_(False),
         )
         .order_by(SchoolMembership.role, Profile.full_name)
     )

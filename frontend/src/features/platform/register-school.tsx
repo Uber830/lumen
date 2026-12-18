@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Info } from "lucide-react";
+import { AlertTriangle, Check, Info, LogIn, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -9,8 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
+import { Button } from "@/components/ui-kit";
 import { AccessDataCard } from "@/features/platform/access-data-card";
-import { useCreateSchoolAdmin, useRegisterSchool } from "@/lib/platform/hooks";
+import {
+  useCreateSchoolAdmin,
+  useDeleteSchool,
+  useRegisterSchool,
+  useStartAdminSession,
+} from "@/lib/platform/hooks";
 import type { RegisteredSchool, SchoolAdminCreated } from "@/lib/platform/types";
 
 /** The onboarding of a school, in two steps.
@@ -23,6 +29,8 @@ import type { RegisteredSchool, SchoolAdminCreated } from "@/lib/platform/types"
 export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () => void }) {
   const register = useRegisterSchool();
   const createAdmin = useCreateSchoolAdmin();
+  const startSession = useStartAdminSession();
+  const eraseSchool = useDeleteSchool();
 
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
@@ -33,6 +41,11 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
   const [adminName, setAdminName] = useState("");
   const [adminUsername, setAdminUsername] = useState("");
   const [admin, setAdmin] = useState<SchoolAdminCreated | null>(null);
+  // The help: the team enters the school as its administrator.
+  const [helpReason, setHelpReason] = useState("");
+  // The erasure of an alta that was a mistake.
+  const [erasing, setErasing] = useState(false);
+  const [eraseName, setEraseName] = useState("");
 
   function reset() {
     setName("");
@@ -43,8 +56,13 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
     setAdminName("");
     setAdminUsername("");
     setAdmin(null);
+    setHelpReason("");
+    setErasing(false);
+    setEraseName("");
     register.reset();
     createAdmin.reset();
+    startSession.reset();
+    eraseSchool.reset();
   }
 
   async function onSubmit() {
@@ -80,6 +98,41 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
       setAdmin(createdAdmin);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "No se pudo crear el administrador.");
+    }
+  }
+
+  /** Open the help: the team enters the school as its administrator. */
+  async function onStartHelp() {
+    if (!created || helpReason.trim().length === 0) {
+      setProblem("Escribe el motivo de la ayuda: el caso que se trabaja.");
+      return;
+    }
+    setProblem(null);
+    try {
+      await startSession.mutateAsync({
+        schoolId: created.school_id,
+        reason: helpReason.trim(),
+      });
+      reset();
+      onClose();
+      // The scope of the session changed: the page is loaded again so
+      // the panel of the school opens with it.
+      window.location.assign("/admin");
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "No se pudo abrir la sesión de ayuda.");
+    }
+  }
+
+  /** Undo the registration: the school was a mistake. */
+  async function onErase() {
+    if (!created) return;
+    setProblem(null);
+    try {
+      await eraseSchool.mutateAsync({ schoolId: created.school_id, confirm: true });
+      reset();
+      onClose();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "No se pudo borrar el colegio.");
     }
   }
 
@@ -165,6 +218,58 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
                 </button>
               </div>
             )}
+
+            <div className="space-y-3 rounded-lg border border-border bg-muted/40 px-3 py-3">
+              <p className="text-xs text-muted-foreground">
+                ¿El colegio te pidió que le cargues sus estudiantes, sus docentes o sus
+                administradores? Entras como su administrador: la ayuda caduca sola y queda en la
+                auditoría.
+              </p>
+              <input
+                value={helpReason}
+                onChange={(event) => setHelpReason(event.target.value)}
+                placeholder="Motivo de la ayuda"
+                aria-label="Motivo de la ayuda"
+                className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  icon={LogIn}
+                  size="sm"
+                  onClick={() => void onStartHelp()}
+                  disabled={startSession.isPending || helpReason.trim().length === 0}
+                >
+                  {startSession.isPending ? "Entrando..." : "Entrar como administrador"}
+                </Button>
+                {!erasing ? (
+                  <Button variant="ghost" size="sm" icon={Trash2} onClick={() => setErasing(true)}>
+                    Deshacer el alta
+                  </Button>
+                ) : (
+                  <>
+                    <input
+                      value={eraseName}
+                      onChange={(event) => setEraseName(event.target.value)}
+                      placeholder={name.trim()}
+                      aria-label="El nombre del colegio"
+                      className="h-9 min-w-[12rem] flex-1 rounded-lg border border-input bg-card px-3 text-sm"
+                    />
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      icon={Trash2}
+                      onClick={() => void onErase()}
+                      disabled={eraseName.trim() !== name.trim() || eraseSchool.isPending}
+                    >
+                      {eraseSchool.isPending ? "Borrando..." : "Borrar el colegio"}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setErasing(false)}>
+                      Cancelar
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
