@@ -27,7 +27,7 @@ from app.core.uploads import read_upload
 from app.db.models import Material, MaterialFile, MaterialSchool, Plan, Profile, School, User
 from app.db.session import get_db
 from app.deps import require_platform_admin
-from app.platform import catalog
+from app.platform import admin_session, catalog
 from app.platform.catalog_schemas import (
     AuditEntryOut,
     AuditPage,
@@ -41,6 +41,7 @@ from app.platform.catalog_schemas import (
     MaterialSummary,
     MetricsResponse,
     PatchMaterialRequest,
+    PlatformSessionInfo,
     SchoolAdminInfo,
     SchoolCatalogItem,
     SchoolDetail,
@@ -962,6 +963,18 @@ async def read_school(
         admins=[
             SchoolAdminInfo(**item) for item in await catalog.school_admins(session, school.id)
         ],
+        admin_sessions=[
+            PlatformSessionInfo(
+                membership_id=item.membership_id,
+                user_id=item.user_id,
+                username=item.username,
+                full_name=item.full_name,
+                expires_at=item.expires_at,
+                reason=item.reason,
+                state=item.state,
+            )
+            for item in await admin_session.list_sessions(session, school_id=school.id)
+        ],
         catalog=[SchoolCatalogItem(**item) for item in access],
     )
 
@@ -1018,6 +1031,18 @@ async def set_school_material_access(
         total=total,
         admins=[
             SchoolAdminInfo(**item) for item in await catalog.school_admins(session, refreshed.id)
+        ],
+        admin_sessions=[
+            PlatformSessionInfo(
+                membership_id=item.membership_id,
+                user_id=item.user_id,
+                username=item.username,
+                full_name=item.full_name,
+                expires_at=item.expires_at,
+                reason=item.reason,
+                state=item.state,
+            )
+            for item in await admin_session.list_sessions(session, school_id=refreshed.id)
         ],
         catalog=[SchoolCatalogItem(**item) for item in access],
     )

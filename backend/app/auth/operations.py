@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,10 +92,7 @@ class UserSession:
     @property
     def primary_school_id(self) -> uuid.UUID | None:
         """The school the frontend should select by default."""
-        primary = next((m for m in self.memberships if m.is_primary), None)
-        if primary is not None:
-            return primary.school_id
-        return self.memberships[0].school_id if self.memberships else None
+        return working_school_id(self.memberships)
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +178,30 @@ async def get_user(session: AsyncSession, user_id: uuid.UUID) -> User | None:
     return result.scalar_one_or_none()
 
 
+def working_school_id(memberships: list[SchoolMembership]) -> uuid.UUID | None:
+    """The school the person is working in right now.
+
+    A help session of the platform team wins: while it lasts, the
+    person works on that school. Otherwise the primary membership
+    wins, and without it the first membership is the school.
+
+    A support membership does not count: the platform team looks at a
+    school from the console of the support, not from the school itself.
+    """
+    operational = [
+        membership
+        for membership in memberships
+        if membership.role != SchoolRole.SUPPORT and membership.revoked_at is None
+    ]
+    helping = next((m for m in operational if m.platform_session), None)
+    if helping is not None:
+        return helping.school_id
+    primary = next((m for m in operational if m.is_primary), None)
+    if primary is not None:
+        return primary.school_id
+    return operational[0].school_id if operational else None
+
+
 async def load_session_context(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -199,6 +220,14 @@ async def load_session_context(
         .where(
             SchoolMembership.user_id == user_id,
             SchoolMembership.revoked_at.is_(None),
+            # The support look is a record, not a membership: the
+            # person does not work in that school.
+            SchoolMembership.role != SchoolRole.SUPPORT,
+            # A temporary membership that ended does not count anymore.
+            or_(
+                SchoolMembership.support_until.is_(None),
+                SchoolMembership.support_until > datetime.now(UTC),
+            ),
         )
         .order_by(
             SchoolMembership.is_primary.desc(),
@@ -234,11 +263,9 @@ async def _load_current_period(
     memberships: list[SchoolMembership],
 ) -> str | None:
     """The name of the period the school is in, if it has one open."""
-    if not memberships:
+    school_id = working_school_id(memberships)
+    if school_id is None:
         return None
-
-    primary = next((m for m in memberships if m.is_primary), None)
-    school_id = primary.school_id if primary is not None else memberships[0].school_id
 
     result = await session.execute(
         select(AcademicPeriod)
@@ -256,13 +283,11 @@ async def _load_primary_school(
     session: AsyncSession,
     memberships: list[SchoolMembership],
 ) -> School | None:
-    """The school the session is about, or None: the primary membership wins,
-    otherwise the first membership is the school the user works in."""
-    if not memberships:
+    """The school the session is about, or None: the help session of the
+    platform team wins, otherwise the primary membership does."""
+    school_id = working_school_id(memberships)
+    if school_id is None:
         return None
-
-    primary = next((m for m in memberships if m.is_primary), None)
-    school_id = primary.school_id if primary is not None else memberships[0].school_id
 
     result = await session.execute(select(School).where(School.id == school_id))
     return result.scalar_one_or_none()
@@ -643,6 +668,11 @@ async def primary_membership(
         .where(
             SchoolMembership.user_id == user_id,
             SchoolMembership.revoked_at.is_(None),
+            # A temporary membership that ended does not count anymore.
+            or_(
+                SchoolMembership.support_until.is_(None),
+                SchoolMembership.support_until > datetime.now(UTC),
+            ),
         )
         .order_by(
             SchoolMembership.is_primary.desc(),
@@ -689,4 +719,5 @@ __all__ = [
     "unique_username",
     "update_profile",
     "username_from_name",
+    "working_school_id",
 ]

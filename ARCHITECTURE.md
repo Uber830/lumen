@@ -291,6 +291,39 @@ El rol de plataforma **no administra los planes de los colegios**: no hay
 sección de planes en su menú. El plan de un colegio lo ve su administración
 (`/admin/planes`).
 
+### 3.6 La ayuda de arranque dentro de un colegio — **implementado**
+
+Hay una excepción controlada a la separación del rol de plataforma: cuando un
+colegio que está empezando pide que el equipo le cargue sus estudiantes, sus
+docentes o sus administradores, la persona del equipo entra al colegio como
+**su administrador** durante un rato.
+
+La ayuda es una membresía con la marca `platform_session`:
+
+| Pieza | Qué es |
+| --- | --- |
+| `school_memberships.platform_session` | Marca la membresía como ayuda, no como miembro del equipo. |
+| `school_memberships.support_until` | Cuándo termina sola: dos horas por omisión. |
+| `school_memberships.support_reason` | El caso que la ayuda trabaja; viaja a la auditoría. |
+
+Las reglas las decide el backend, no el frontend:
+
+- Dura dos horas y **termina sola**; se puede cerrar antes desde la consola.
+- Solo el rol de plataforma la abre, y **una a la vez** por persona.
+- **No es parte del equipo del colegio**: no aparece entre sus administradores,
+  no cuenta como administrador y no ocupa el rango de principal.
+- Mientras dura, el alcance de la persona es ese colegio: los endpoints del
+  colegio la aceptan como su administradora, y cada movimiento queda en la
+  auditoría con el motivo del caso.
+
+El equipo de plataforma **sí puede borrar un colegio**, y el borrado es físico:
+las cascadas del esquema se llevan las personas, los cursos y las notas. Antes
+de hacerlo, el servidor responde `409` con las cifras que van a desaparecer
+cuando el colegio tiene datos, y la consola pide que se escriba el nombre del
+colegio. La auditoría conserva el registro: el `school_id` queda en `null` y
+el nombre y las cifras quedan en el detalle. Un colegio nunca se suspende: el
+estado del modelo sigue siendo `active` y `trial`.
+
 ## 4. Modelo de datos conceptual
 
 Nombres definitivos y columnas se cerrarán durante la fase 1. Como mínimo se prevén:

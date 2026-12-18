@@ -20,10 +20,12 @@ import type {
   CaseSummary,
   CatalogOptions,
   CreateMaterialInput,
+  DeletedSchool,
   MaterialDetail,
   MaterialStatus,
   Page,
   PlatformMetrics,
+  PlatformSession,
   RegisteredSchool,
   SchoolAdminCreated,
   SchoolDetail,
@@ -503,10 +505,14 @@ export function useResolveCase(): UseMutationResult<CaseDetail, Error, string> {
 export function useSupportAccess(schoolId: string | null): UseQueryResult<SupportAccess[], Error> {
   return useQuery({
     queryKey: platformKeys.supportAccess(schoolId),
-    queryFn: () =>
-      api.get<SupportAccess[]>("/v1/platform/support-access", {
+    queryFn: async () => {
+      // The API answers with the list wrapped in an object: the panel
+      // wants the rows, not the envelope.
+      const page = await api.get<{ items: SupportAccess[] }>("/v1/platform/support-access", {
         school_id: schoolId ?? undefined,
-      }),
+      });
+      return page.items ?? [];
+    },
   });
 }
 
@@ -552,6 +558,66 @@ export function useRevokeSupportAccess(): UseMutationResult<SupportAccess, Error
       api.delete<SupportAccess>(`/v1/platform/support-access/${membershipId}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** Open a help session: the person of the platform team enters the school as its
+ * administrator. It is what a school that is starting up asks for: its students,
+ * its teachers or its administrators to be created by the team. */
+export function useStartAdminSession(): UseMutationResult<
+  PlatformSession,
+  Error,
+  { schoolId: string; reason: string; hours?: number }
+> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ schoolId, reason, hours }) =>
+      api.post<PlatformSession>(`/v1/platform/schools/${schoolId}/admin-session`, {
+        reason,
+        ...(hours ? { hours } : {}),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** Close a help session before it ends. */
+export function useCloseAdminSession(): UseMutationResult<PlatformSession, Error, string> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (membershipId) =>
+      api.delete<PlatformSession>(`/v1/platform/sessions/${membershipId}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** Erase a school with everything it holds. The server asks for the confirmation when
+ * the school carries data. */
+export function useDeleteSchool(): UseMutationResult<
+  DeletedSchool,
+  ApiError,
+  { schoolId: string; confirm?: boolean; reason?: string | null }
+> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ schoolId, confirm, reason }) =>
+      api.delete<DeletedSchool>(`/v1/platform/schools/${schoolId}`, {
+        confirm: confirm ?? false,
+        reason: reason ?? null,
+      }),
+    onSuccess: (deleted) => {
+      // The school is gone: its own query is removed instead of asked
+      // again, and the rest of the console is refreshed.
+      const gone = platformKeys.school(deleted.school_id);
+      qc.removeQueries({ queryKey: gone });
+      void qc.invalidateQueries({
+        queryKey: ["platform"],
+        predicate: (query) => (query.queryKey as readonly unknown[]).join("/") !== gone.join("/"),
+      });
     },
   });
 }

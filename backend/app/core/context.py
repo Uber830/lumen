@@ -42,6 +42,11 @@ class Membership:
     # The rank of an administrator: principal or secundario. It is
     # None for teachers and students.
     admin_role: SchoolAdminRole | None = None
+    # True when the membership is a help session of the platform team
+    # inside the school.
+    platform_session: bool = False
+    # When the temporary membership ends by itself.
+    expires_at: datetime | None = None
 
     @property
     def is_support(self) -> bool:
@@ -91,6 +96,12 @@ class RequestContext:
         school from the console of the support, not from the school itself.
         """
         operational = [m for m in self.memberships if not m.is_support]
+        # A help session wins: while it lasts, the person of the
+        # platform team is working on that school, not on the one their
+        # memberships point to.
+        helping = next((m for m in operational if m.platform_session), None)
+        if helping is not None:
+            return helping.school_id
         primary = next((m for m in operational if m.is_primary), None)
         if primary is not None:
             return primary.school_id
@@ -165,6 +176,11 @@ class RequestContext:
                 "You do not belong to any school.",
                 code="no_membership",
             )
+        # A help session of the platform team wins: while it lasts, the
+        # person works on that school.
+        helping = next((m for m in operational if m.platform_session), None)
+        if helping is not None:
+            return helping
         primary = next((m for m in operational if m.is_primary), None)
         return primary or operational[0]
 
@@ -206,6 +222,8 @@ async def load_context(
             admin_role=row.admin_role,
             is_primary=row.is_primary,
             joined_at=row.joined_at,
+            platform_session=row.platform_session,
+            expires_at=row.support_until,
         )
         for row in rows
     )

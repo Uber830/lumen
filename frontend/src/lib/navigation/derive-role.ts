@@ -14,5 +14,9 @@ export function deriveRole(session: SessionContext): AppShellRole | null {
       return "docente";
     case "student":
       return "estudiante";
+    default:
+      // A membership that is not one of the three roles does not open
+      // a panel of its own.
+      return null;
   }
 }

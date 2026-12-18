@@ -247,7 +247,11 @@ def test_app(engine):
     app = create_app()
 
     async def _override_get_db():
-        async with AsyncSession(bind=engine, expire_on_commit=False) as session:
+        # The session behaves like the one of production: no autoflush.
+        # Without it the tests would write the rows in a different order
+        # than the server does, and a bug like the deferred audit row of
+        # the erasure of a school would pass here and fail there.
+        async with AsyncSession(bind=engine, expire_on_commit=False, autoflush=False) as session:
             yield session
 
     app.dependency_overrides[get_db] = _override_get_db

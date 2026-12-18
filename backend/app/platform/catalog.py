@@ -551,6 +551,9 @@ async def school_figures(
             SchoolMembership.role.in_(
                 (SchoolRole.TEACHER, SchoolRole.STUDENT, SchoolRole.SCHOOL_ADMIN)
             ),
+            # A help session of the platform team is not part of the
+            # school: it is not one of its people.
+            SchoolMembership.platform_session.is_(False),
         )
         .group_by(SchoolMembership.school_id, SchoolMembership.role)
     )
@@ -597,6 +600,9 @@ async def school_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dic
             SchoolMembership.school_id == school_id,
             SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
             SchoolMembership.revoked_at.is_(None),
+            # A help session of the platform team is not one of the
+            # administrators of the school.
+            SchoolMembership.platform_session.is_(False),
         )
         .order_by(SchoolMembership.joined_at.asc())
     )

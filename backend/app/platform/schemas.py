@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.platform.admin_session import MAX_PLATFORM_SESSION_HOURS, PLATFORM_SESSION_HOURS
 from app.schools.operations import DEFAULT_TRIAL_DAYS
 
 # The shape a username has to have: lower-case letters, digits, dots,
@@ -175,8 +177,79 @@ class AdminPinResponse(BaseModel):
     pin: str
 
 
+class AdminSessionRequest(BaseModel):
+    """The body of POST /v1/platform/schools/{school_id}/admin-session.
+
+    The reason says which case the help works on: it is written in the
+    audit trail with the name of the person who opened it.
+    """
+
+    reason: str = Field(min_length=4, max_length=400)
+    # How long the session lasts. It is short on purpose and it ends by
+    # itself.
+    hours: int = Field(default=PLATFORM_SESSION_HOURS, ge=1, le=MAX_PLATFORM_SESSION_HOURS)
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be blank")
+        return value
+
+
+class PlatformSessionOut(BaseModel):
+    """One help session of the platform team inside a school."""
+
+    membership_id: UUID
+    school_id: UUID
+    user_id: UUID
+    username: str
+    full_name: str | None = None
+    # When the session ends by itself.
+    expires_at: datetime
+    reason: str
+    # activo, expirado or cerrado.
+    state: str
+
+
+class PlatformSessionList(BaseModel):
+    """The help sessions of a school."""
+
+    items: list[PlatformSessionOut] = Field(default_factory=list)
+
+
+class DeleteSchoolRequest(BaseModel):
+    """The body of DELETE /v1/platform/schools/{school_id}.
+
+    The school is erased with everything it holds. When it carries
+    data, the server answers with the figures that are about to
+    disappear and asks for the confirmation.
+    """
+
+    confirm: bool = False
+    reason: str | None = Field(default=None, max_length=400)
+
+
+class DeleteSchoolResponse(BaseModel):
+    """The school that was erased, with the figures it had."""
+
+    school_id: UUID
+    name: str
+    short_code: str
+    students: int = 0
+    teachers: int = 0
+    admins: int = 0
+    courses: int = 0
+
+
 __all__ = [
     "AdminPinResponse",
+    "AdminSessionRequest",
+    "DeleteSchoolRequest",
+    "DeleteSchoolResponse",
+    "PlatformSessionList",
+    "PlatformSessionOut",
     "ProvisionSchoolAdminRequest",
     "ProvisionSchoolAdminResponse",
     "ProvisionSchoolRequest",

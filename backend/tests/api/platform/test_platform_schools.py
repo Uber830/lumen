@@ -291,24 +291,31 @@ async def test_the_listing_filters_by_the_states_a_school_has(client, platform_a
     assert all(item["status"] == "active" for item in response.json()["items"])
 
 
-def test_the_platform_team_cannot_suspend_or_delete_a_school(client, platform_admin):
-    """There is no way to take a school out of the network."""
+def test_the_platform_team_cannot_suspend_a_school(client, platform_admin):
+    """A school is never suspended: it stays in the network or it is erased."""
     school_id = uuid.uuid4()
 
     assert (
-        client.delete(f"/v1/platform/schools/{school_id}", headers=platform_admin).status_code
-        == 405
-    )
-    assert (
         client.patch(f"/v1/platform/schools/{school_id}", headers=platform_admin).status_code == 405
     )
+    # The erasure is the only way out, and it is a 404 when the school
+    # does not exist: the endpoint does not invent one.
+    erased = client.request(
+        "DELETE",
+        f"/v1/platform/schools/{school_id}",
+        headers=platform_admin,
+        json={"confirm": True},
+    )
+    assert erased.status_code == 404
 
 
-def test_the_platform_api_has_no_way_to_delete_or_suspend_a_school(test_app):
+def test_the_platform_api_has_no_way_to_suspend_a_school(test_app):
     """The guard of the product, checked on the API itself.
 
     The platform team registers a school, gives it its plan and reads
-    it. Nothing that takes it out of the network exists.
+    it. Nothing that suspends it exists: a school is either in the
+    network or erased, and the erasure is an endpoint of its own that
+    asks for the confirmation when the school carries data.
     """
     paths = test_app.openapi()["paths"]
     school_paths = {
@@ -317,8 +324,10 @@ def test_the_platform_api_has_no_way_to_delete_or_suspend_a_school(test_app):
 
     assert school_paths, "the platform has no endpoints about schools"
     for path, methods in school_paths.items():
-        assert "delete" not in methods, path
+        # The identity of the school is not editable: the team registers
+        # it and gives it its plan.
         assert "patch" not in methods, path
+    assert "delete" in school_paths["/v1/platform/schools/{school_id}"]
 
 
 def test_the_model_has_no_suspended_school():

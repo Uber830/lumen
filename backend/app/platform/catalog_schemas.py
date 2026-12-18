@@ -310,6 +310,20 @@ class SchoolAdminInfo(BaseModel):
     admin_role: str = "principal"
 
 
+class PlatformSessionInfo(BaseModel):
+    """One help session of the platform team inside a school."""
+
+    membership_id: UUID
+    user_id: UUID
+    username: str
+    full_name: str | None = None
+    # When the session ends by itself.
+    expires_at: datetime
+    reason: str
+    # activo, expirado or cerrado.
+    state: str
+
+
 class SchoolCatalogItem(BaseModel):
     """One material of the catalog, as the school drawer shows it.
 
@@ -344,6 +358,8 @@ class SchoolDetail(BaseModel):
     # The administrators of the school. Empty means it is waiting for its
     # first one.
     admins: list[SchoolAdminInfo] = Field(default_factory=list)
+    # The help sessions of the platform team inside the school.
+    admin_sessions: list[PlatformSessionInfo] = Field(default_factory=list)
     catalog: list[SchoolCatalogItem] = Field(default_factory=list)
 
 
@@ -404,6 +420,7 @@ class CatalogOptions(BaseModel):
 
 
 __all__ = [
+    "PlatformSessionInfo",
     "SchoolAdminInfo",
     "SchoolCatalogItem",
     "SchoolDetail",

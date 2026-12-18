@@ -123,6 +123,8 @@ def _session_info(context: UserSession) -> SessionInfo:
                 admin_role=membership.admin_role.value if membership.admin_role else None,
                 is_primary=membership.is_primary,
                 joined_at=membership.joined_at,
+                platform_session=membership.platform_session,
+                expires_at=membership.support_until,
             )
             for membership in context.memberships
         ],

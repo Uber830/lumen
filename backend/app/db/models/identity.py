@@ -299,17 +299,27 @@ class SchoolMembership(Base):
         DateTime(timezone=True),
         nullable=True,
     )
-    # When a support membership (the platform team inside the school)
-    # stops counting. It is null for every other role.
+    # When a temporary membership stops counting: the read-only
+    # support look and the help session of the platform team. It is
+    # null for the memberships of the school.
     support_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )
-    # Why the platform team was given that access: the case it works on.
-    # It is null for every other role.
+    # Why the temporary membership was given: the case it works on. It
+    # is null for the memberships of the school.
     support_reason: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
+    )
+    # True when the membership is a help session of the platform team
+    # inside the school: it is not part of the team of the school, it
+    # expires on its own and the audit trail keeps the reason.
+    platform_session: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     # The activation link is not stored here: it is rotated every time
     # the admin asks for it, and only its hash lives in

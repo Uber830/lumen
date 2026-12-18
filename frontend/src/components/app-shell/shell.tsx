@@ -1,14 +1,15 @@
-import { Outlet } from "@tanstack/react-router";
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Link, Outlet } from "@tanstack/react-router";
+import { LifeBuoy, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { Button } from "@/components/ui-kit";
 import { signOut } from "@/lib/auth/browser";
 import type { SessionContext } from "@/lib/auth/functions";
 import { useEntitlement } from "@/lib/billing/hooks";
 import { useEventStream } from "@/lib/events/event-stream";
 import type { AppShellRole } from "@/lib/navigation";
-import { usePlatformMetrics } from "@/lib/platform/hooks";
+import { useCloseAdminSession, usePlatformMetrics } from "@/lib/platform/hooks";
 import { useSchool } from "@/lib/school/hooks";
 import { useSchoolOverview } from "@/lib/school/overview";
 import { useOpenSupportCaseCount } from "@/lib/school/support";
@@ -54,6 +55,10 @@ export function AppShell({
   const openCases = useOpenSupportCaseCount(role === "admin");
   // The size of the network, for the rail of the platform role.
   const metrics = usePlatformMetrics(role === "super");
+  // The help session: while it lasts, the person of the platform team is
+  // working inside a school.
+  const helpSession = session.memberships.find((membership) => membership.platform_session) ?? null;
+  const closeSession = useCloseAdminSession();
 
   // The school's branding comes with the session, so the server already
   // knows it when it renders the page. The live query (useSchool) keeps
@@ -110,6 +115,18 @@ export function AppShell({
     if (role === "docente") return "Docente";
     return "Estudiante";
   })();
+
+  /** The help is done: the person leaves the school and goes back to the console. */
+  async function onLeaveSchool() {
+    if (!helpSession) return;
+    try {
+      await closeSession.mutateAsync(helpSession.id);
+    } finally {
+      // The session of the person changed: the page is loaded again so
+      // the shell paints the scope it really has.
+      window.location.assign("/super");
+    }
+  }
 
   async function onSignOut() {
     if (signingOut) return;
@@ -172,6 +189,16 @@ export function AppShell({
           collapsed={collapsed}
         />
         <div className="flex-1 overflow-y-auto px-3 pb-[18px] pt-1.5">
+          {session.platformRole === "platform_admin" && (
+            <Link
+              to="/super"
+              title="Consola de plataforma"
+              className="mb-[18px] flex w-full items-center gap-[11px] rounded-idx border border-border px-[10px] py-[9px] text-[13.5px] text-sidebar-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <ShieldCheck className="size-[17px] shrink-0" strokeWidth={1.9} aria-hidden />
+              <span className="truncate">Consola de plataforma</span>
+            </Link>
+          )}
           <NavGroups
             role={role}
             icfesEnabled={icfesEnabled}
@@ -206,6 +233,17 @@ export function AppShell({
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 pb-[18px] pt-1.5">
+              {session.platformRole === "platform_admin" && (
+                <Link
+                  to="/super"
+                  title="Consola de plataforma"
+                  onClick={() => setOpen(false)}
+                  className="mb-[18px] flex w-full items-center gap-[11px] rounded-idx border border-border px-[10px] py-[9px] text-[13.5px] text-sidebar-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <ShieldCheck className="size-[17px] shrink-0" strokeWidth={1.9} aria-hidden />
+                  <span className="truncate">Consola de plataforma</span>
+                </Link>
+              )}
               <NavGroups
                 role={role}
                 icfesEnabled={icfesEnabled}
@@ -272,6 +310,34 @@ export function AppShell({
             />
           </div>
         </header>
+
+        {/* The help: the person of the platform team is inside a school,
+            and the panel has to say it while it lasts. */}
+        {helpSession && (
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-warning/40 bg-warning-soft px-4 py-2.5 sm:px-6">
+            <LifeBuoy className="size-4 shrink-0 text-warning" strokeWidth={1.9} aria-hidden />
+            <p className="min-w-0 text-[12.5px] text-warning">
+              Ayudas a <strong>{resolvedSchoolName ?? "un colegio"}</strong>: entraste como su
+              administrador y la sesión termina sola a las{" "}
+              {helpSession.expires_at
+                ? new Date(helpSession.expires_at).toLocaleTimeString("es-CO", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "—"}
+              . Después de esto, lo hace su propio administrador.
+            </p>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => void onLeaveSchool()}
+              disabled={closeSession.isPending}
+              className="ml-auto"
+            >
+              {closeSession.isPending ? "Saliendo..." : "Salir del colegio"}
+            </Button>
+          </div>
+        )}
 
         <main className="relative z-10 mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-7">
           <Outlet />

@@ -2,7 +2,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/app-shell";
 import { homeFor, requireSession } from "@/lib/auth/guards";
-import { deriveRole } from "@/lib/navigation/derive-role";
 
 export const Route = createFileRoute("/admin")({
   beforeLoad: async () => {
@@ -18,7 +17,8 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   const { session } = Route.useRouteContext();
-  const role = deriveRole(session);
-  if (!role) return null;
-  return <AppShell session={session} role={role} schoolName={null} />;
+  // The panel of the school wears the rail of the school: the person of
+  // the platform team that is helping inside it works here, with the
+  // links of the administrator.
+  return <AppShell session={session} role="admin" schoolName={null} />;
 }
