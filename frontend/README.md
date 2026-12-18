@@ -165,10 +165,11 @@ forma al código:
   petición, para que un token de quince minutos no interrumpa al usuario.
 
 El login del sitio público (`/login`) es la pantalla nueva de acceso: pide las
-tres credenciales (usuario, código del colegio y PIN), las valida en el cliente,
-manda `remember_me`, aplica el rate limit con cuenta atrás y redirige según el
-rol (`/super`, `/admin`, `/docente`, `/estudiante`). El parámetro `?next=` se
-respeta solo si es una ruta interna.
+dos credenciales (usuario y PIN), las valida en el cliente, manda
+`remember_me`, aplica el rate limit con cuenta atrás y redirige según el rol
+(`/super`, `/admin`, `/docente`, `/estudiante`). El colegio no se pregunta: el
+usuario es único en la plataforma y el alcance de la sesión sale de las
+membresías. El parámetro `?next=` se respeta solo si es una ruta interna.
 
 ---
 

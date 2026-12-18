@@ -169,7 +169,6 @@ async def test_the_access_data_lets_the_administrator_sign_in(client, engine, pl
         "/v1/auth/login",
         json={
             "username": body["admin_username"],
-            "code": body["access_code"],
             "pin": body["admin_pin"],
         },
     )

@@ -24,7 +24,6 @@ async def test_the_cookie_alone_authenticates_the_request(client, engine, make_u
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )
@@ -53,7 +52,6 @@ async def test_login_sets_the_cookies(client, engine, make_user):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )
@@ -95,7 +93,6 @@ async def test_refresh_reads_the_cookie(client, engine, make_user):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )

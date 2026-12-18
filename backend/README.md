@@ -142,7 +142,7 @@ Dockerfile           imagen de producción multi-etapa
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/v1/auth/login` | cambiar una contraseña por una sesión |
+| POST | `/v1/auth/login` | cambiar el usuario y el PIN por una sesión |
 | POST | `/v1/auth/refresh` | cambiar un refresh token por un par nuevo |
 | POST | `/v1/auth/logout` | revocar un refresh token |
 | GET | `/v1/auth/me` | el contexto de sesión del llamador |
@@ -327,11 +327,10 @@ producto están en [docs/catalogo.md](../docs/catalogo.md).
 
 El backend es el dueño de la autenticación.
 
-- **Contraseñas**: Argon2id. Los hashes bcrypt de las cuentas migradas se
-  siguen aceptando y el primer login los reescribe a Argon2id, así que el
-  formato antiguo se drena solo.
+- **PIN**: Argon2id. El PIN se muestra una sola vez, cuando se emite: la
+  base solo guarda su hash.
 - **Tokens de acceso**: JWT HS256 firmados con `JWT_SECRET`. Duran 15 minutos
-  y solo llevan el id del usuario y su correo.
+  y solo llevan el id del usuario y su nombre de usuario.
 - **Tokens de refresco**: cadenas opacas. Solo se guarda su hash SHA-256, así
   que una fuga de la base no entrega sesiones válidas.
 
@@ -347,22 +346,25 @@ Dos propiedades que los tests imponen:
   Presentar uno ya usado revoca *todas* las sesiones de ese usuario.
 - **Un restablecimiento de contraseña revoca todas las sesiones.**
 
-Ni el login ni el «olvidé mi contraseña» revelan si una cuenta existe: las
-respuestas son idénticas en los dos casos.
+El login no revela si una cuenta existe: la respuesta es idéntica en los
+dos casos.
 
 ### La puerta del login
 
-`POST /v1/auth/login` responde siempre `El correo o la contraseña no
+`POST /v1/auth/login` pide **dos credenciales**: el usuario (único en toda la
+plataforma) y el PIN. El colegio no se pregunta: el alcance de la sesión sale
+de las membresías de la persona —la principal, o la primera— y el equipo de
+plataforma entra con su propio rol. Responde siempre `El usuario o el PIN no
 coinciden.` cuando las credenciales no cuadran. Además:
 
-- **5 intentos por minuto** y por par (correo, dirección) → `429` con
+- **5 intentos por minuto** y por par (usuario, dirección) → `429` con
   `Retry-After`;
 - **10 fallos** bloquean la cuenta 15 minutos → `423`;
-- cada intento queda en `login_attempts`, con el correo hasheado (HMAC), nunca
-  en claro.
+- cada intento queda en `login_attempts`, con el usuario hasheado (HMAC),
+  nunca en claro.
 
-El bloqueo se responde **después** de validar la contraseña, para no confirmar
-que la cuenta existe.
+El bloqueo se responde **después** de validar el PIN, para no confirmar que la
+cuenta existe.
 
 ### El alta de los colegios
 

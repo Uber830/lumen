@@ -171,7 +171,6 @@ arrancar.
 | `ENVIRONMENT`          | `production`: el arranque falla si falta un secreto fuerte |
 | `DATABASE_URL`         | cadena de conexión a Postgres (pooler de sesión)          |
 | `JWT_SECRET`           | firma de los tokens (32 caracteres o más)                 |
-| `PLATFORM_ACCESS_CODE` | código de acceso del equipo de la plataforma (6 dígitos)  |
 | `CORS_ALLOWED_ORIGINS` | orígenes permitidos, separados por comas y sin `*`        |
 | `COOKIE_DOMAIN`        | dominio de las cookies de sesión                          |
 | `PLATFORM_STORAGE_DIR` | carpeta del material editorial                             |

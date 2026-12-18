@@ -36,12 +36,10 @@ export function LoginPage({
   contactEmail: string;
 }) {
   const usernameId = useId();
-  const codeId = useId();
   const pinId = useId();
   const errorId = useId();
 
   const [username, setUsername] = useState("");
-  const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [showPin, setShowPin] = useState(false);
@@ -57,13 +55,11 @@ export function LoginPage({
     if (hydrated) usernameRef.current?.focus();
   }, [hydrated]);
 
-  // The three credentials: the user, the code of the school and the PIN.
-  // The code is six digits and the PIN is six characters: anything else is an
-  // obvious typo and does not have to reach the API.
+  // The two credentials: the user and the PIN. The PIN is six characters, so
+  // anything shorter is an obvious typo and does not have to reach the API.
   const usernameValid = isValidUsername(username);
-  const codeValid = /^\d{6}$/.test(code.trim());
   const pinValid = pin.trim().length >= 4;
-  const formValid = usernameValid && codeValid && pinValid;
+  const formValid = usernameValid && pinValid;
   const sending = state.kind === "sending";
 
   // The countdown of the rate limit.
@@ -97,7 +93,6 @@ export function LoginPage({
     try {
       const session = await signIn({
         username: username.trim().toLowerCase(),
-        code: code.trim(),
         pin: pin.trim(),
         remember_me: rememberMe,
       });
@@ -190,7 +185,7 @@ export function LoginPage({
               Iniciar sesión
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-              Tres datos lo acompañan: su usuario, el código de su colegio y su PIN.
+              Dos datos lo acompañan: su usuario y su PIN.
             </p>
 
             <form className="mt-9" onSubmit={onSubmit} aria-busy={sending} noValidate>
@@ -216,31 +211,6 @@ export function LoginPage({
                   aria-invalid={message ? true : undefined}
                   aria-describedby={message ? errorId : undefined}
                   className="mt-2 w-full rounded-idx border border-line-2 bg-bg px-3.5 py-3 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
-                />
-              </div>
-
-              <div className="mt-5">
-                <label
-                  htmlFor={codeId}
-                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2"
-                >
-                  Código del colegio
-                </label>
-                <input
-                  id={codeId}
-                  name="code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  required
-                  disabled={sending || !hydrated}
-                  value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
-                  placeholder="485213"
-                  aria-invalid={message ? true : undefined}
-                  aria-describedby={message ? errorId : undefined}
-                  className="mt-2 w-full rounded-idx border border-line-2 bg-bg px-3.5 py-3 font-mono text-[15px] tracking-[0.22em] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
                 />
               </div>
 
@@ -384,7 +354,7 @@ function toFormState(error: unknown): FormState {
   if (apiError.status === 401) {
     return {
       kind: "error",
-      message: "El usuario, el código o el PIN no coinciden.",
+      message: "El usuario o el PIN no coinciden.",
       retryable: false,
     };
   }

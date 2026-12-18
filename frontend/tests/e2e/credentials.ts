@@ -13,20 +13,13 @@ function seedPin(): string {
   return pin;
 }
 
-/** The code of the platform: the team enters with it, not with the code of a school. */
-function platformCode(): string {
-  return process.env.PLATFORM_ACCESS_CODE ?? "000000";
-}
-
 export const TEAM = {
   username: "super",
-  code: platformCode(),
   pin: seedPin(),
 };
 
 export const SCHOOL_ADMIN = {
   username: "ana.restrepo",
-  code: "485213",
   pin: seedPin(),
 };
 

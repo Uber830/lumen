@@ -47,12 +47,6 @@ async def grade(engine, seeded_school):
     return course_id
 
 
-async def _access_code(engine, school_id) -> str:
-    """The code the members of the school type to sign in."""
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        return str(await session.scalar(select(School.access_code).where(School.id == school_id)))
-
-
 def test_it_creates_the_students_of_the_grade(client, engine, grade, seeded_school):
     response = client.post(
         "/v1/school/students/bulk",
@@ -88,10 +82,9 @@ def test_the_students_can_sign_in_with_their_credentials(client, engine, grade, 
     assert response.status_code == 201, response.text
     created = response.json()["created"][0]
 
-    code = _run(_access_code(engine, seeded_school))
     sign_in = client.post(
         "/v1/auth/login",
-        json={"username": created["username"], "code": code, "pin": created["pin"]},
+        json={"username": created["username"], "pin": created["pin"]},
     )
     assert sign_in.status_code == 200, sign_in.text
 

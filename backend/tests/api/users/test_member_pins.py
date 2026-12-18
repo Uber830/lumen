@@ -89,7 +89,6 @@ async def test_the_previous_pin_stops_working(client, session_factory):
         "/v1/auth/login",
         json={
             "username": "pending-rotate.test",
-            "code": school.access_code,
             "pin": invitation["pin"],
         },
     )

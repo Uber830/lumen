@@ -3,10 +3,10 @@ plain functions over an `AsyncSession`.
 
 Three rules shape everything here:
 
-- the platform does not handle email: a person signs in with three
-  things — the username that says who they are, the code of their
-  school that says where they enter, and the personal PIN that says
-  it is really them;
+- the platform does not handle email: a person signs in with two
+  things — the username that says who they are and the personal PIN
+  that says it is really them. The school is not asked for: the scope
+  of the session comes from the memberships of the person;
 - never leak whether an account exists: every failure answers the
   same way and costs about the same;
 - the PIN is shown once, when it is issued, and can be re-issued by
@@ -46,8 +46,8 @@ from app.db.models import (
 )
 
 # The answer every failed sign-in gets. It never says which of the
-# three credentials was wrong, nor whether the account exists.
-INVALID_CREDENTIALS = "El usuario, el código o el PIN no coinciden."
+# two credentials was wrong, nor whether the account exists.
+INVALID_CREDENTIALS = "El usuario o el PIN no coinciden."
 
 # The alphabet of the PIN: no 0/O and no 1/I, so the code can be read
 # from a printed card without a mistake.
@@ -164,15 +164,6 @@ async def find_user_by_username(session: AsyncSession, username: str) -> User | 
     """
     normalized = normalize_username(username)
     result = await session.execute(select(User).where(func.lower(User.username) == normalized))
-    return result.scalar_one_or_none()
-
-
-async def find_school_by_access_code(session: AsyncSession, code: str) -> School | None:
-    """Return the school this access code identifies, or None."""
-    normalized = code.strip()
-    if not normalized:
-        return None
-    result = await session.execute(select(School).where(School.access_code == normalized))
     return result.scalar_one_or_none()
 
 
@@ -444,19 +435,20 @@ async def authenticate(
     session: AsyncSession,
     *,
     username: str,
-    code: str,
     pin: str,
-    platform_code: str,
 ) -> User:
-    """Verify the three credentials and return the user.
+    """Verify the two credentials and return the user.
 
-    The username says *who* the person is, the code says *where* they
-    enter and the PIN says that it is really them. Every failure raises
-    the same error, so the answer cannot be used to find out which
-    accounts exist.
+    The username says *who* the person is and the PIN says that it is
+    really them. Every failure raises the same error, so the answer
+    cannot be used to find out which accounts exist.
+
+    The school is not one of the credentials: the username is unique in
+    the whole platform, so it already says where the person enters. The
+    scope of the session comes from their memberships, and the school
+    they work in is the primary one (or the first, when there is none).
     """
     normalized = normalize_username(username)
-    clean_code = code.strip()
     clean_pin = pin.strip()
 
     # The person.
@@ -470,17 +462,10 @@ async def authenticate(
     if not verify_pin(clean_pin, user.pin_hash):
         raise AuthenticationError(INVALID_CREDENTIALS)
 
-    # The scope. The platform team enters with the code of the platform;
-    # everybody else enters with the code of their school, and has to
-    # belong to it.
-    school = await find_school_by_access_code(session, clean_code)
-    if clean_code == platform_code and await has_platform_role(session, user.id):
-        allowed = True
-    elif school is not None:
-        allowed = await has_school_membership(session, user.id, school.id)
-    else:
-        allowed = False
-    if not allowed:
+    # The scope. The platform team enters the platform; everybody else
+    # enters a school they belong to. An account with neither has
+    # nowhere to enter, so it does not get a session.
+    if not await has_a_scope(session, user.id):
         raise AuthenticationError(INVALID_CREDENTIALS)
 
     if needs_rehash(user.pin_hash):
@@ -491,6 +476,18 @@ async def authenticate(
     await session.flush()
 
     return user
+
+
+async def has_a_scope(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """Whether the account has somewhere to enter: a school of its own, or the platform.
+
+    It is what tells a real member apart from a row that outlived its
+    memberships: such an account has a valid PIN, but a session with
+    nothing to show.
+    """
+    if await has_platform_role(session, user_id):
+        return True
+    return await primary_membership(session, user_id) is not None
 
 
 async def issue_session(
@@ -671,11 +668,11 @@ __all__ = [
     "UserSession",
     "authenticate",
     "create_user",
-    "find_school_by_access_code",
     "find_user_by_username",
     "generate_access_code",
     "generate_pin",
     "get_user",
+    "has_a_scope",
     "has_platform_role",
     "has_school_membership",
     "is_school_admin",

@@ -72,14 +72,12 @@ def test_invitation_returns_the_pin(client, auth_header, seeded_school):
     assert response.json()["pin"]
 
 
-async def test_the_invited_teacher_can_sign_in(client, auth_header, engine, seeded_school):
-    """The full loop: invite a teacher, sign in with the three credentials.
+async def test_the_invited_teacher_can_sign_in(client, auth_header, seeded_school):
+    """The full loop: invite a teacher, sign in with the two credentials.
 
     The PIN comes with the invitation, so the person can enter right
     away: there is no activation link to redeem.
     """
-    from app.db.models import School
-
     invite = client.post(
         "/v1/users/invitations",
         headers=auth_header,
@@ -89,18 +87,15 @@ async def test_the_invited_teacher_can_sign_in(client, auth_header, engine, seed
     pin = invite.json()["pin"]
     assert pin
 
-    # The school code is the one of the seeded school.
-    async with AsyncSession(bind=engine, expire_on_commit=False) as session:
-        school = await session.get(School, seeded_school)
-        assert school is not None
-        code = school.access_code
-
     sign_in_response = client.post(
         "/v1/auth/login",
-        json={"username": "newteacher-login.test", "code": code, "pin": pin},
+        json={"username": "newteacher-login.test", "pin": pin},
     )
     assert sign_in_response.status_code == 200, sign_in_response.text
     assert sign_in_response.json()["tokens"]["access_token"]
+    # The session of the teacher is about the school that invited them: the school is not one of
+    # the credentials.
+    assert sign_in_response.json()["session"]["primary_school_id"] == str(seeded_school)
 
 
 def test_the_invitation_can_choose_the_pin(client, auth_header, seeded_school):

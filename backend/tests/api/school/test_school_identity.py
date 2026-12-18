@@ -76,7 +76,6 @@ async def _admin_with_school(client, engine, platform_admin, prefix: str) -> str
     body = sign_in(
         client,
         username=access["admin_username"],
-        code=access["access_code"],
         pin=access["admin_pin"],
     )
     return body["tokens"]["access_token"]
@@ -120,10 +119,9 @@ async def test_the_session_carries_the_school_branding(client, engine, platform_
 async def test_the_session_has_no_school_without_a_membership(client, engine):
     """The platform team belongs to no school: the session has no branding.
 
-    It signs in with the code of the platform, not with the code of a
-    school, so it has no membership and no branding.
+    It signs in with its own role, not with a membership of a school,
+    so it has no branding.
     """
-    from app.config import get_settings
     from app.db.enums import PlatformRoleKind
     from app.db.models import PlatformRole
     from tests.support.users import create_test_user
@@ -147,7 +145,6 @@ async def test_the_session_has_no_school_without_a_membership(client, engine):
     body = sign_in(
         client,
         username=username,
-        code=get_settings().platform_access_code,
         pin="a good pin",
     )
     token = body["tokens"]["access_token"]
@@ -187,7 +184,6 @@ async def test_the_login_response_carries_the_branding_too(client, engine, platf
         "/v1/auth/login",
         json={
             "username": access["admin_username"],
-            "code": access["access_code"],
             "pin": access["admin_pin"],
         },
     )

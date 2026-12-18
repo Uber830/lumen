@@ -62,7 +62,6 @@ async def _admin_with_school(client, engine, platform_admin, prefix: str) -> str
         "/v1/auth/login",
         json={
             "username": access["admin_username"],
-            "code": access["access_code"],
             "pin": access["admin_pin"],
         },
     )
