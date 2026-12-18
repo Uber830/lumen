@@ -503,10 +503,14 @@ export function useResolveCase(): UseMutationResult<CaseDetail, Error, string> {
 export function useSupportAccess(schoolId: string | null): UseQueryResult<SupportAccess[], Error> {
   return useQuery({
     queryKey: platformKeys.supportAccess(schoolId),
-    queryFn: () =>
-      api.get<SupportAccess[]>("/v1/platform/support-access", {
+    queryFn: async () => {
+      // The API answers with the list wrapped in an object: the panel
+      // wants the rows, not the envelope.
+      const page = await api.get<{ items: SupportAccess[] }>("/v1/platform/support-access", {
         school_id: schoolId ?? undefined,
-      }),
+      });
+      return page.items ?? [];
+    },
   });
 }
 
