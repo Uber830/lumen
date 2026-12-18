@@ -13,8 +13,6 @@ type PinResponse = {
 type SignInInput = {
   /** The text that says who the person is. */
   username: string;
-  /** The six digits of the school they enter. */
-  code: string;
   /** Their personal secret. */
   pin: string;
   /** Keep the session in this browser. It does not make the refresh token last longer: the browser
@@ -60,7 +58,7 @@ export async function issueMyPin(): Promise<string> {
 
 function authErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
-    if (error.status === 401) return "El usuario, el codigo o el PIN no coinciden.";
+    if (error.status === 401) return "El usuario o el PIN no coinciden.";
     if (error.status === 409) return "Ya existe una cuenta con ese usuario.";
     if (error.status === 429) {
       return "Demasiados intentos. Espera unos minutos antes de volver a intentar.";

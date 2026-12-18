@@ -16,8 +16,9 @@ test.describe("smoke", () => {
 
     await expect(page.getByRole("heading", { name: /Iniciar sesión/i })).toBeVisible();
     await expect(page.getByLabel(/^Usuario$/i)).toBeVisible();
-    await expect(page.getByLabel(/Código del colegio/i)).toBeVisible();
     await expect(page.getByLabel(/^PIN$/i)).toBeVisible();
+    // The school is not asked for: the username already says where the person enters.
+    await expect(page.getByLabel(/Código del colegio/i)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Entrar/i })).toBeVisible();
   });
 

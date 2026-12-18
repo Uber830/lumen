@@ -7,11 +7,10 @@ import { mount } from "../../../support/render";
 const DATA = {
   username: "coordinacion.colegio",
   pin: "LUMEN2",
-  accessCode: "485213",
 };
 
 describe("AccessDataCard", () => {
-  it("shows the three credentials of the school", async () => {
+  it("shows the two credentials of the school", async () => {
     const { container, cleanup } = await mount(<AccessDataCard data={DATA} />);
 
     expect(container.textContent).toContain("Datos de acceso");
@@ -19,8 +18,8 @@ describe("AccessDataCard", () => {
     expect(container.textContent).toContain("coordinacion.colegio");
     expect(container.textContent).toContain("PIN");
     expect(container.textContent).toContain("LUMEN2");
-    expect(container.textContent).toContain("Código del colegio");
-    expect(container.textContent).toContain("485213");
+    // The code of the school is not part of the access any more.
+    expect(container.textContent).not.toContain("Código del colegio");
     // The PIN travels once: the card says it.
     expect(container.textContent).toContain("una sola vez");
 
@@ -35,7 +34,7 @@ describe("AccessDataCard", () => {
     );
     expect(labels).toContain("Copiar Usuario");
     expect(labels).toContain("Copiar PIN");
-    expect(labels).toContain("Copiar Código del colegio");
+    expect(labels).not.toContain("Copiar Código del colegio");
 
     await cleanup();
   });

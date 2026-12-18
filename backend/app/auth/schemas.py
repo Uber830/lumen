@@ -22,13 +22,13 @@ from pydantic import BaseModel, Field, field_validator
 class LoginRequest(BaseModel):
     """Body for POST /v1/auth/login.
 
-    Three credentials: the username that says who the person is, the
-    code of the school that says where they enter, and the PIN that
-    says it is really them.
+    Two credentials: the username that says who the person is and the
+    PIN that says it is really them. The school is not asked for: the
+    scope of the session comes from the memberships of the person, so
+    the username is enough to know where they enter.
     """
 
     username: str = Field(min_length=1, max_length=40)
-    code: str = Field(min_length=1, max_length=16)
     pin: str = Field(min_length=1, max_length=32)
     # Keep the session in this browser. It does not make the refresh
     # token last longer: it only stops the browser from forgetting it.

@@ -268,7 +268,6 @@ def test_logout_revokes_the_token_the_cookie_carries(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )
@@ -301,7 +300,6 @@ def test_a_forged_forwarded_header_does_not_reset_the_rate_limit(make_user, clie
             "/v1/auth/login",
             json={
                 "username": account.username,
-                "code": account.access_code,
                 "pin": "wrong pin",
             },
             headers={"X-Forwarded-For": f"10.0.0.{attempt}"},
@@ -312,7 +310,6 @@ def test_a_forged_forwarded_header_does_not_reset_the_rate_limit(make_user, clie
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": "wrong pin",
         },
         headers={"X-Forwarded-For": "10.0.0.99"},

@@ -9,13 +9,12 @@ Run it with the backend listening on :8010 and DATABASE_URL pointing at
 the local dev database.
 
 Nobody signs up: the accounts are created by the platform team or by
-the administrator of a school, and everybody signs in with three
-credentials (the username, the code of the school and the PIN). The
-platform team comes from the environment, because it is a credential of
-the local development database:
+the administrator of a school, and everybody signs in with two
+credentials (the username and the PIN). The platform team comes from the
+environment, because it is a credential of the local development
+database:
 
     E2E_PLATFORM_USERNAME  the username of the platform team
-    E2E_PLATFORM_CODE      the access code of the platform
     E2E_PLATFORM_PIN       the PIN of the platform team
 """
 
@@ -31,7 +30,6 @@ import httpx
 
 BASE = os.environ.get("E2E_BASE_URL", "http://127.0.0.1:8010")
 PLATFORM_USERNAME = os.environ.get("E2E_PLATFORM_USERNAME", "super")
-PLATFORM_CODE = os.environ.get("E2E_PLATFORM_CODE", "000000")
 PLATFORM_PIN = os.environ.get("E2E_PLATFORM_PIN", "LUMEN2")
 
 failures: list[str] = []
@@ -60,7 +58,6 @@ async def main() -> int:
             "/v1/auth/login",
             json={
                 "username": PLATFORM_USERNAME,
-                "code": PLATFORM_CODE,
                 "pin": PLATFORM_PIN,
             },
         )
@@ -86,13 +83,11 @@ async def main() -> int:
             return 1
 
         access = provisioned.json()
-        access_code = access["access_code"]
 
         admin_login = await client.post(
             "/v1/auth/login",
             json={
                 "username": access["admin_username"],
-                "code": access_code,
                 "pin": access["admin_pin"],
             },
         )
@@ -126,7 +121,7 @@ async def main() -> int:
         async def login(username: str, pin: str) -> str:
             response = await client.post(
                 "/v1/auth/login",
-                json={"username": username, "code": access_code, "pin": pin},
+                json={"username": username, "pin": pin},
             )
             check(f"log in as {username}", response.status_code == 200, response.text)
             return str(response.json()["tokens"]["access_token"])

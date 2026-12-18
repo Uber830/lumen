@@ -5,21 +5,21 @@ import { fillLogin } from "./panel";
 import { stubLogin, stubSignedInTeacher } from "./site-mock";
 
 const ANA = "ana.colegio";
-const CRISTO = { username: ANA, code: "485213", pin: SEED_PIN };
+const CRISTO = { username: ANA, pin: SEED_PIN };
 
 test.describe("login", () => {
   test("answers wrong credentials with a generic message", async ({ page }) => {
     await stubLogin(page, 401, {
-      detail: "El usuario, el código o el PIN no coinciden.",
+      detail: "El usuario o el PIN no coinciden.",
       code: "invalid_credentials",
     });
 
     await page.goto("/login");
-    await fillLogin(page, { username: ANA, code: "485213", pin: "incorrecto" });
+    await fillLogin(page, { username: ANA, pin: "incorrecto" });
     await page.getByRole("button", { name: "Entrar" }).click();
 
     const alert = page.getByRole("alert");
-    await expect(alert).toContainText("El usuario, el código o el PIN no coinciden.");
+    await expect(alert).toContainText("El usuario o el PIN no coinciden.");
     // The message never says whether the account exists.
     await expect(alert).not.toContainText(ANA);
   });

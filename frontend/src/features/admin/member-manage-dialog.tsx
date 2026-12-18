@@ -170,7 +170,7 @@ export function MemberManageDialog({
               <p className="text-sm font-semibold">PIN de acceso</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {pin
-                  ? `Entregá este PIN a ${roleLabel}: es lo que escribe junto con su usuario y el código del colegio.`
+                  ? `Entregá este PIN a ${roleLabel}: es lo que escribe junto con su usuario.`
                   : `Emití un PIN para ${roleLabel} y entregáselo en persona. Cada PIN nuevo deja de funcionar el anterior.`}
               </p>
             </div>

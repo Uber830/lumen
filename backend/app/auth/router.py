@@ -170,13 +170,13 @@ async def login(
     response: Response,
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> AuthResponse:
-    """Exchange the three credentials for a session.
+    """Exchange the two credentials for a session.
 
-    The username says who the person is, the code says which school they
-    enter and the PIN says that it is really them. The response carries the
-    access token, the refresh token and the session context (profile,
-    memberships, platform role). The rate limit and the lock guard the
-    door, and the message is the same for a wrong username, a wrong code
+    The username says who the person is and the PIN says that it is
+    really them. The response carries the access token, the refresh token
+    and the session context (profile, memberships, platform role), which
+    is where the school of the session comes from. The rate limit and the
+    lock guard the door, and the message is the same for a wrong username
     and a wrong PIN, so this endpoint cannot be used to find out who has
     an account.
     """
@@ -211,9 +211,7 @@ async def login(
         user = await authenticate(
             session,
             username=body.username,
-            code=body.code,
             pin=body.pin,
-            platform_code=settings.platform_access_code,
         )
     except AuthenticationError:
         await record_attempt(

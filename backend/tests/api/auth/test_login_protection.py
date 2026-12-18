@@ -27,7 +27,7 @@ pytestmark = pytest.mark.usefixtures("cleanup_users")
 LIMIT = 5
 
 # The answer every failed sign-in gets.
-GENERIC_MESSAGE = "El usuario, el código o el PIN no coinciden."
+GENERIC_MESSAGE = "El usuario o el PIN no coinciden."
 
 
 def _register(
@@ -41,7 +41,6 @@ def _register(
     body = sign_in(
         client,
         username=account.username,
-        code=account.access_code,
         pin=account.pin,
     )
     return account, body
@@ -53,7 +52,6 @@ def _fail(client, account, pin: str = "wrong pin", username: str | None = None):
         "/v1/auth/login",
         json={
             "username": username or account.username,
-            "code": account.access_code,
             "pin": pin,
         },
     )
@@ -78,7 +76,7 @@ def low_lock_threshold(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_a_wrong_pin_answers_a_generic_message(make_user, client):
-    """The message does not say which of the three was wrong."""
+    """The message does not say which of the two was wrong."""
     account, _ = _register(make_user, client)
 
     response = _fail(client, account)
@@ -139,7 +137,6 @@ def test_a_successful_sign_in_is_not_rate_limited(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )
@@ -164,7 +161,6 @@ def test_too_many_failures_lock_the_account(
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )
@@ -221,7 +217,6 @@ def test_remember_me_keeps_the_cookies_after_the_browser_closes(make_user, clien
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
             "remember_me": False,
         },
@@ -241,7 +236,6 @@ def test_remember_me_gives_the_cookies_a_life(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
             "remember_me": True,
         },

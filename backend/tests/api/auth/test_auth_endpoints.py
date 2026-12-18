@@ -3,7 +3,7 @@
 These exercise the full request path: validation, the operation layer
 and the response shape the frontend consumes.
 
-The sign-in carries three credentials: the username, the code of the
+The sign-in carries two credentials: the username and the
 school and the PIN.
 """
 
@@ -37,7 +37,6 @@ def test_nobody_creates_an_account_on_their_own(client):
         "/v1/auth/register",
         json={
             "username": "signup.test",
-            "code": "123456",
             "pin": "a good pin",
             "full_name": "Sign Up",
         },
@@ -96,7 +95,6 @@ def test_login_returns_tokens(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": "the right pin",
         },
     )
@@ -113,32 +111,32 @@ def test_login_rejects_a_wrong_pin(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": "the wrong pin",
         },
     )
     assert response.status_code == 401
 
 
-def test_login_rejects_a_wrong_code(make_user, client):
-    """The code of the school is part of the credential."""
+def test_login_ignores_a_code_that_is_still_sent(make_user, client):
+    """A client from before keeps working: the code of the school is no longer
+    asked for, and the one it sends is ignored."""
     account = make_user(username="login.test", pin="the right pin")
 
     response = client.post(
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": "999999",
+            "code": account.access_code,
             "pin": "the right pin",
         },
     )
-    assert response.status_code == 401
+    assert response.status_code == 200
 
 
 def test_login_rejects_an_unknown_username(client):
     response = client.post(
         "/v1/auth/login",
-        json={"username": "nobody.test", "code": "123456", "pin": "whatever"},
+        json={"username": "nobody.test", "pin": "whatever"},
     )
     assert response.status_code == 401
 
@@ -151,13 +149,12 @@ def test_login_does_not_reveal_whether_the_account_exists(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": "wrong",
         },
     )
     unknown = client.post(
         "/v1/auth/login",
-        json={"username": "missing.test", "code": "123456", "pin": "wrong"},
+        json={"username": "missing.test", "pin": "wrong"},
     )
 
     assert wrong_pin.status_code == unknown.status_code == 401
@@ -165,13 +162,12 @@ def test_login_does_not_reveal_whether_the_account_exists(make_user, client):
 
 
 def test_login_is_case_insensitive_on_the_username(make_user, client):
-    account = make_user(username="case.test", pin="a good pin")
+    make_user(username="case.test", pin="a good pin")
 
     response = client.post(
         "/v1/auth/login",
         json={
             "username": "CASE.test",
-            "code": account.access_code,
             "pin": "a good pin",
         },
     )
@@ -274,7 +270,6 @@ def test_a_new_pin_can_be_issued(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": account.pin,
         },
     )
@@ -284,7 +279,6 @@ def test_a_new_pin_can_be_issued(make_user, client):
         "/v1/auth/login",
         json={
             "username": account.username,
-            "code": account.access_code,
             "pin": new_pin,
         },
     )
@@ -362,7 +356,6 @@ def test_update_me_changes_username(make_user, client):
             "/v1/auth/login",
             json={
                 "username": "new.test",
-                "code": account.access_code,
                 "pin": account.pin,
             },
         ).status_code

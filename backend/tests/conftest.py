@@ -317,8 +317,8 @@ def make_user(engine):
     """Create an account with a PIN, straight in the database.
 
     There is no sign-up endpoint to go through. The account comes with
-    a school it belongs to, so it can sign in with the three
-    credentials the product asks for.
+    a school it belongs to, so it can sign in with the two credentials
+    the product asks for.
     """
     from tests.support.users import create_test_account
 
