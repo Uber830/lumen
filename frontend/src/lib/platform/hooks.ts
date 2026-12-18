@@ -25,6 +25,7 @@ import type {
   Page,
   PlatformMetrics,
   RegisteredSchool,
+  SchoolAdminCreated,
   SchoolDetail,
   SchoolSummary,
   SupportAccess,
@@ -278,14 +279,38 @@ export function useRegisterSchool(): UseMutationResult<
   {
     school_name: string;
     short_code: string;
-    admin_username: string;
-    admin_name: string;
+    /** The administrator is optional: a school can be registered before the team knows who
+     * will run it. */
+    admin_name?: string | null;
+    admin_username?: string | null;
     city?: string | null;
   }
 > {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input) => api.post<RegisteredSchool>("/v1/platform/schools", input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["platform"] });
+    },
+  });
+}
+
+/** Give an administrator to a school and receive the data of access. The membership is what
+ * opens the door: until it exists, nobody can sign in to that school. */
+export function useCreateSchoolAdmin(): UseMutationResult<
+  SchoolAdminCreated,
+  Error,
+  {
+    schoolId: string;
+    admin_name: string;
+    /** When it is missing, the API builds one from the name. */
+    admin_username?: string | null;
+  }
+> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ schoolId, ...body }) =>
+      api.post<SchoolAdminCreated>(`/v1/platform/schools/${schoolId}/admin`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["platform"] });
     },

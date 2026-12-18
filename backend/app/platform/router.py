@@ -21,9 +21,11 @@ from app.db.enums import SchoolAdminRole, SchoolRole
 from app.db.models import SchoolMembership
 from app.db.session import get_db
 from app.deps import require_platform_admin
-from app.platform.operations import provision_school
+from app.platform.operations import provision_school, provision_school_admin
 from app.platform.schemas import (
     AdminPinResponse,
+    ProvisionSchoolAdminRequest,
+    ProvisionSchoolAdminResponse,
     ProvisionSchoolRequest,
     ProvisionSchoolResponse,
 )
@@ -43,11 +45,14 @@ async def create_school(
     context: Annotated[RequestContext, Depends(require_platform_admin)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProvisionSchoolResponse:
-    """Create a school with its administrator.
+    """Create a school, and its administrator when the team brings its data.
 
     The response carries the data of access: the code of the school,
     the username of its administrator and the PIN. They are shown once,
     here, so the team can print the card the school receives.
+
+    Without the name of an administrator the school is created without
+    one: it stays closed, and the console offers to give it one.
     """
     try:
         provisioned = await provision_school(
@@ -79,6 +84,44 @@ async def create_school(
         admin_username=provisioned.admin_username,
         admin_pin=provisioned.admin_pin,
         access_code=provisioned.access_code,
+    )
+
+
+@router.post(
+    "/schools/{school_id}/admin",
+    response_model=ProvisionSchoolAdminResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_school_admin(
+    school_id: uuid.UUID,
+    body: ProvisionSchoolAdminRequest,
+    context: Annotated[RequestContext, Depends(require_platform_admin)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> ProvisionSchoolAdminResponse:
+    """Give an administrator to a school, and the data of access to enter.
+
+    The school can be registered without an administrator; this is what
+    gives it one. The membership is what opens the door: until it
+    exists, nobody can sign in to that school.
+
+    The username is optional: when the team does not write one, it is
+    built from the name, and it is numbered when the name is already
+    taken by somebody else.
+    """
+    provisioned = await provision_school_admin(
+        session,
+        school_id=school_id,
+        admin_name=body.admin_name,
+        admin_username=body.admin_username,
+        admin_pin=body.admin_pin,
+    )
+    await session.commit()
+
+    return ProvisionSchoolAdminResponse(
+        user_id=provisioned.user_id,
+        username=provisioned.username,
+        pin=provisioned.pin,
+        admin_role=provisioned.admin_role,
     )
 
 

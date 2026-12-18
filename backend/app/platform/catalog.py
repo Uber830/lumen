@@ -34,8 +34,10 @@ from app.db.models import (
     MaterialFile,
     MaterialHistory,
     MaterialSchool,
+    Profile,
     School,
     SchoolMembership,
+    User,
 )
 
 # ---------------------------------------------------------------------------
@@ -527,6 +529,7 @@ async def school_figures(
             "plan": None,
             "students": 0,
             "teachers": 0,
+            "admins": 0,
             "covered": 0,
         }
         for school_id in school_ids
@@ -545,12 +548,21 @@ async def school_figures(
         .where(
             SchoolMembership.school_id.in_(school_ids),
             SchoolMembership.revoked_at.is_(None),
-            SchoolMembership.role.in_((SchoolRole.TEACHER, SchoolRole.STUDENT)),
+            SchoolMembership.role.in_(
+                (SchoolRole.TEACHER, SchoolRole.STUDENT, SchoolRole.SCHOOL_ADMIN)
+            ),
         )
         .group_by(SchoolMembership.school_id, SchoolMembership.role)
     )
     for school_id, role, count in membership_rows.all():
-        key = "students" if role == SchoolRole.STUDENT else "teachers"
+        if role == SchoolRole.STUDENT:
+            key = "students"
+        elif role == SchoolRole.SCHOOL_ADMIN:
+            # The administrators are what open the door of the school:
+            # one without them is waiting for its first administrator.
+            key = "admins"
+        else:
+            key = "teachers"
         figures[school_id][key] = int(count)
 
     # Only the published pieces are visible to a school: a draft or a
@@ -569,6 +581,35 @@ async def school_figures(
         figures[school_id]["covered"] = int(count)
 
     return figures
+
+
+async def school_admins(session: AsyncSession, school_id: uuid.UUID) -> list[dict[str, Any]]:
+    """The administrators of a school: who runs it.
+
+    A school without them is waiting for its first administrator: it has
+    no membership, so nobody can sign in to it.
+    """
+    result = await session.execute(
+        select(User.username, Profile.full_name, SchoolMembership.admin_role)
+        .join(SchoolMembership, SchoolMembership.user_id == User.id)
+        .outerjoin(Profile, Profile.id == User.id)
+        .where(
+            SchoolMembership.school_id == school_id,
+            SchoolMembership.role == SchoolRole.SCHOOL_ADMIN,
+            SchoolMembership.revoked_at.is_(None),
+        )
+        .order_by(SchoolMembership.joined_at.asc())
+    )
+    return [
+        {
+            "username": username,
+            "full_name": full_name,
+            # The rank inside the school: the principal runs it, the
+            # secondary one helps.
+            "admin_role": admin_role or "principal",
+        }
+        for username, full_name, admin_role in result.all()
+    ]
 
 
 async def school_coverage(
@@ -705,6 +746,7 @@ async def list_schools(
                 "plan": school_figures_row.get("plan"),
                 "students": school_figures_row.get("students", 0),
                 "teachers": school_figures_row.get("teachers", 0),
+                "has_admin": school_figures_row.get("admins", 0) > 0,
                 "covered": school_figures_row.get("covered", 0),
                 "total": materials_total,
             }

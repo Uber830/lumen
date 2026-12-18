@@ -41,6 +41,7 @@ from app.platform.catalog_schemas import (
     MaterialSummary,
     MetricsResponse,
     PatchMaterialRequest,
+    SchoolAdminInfo,
     SchoolCatalogItem,
     SchoolDetail,
     SchoolMaterialAccessRequest,
@@ -958,6 +959,9 @@ async def read_school(
         teachers=row.get("teachers", 0),
         covered=row.get("covered", 0),
         total=total,
+        admins=[
+            SchoolAdminInfo(**item) for item in await catalog.school_admins(session, school.id)
+        ],
         catalog=[SchoolCatalogItem(**item) for item in access],
     )
 
@@ -1012,6 +1016,9 @@ async def set_school_material_access(
         teachers=row.get("teachers", 0),
         covered=row.get("covered", 0),
         total=total,
+        admins=[
+            SchoolAdminInfo(**item) for item in await catalog.school_admins(session, refreshed.id)
+        ],
         catalog=[SchoolCatalogItem(**item) for item in access],
     )
 

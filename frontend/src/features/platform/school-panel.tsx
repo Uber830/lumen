@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, Check, KeyRound, X } from "lucide-react";
+import { AlertTriangle, BookOpen, Check, KeyRound, UserPlus, Users, X } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/dialog";
@@ -7,11 +7,12 @@ import { CopyValue } from "@/features/platform/access-data-card";
 import { AccessSwitch } from "@/features/platform/access-switch";
 import { ApiError } from "@/lib/api/client";
 import {
+  useCreateSchoolAdmin,
   useIssueSchoolAdminPin,
   useSchool,
   useSetSchoolMaterialAccess,
 } from "@/lib/platform/hooks";
-import type { AdminPinResponse } from "@/lib/platform/types";
+import type { AdminPinResponse, SchoolAdminCreated } from "@/lib/platform/types";
 import {
   MATERIAL_STATUS_LABEL,
   MATERIAL_STATUS_TONE,
@@ -33,6 +34,7 @@ export function SchoolPanel({
   const school = useSchool(schoolId);
   const setAccess = useSetSchoolMaterialAccess();
   const issueAdminPin = useIssueSchoolAdminPin();
+  const createAdmin = useCreateSchoolAdmin();
 
   const [pendingRemoval, setPendingRemoval] = useState<{ id: string; name: string }[] | null>(null);
   // The PIN that was just issued, with the school it belongs to. It is shown once, and it never
@@ -42,6 +44,11 @@ export function SchoolPanel({
   const [pendingMaterial, setPendingMaterial] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The administrator that the team is giving to a school that has none: the name it
+  // writes and the account that comes back with its PIN.
+  const [adminName, setAdminName] = useState("");
+  const [adminUsername, setAdminUsername] = useState("");
+  const [newAdmin, setNewAdmin] = useState<SchoolAdminCreated | null>(null);
 
   const detail = school.data;
 
@@ -53,6 +60,28 @@ export function SchoolPanel({
       setIssued({ schoolId: detail.id, pin });
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "No se pudo emitir el PIN.");
+    }
+  }
+
+  /** Give an administrator to a school that has none: it is what opens its door. */
+  async function onCreateAdmin() {
+    if (!detail || !adminName.trim()) {
+      setProblem("Escribe el nombre de quien va a manejar el colegio.");
+      return;
+    }
+    setProblem(null);
+    try {
+      const created = await createAdmin.mutateAsync({
+        schoolId: detail.id,
+        admin_name: adminName.trim(),
+        admin_username: adminUsername.trim() || null,
+      });
+      setNewAdmin(created);
+      setAdminName("");
+      setAdminUsername("");
+      setNotice("El administrador quedó creado.");
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "No se pudo crear el administrador.");
     }
   }
 
@@ -184,6 +213,78 @@ export function SchoolPanel({
 
               <section>
                 <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
+                  <Users className="size-3.5" strokeWidth={1.9} aria-hidden />
+                  Administradores
+                </h3>
+                {detail.admins.length === 0 ? (
+                  <div className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft px-3 py-3">
+                    <p className="text-xs text-warning">
+                      Este colegio no tiene administrador: está cerrado y nadie puede entrar.
+                    </p>
+                    <label className="grid gap-1 text-sm">
+                      <span className="text-xs font-medium">Nombre del administrador *</span>
+                      <input
+                        value={adminName}
+                        onChange={(event) => setAdminName(event.target.value)}
+                        placeholder="Lucía Ferreyra"
+                        className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-sm">
+                      <span className="text-xs font-medium">Usuario</span>
+                      <input
+                        value={adminUsername}
+                        onChange={(event) => setAdminUsername(event.target.value.toLowerCase())}
+                        placeholder="lucia.ferreyra"
+                        className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
+                      />
+                      <span className="text-[11px] text-muted-foreground">
+                        Si lo dejas vacío, Lumen propone uno a partir del nombre.
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void onCreateAdmin()}
+                      disabled={createAdmin.isPending}
+                      className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+                    >
+                      <UserPlus className="size-4" strokeWidth={1.9} aria-hidden />
+                      {createAdmin.isPending ? "Creando..." : "Crear el administrador"}
+                    </button>
+                  </div>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border">
+                    {detail.admins.map((admin) => (
+                      <li key={admin.username} className="flex items-center gap-3 py-2.5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">
+                            {admin.full_name || admin.username}
+                          </span>
+                          <span className="block font-mono text-xs text-muted-foreground">
+                            {admin.username} ·{" "}
+                            {admin.admin_role === "principal" ? "Rector" : "Coordinación"}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {newAdmin && (
+                  <Callout
+                    tone="warning"
+                    className="mt-3"
+                    title={"Datos de acceso de " + newAdmin.username}
+                  >
+                    <p className="font-mono text-[13px] tracking-[0.14em]">{newAdmin.pin}</p>
+                    <p className="mt-1 text-xs">
+                      El PIN se muestra una sola vez: anótalo y entrégaselo en persona.
+                    </p>
+                  </Callout>
+                )}
+              </section>
+
+              <section>
+                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
                   <KeyRound className="size-3.5" strokeWidth={1.9} aria-hidden />
                   Datos de acceso
                 </h3>
@@ -201,7 +302,8 @@ export function SchoolPanel({
                   </li>
                 </ul>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Los miembros del colegio escriben este código junto con su usuario y su PIN.
+                  El código identifica al colegio ante el equipo de Lumen. Los miembros entran con
+                  su usuario y su PIN.
                 </p>
                 <button
                   type="button"

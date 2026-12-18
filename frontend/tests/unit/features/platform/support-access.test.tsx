@@ -18,6 +18,7 @@ const SCHOOLS: SchoolSummary[] = [
     teachers: 14,
     covered: 3,
     total: 5,
+    has_admin: true,
   },
 ];
 

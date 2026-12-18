@@ -17,9 +17,14 @@ USERNAME_PATTERN = r"[a-z0-9._-]{3,40}"
 class ProvisionSchoolRequest(BaseModel):
     """Body for POST /v1/platform/schools.
 
-    The school and the administrator that will run it. The account is
-    created with its PIN already set: the team hands the access card
-    over and the administrator signs in with it.
+    The school and, when the team already knows who will run it, its
+    administrator. The account is created with its PIN already set: the
+    team hands the access card over and the administrator signs in with
+    it.
+
+    The administrator is optional: a school can be registered before
+    the team knows who will run it. It stays closed until an
+    administrator is given to it.
     """
 
     school_name: str = Field(min_length=2, max_length=120)
@@ -27,9 +32,12 @@ class ProvisionSchoolRequest(BaseModel):
     # The plans are not managed yet: when the team does not pick one,
     # the school starts with the default plan.
     plan_code: str | None = Field(default=None, max_length=64)
-    # The text the administrator signs in with.
-    admin_username: str = Field(min_length=3, max_length=40)
-    admin_name: str = Field(min_length=2, max_length=120)
+    # The name of the administrator. Without it, the school is created
+    # without one.
+    admin_name: str | None = Field(default=None, max_length=120)
+    # The text the administrator signs in with. When it is missing, one
+    # is built from the name.
+    admin_username: str | None = Field(default=None, max_length=40)
     # The PIN the administrator types. When it is missing, the backend
     # issues one and returns it.
     admin_pin: str | None = Field(default=None, min_length=4, max_length=32)
@@ -38,7 +46,7 @@ class ProvisionSchoolRequest(BaseModel):
     # report it simply does not show it.
     city: str | None = Field(default=None, max_length=120)
 
-    @field_validator("school_name", "short_code", "admin_name")
+    @field_validator("school_name", "short_code")
     @classmethod
     def _strip(cls, value: str) -> str:
         value = value.strip()
@@ -46,10 +54,24 @@ class ProvisionSchoolRequest(BaseModel):
             raise ValueError("must not be blank")
         return value
 
+    @field_validator("admin_name")
+    @classmethod
+    def _strip_optional_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        return value
+
     @field_validator("admin_username")
     @classmethod
-    def _strip_username(cls, value: str) -> str:
+    def _strip_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         value = value.strip().lower()
+        if not value:
+            return None
         if not re.fullmatch(USERNAME_PATTERN, value):
             raise ValueError(
                 "The username can only have lower-case letters, digits, dots, "
@@ -82,13 +104,67 @@ class ProvisionSchoolResponse(BaseModel):
     These are shown once, on the screen of the creation: the code of
     the school, the username of its administrator and the PIN. The
     database keeps only the hash of the PIN.
+
+    The administrator is None when the school was registered without
+    one: it waits for the team to give it one.
     """
 
     school_id: UUID
-    admin_user_id: UUID
-    admin_username: str
-    admin_pin: str
+    admin_user_id: UUID | None = None
+    admin_username: str | None = None
+    admin_pin: str | None = None
     access_code: str
+
+
+class ProvisionSchoolAdminRequest(BaseModel):
+    """Body for POST /v1/platform/schools/{school_id}/admin.
+
+    The name of the administrator is what the team has. The username is
+    optional: when it is missing, one is built from the name.
+    """
+
+    admin_name: str = Field(min_length=2, max_length=120)
+    admin_username: str | None = Field(default=None, max_length=40)
+    # The PIN the administrator types. When it is missing, the backend
+    # issues one and returns it.
+    admin_pin: str | None = Field(default=None, min_length=4, max_length=32)
+
+    @field_validator("admin_name")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be blank")
+        return value
+
+    @field_validator("admin_username")
+    @classmethod
+    def _strip_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip().lower()
+        if not value:
+            return None
+        if not re.fullmatch(USERNAME_PATTERN, value):
+            raise ValueError(
+                "The username can only have lower-case letters, digits, dots, "
+                "hyphens and underscores."
+            )
+        return value
+
+
+class ProvisionSchoolAdminResponse(BaseModel):
+    """The account of the administrator that was just created.
+
+    The PIN travels only in this answer: the database keeps the hash.
+    """
+
+    user_id: UUID
+    username: str
+    pin: str
+    # The rank inside the school: principal when it is the first one,
+    # secundario when the school already had one.
+    admin_role: str
 
 
 class AdminPinResponse(BaseModel):
@@ -101,6 +177,8 @@ class AdminPinResponse(BaseModel):
 
 __all__ = [
     "AdminPinResponse",
+    "ProvisionSchoolAdminRequest",
+    "ProvisionSchoolAdminResponse",
     "ProvisionSchoolRequest",
     "ProvisionSchoolResponse",
 ]

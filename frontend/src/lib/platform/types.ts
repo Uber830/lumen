@@ -118,6 +118,9 @@ export interface SchoolSummary {
   teachers: number;
   covered: number;
   total: number;
+  /** Whether somebody runs the school. A school without an administrator is closed: nobody
+   * can sign in to it yet. */
+  has_admin: boolean;
 }
 
 interface SchoolCatalogItem {
@@ -130,18 +133,28 @@ interface SchoolCatalogItem {
   enabled: boolean;
 }
 
+/** One administrator of a school, as the platform console shows it. */
+export interface SchoolAdminInfo {
+  username: string;
+  full_name: string | null;
+  /** The rank inside the school: the principal runs it, the secondary one helps. */
+  admin_role: string;
+}
+
 export interface SchoolDetail {
   id: string;
   name: string;
   short_code: string;
   city: string | null;
   status: string;
-  /** The digits the members of the school type to sign in. */
+  /** The digits that identify the school before the platform team. */
   access_code: string;
   students: number;
   teachers: number;
   covered: number;
   total: number;
+  /** The administrators of the school. Empty means it is waiting for its first one. */
+  admins: SchoolAdminInfo[];
   catalog: SchoolCatalogItem[];
 }
 
@@ -154,13 +167,25 @@ export interface AdminPinResponse {
 
 export interface RegisteredSchool {
   school_id: string;
-  admin_user_id: string;
+  /** The administrator is null when the school was registered without one: it is waiting
+   * for the team to give it one. */
+  admin_user_id: string | null;
   /** The text the administrator signs in with. */
-  admin_username: string;
+  admin_username: string | null;
   /** The PIN of the administrator, in clear. It is shown once. */
-  admin_pin: string;
-  /** The six digits the members of the school type to sign in. */
+  admin_pin: string | null;
+  /** The six digits that identify the school before the platform team. */
   access_code: string;
+}
+
+/** The administrator the platform team just created, with the data of access. The PIN is
+ * shown once. */
+export interface SchoolAdminCreated {
+  user_id: string;
+  username: string;
+  pin: string;
+  /** The rank inside the school: principal when it is the first one. */
+  admin_role: string;
 }
 
 export interface AuditEntry {
