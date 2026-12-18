@@ -4,8 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Button, PageHeader, SectionCard } from "@/components/ui-kit";
 import { type SchoolMember } from "@/features/academics/types";
-import { AccessDataCard, type AccessCredential } from "@/features/admin/access-data";
-import type { BulkStudentCreated } from "@/lib/school/bulk";
+import { CredentialSheet, type CredentialRow } from "@/features/admin/credential-sheet";
 import {
   useSchoolCourseOptions,
   useSchoolStudents,
@@ -14,7 +13,6 @@ import {
 import { useInviteUser, useUpdateMembership } from "@/lib/users/invitations";
 
 import { BulkStudentsDialog } from "./bulk-dialog";
-import { CredentialsTable } from "./credentials-table";
 import { MemberDialogs } from "./member-dialogs";
 import { NewStudentDialog } from "./new-student-dialog";
 import { PageFootnote } from "./page-footnote";
@@ -25,6 +23,8 @@ import { StudentsList } from "./students-list";
 export function EstudiantesPage() {
   const { session } = useRouteContext({ from: "/admin/estudiantes" });
   const schoolId = session.primarySchoolId;
+  // The name that goes on the sheet of credentials.
+  const schoolName = session.school?.display_name || session.school?.name || "El colegio";
 
   // The list is filtered and paginated in the server. The filter by
   // course is the one the administrator uses the most: the thinking
@@ -44,12 +44,12 @@ export function EstudiantesPage() {
   const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [newCourseId, setNewCourseId] = useState("");
-  const [credentials, setCredentials] = useState<AccessCredential[]>([]);
-  // The bulk creation of a grade: the dialog and the table of credentials
-  // it answers with.
+  // The data of access of the students just created: the username and the
+  // PIN, shown once so the admin can print the card of each person.
+  const [credentials, setCredentials] = useState<CredentialRow[]>([]);
+  // The bulk creation of a grade: the dialog and the credentials it
+  // answers with.
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [bulkCredentials, setBulkCredentials] = useState<BulkStudentCreated[]>([]);
-  const [bulkCourseId, setBulkCourseId] = useState("");
   const [selectedStudent, setSelectedStudent] = useState<SchoolMemberRow | null>(null);
   // The student whose edit form is open.
   const [editingStudent, setEditingStudent] = useState<SchoolMemberRow | null>(null);
@@ -119,7 +119,15 @@ export function EstudiantesPage() {
       // it has material to see from the start.
       ...(newCourseId ? { course_ids: [newCourseId] } : {}),
     });
-    setCredentials((prev) => [{ username: created.username, pin: created.pin }, ...prev]);
+    setCredentials((prev) => [
+      {
+        fullName: fullName.trim(),
+        role: "Estudiante",
+        username: created.username,
+        pin: created.pin,
+      },
+      ...prev,
+    ]);
     setUsername("");
     setFullName("");
     setNewCourseId("");
@@ -155,29 +163,30 @@ export function EstudiantesPage() {
         }
       />
 
-      <div className="print:hidden">
-        <AccessDataCard
-          credentials={credentials}
-          roleLabel="el estudiante"
-          onHide={() => setCredentials([])}
-        />
-      </div>
-
-      <CredentialsTable
-        rows={bulkCredentials}
-        courseLabel={
-          courseOptions.find((course) => course.value === bulkCourseId)?.label ?? "el grado"
-        }
-        onHide={() => setBulkCredentials([])}
+      <CredentialSheet
+        rows={credentials}
+        schoolName={schoolName}
+        subject="estudiantes"
+        onHide={() => setCredentials([])}
       />
 
       <BulkStudentsDialog
         open={bulkOpen}
         setOpen={setBulkOpen}
         courseOptions={courseOptions}
-        onCreated={(rows, courseId) => {
-          setBulkCourseId(courseId);
-          setBulkCredentials(rows);
+        onCreated={(rows) => {
+          // The rows of the grade join the sheet: a PIN that was not
+          // delivered yet has to stay on the table, or the admin would
+          // have to issue another one.
+          setCredentials((prev) => [
+            ...prev,
+            ...rows.map((row) => ({
+              fullName: row.full_name,
+              role: "Estudiante",
+              username: row.username,
+              pin: row.pin,
+            })),
+          ]);
         }}
       />
 

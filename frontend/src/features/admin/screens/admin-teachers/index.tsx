@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { Button, PageHeader, SectionCard } from "@/components/ui-kit";
 import { useCourseSubjects } from "@/features/academics/hooks";
 import type { SchoolMember } from "@/features/academics/types";
-import { AccessDataCard, type AccessCredential } from "@/features/admin/access-data";
 import type { CourseSubjectItem } from "@/features/admin/course-subject-chips";
+import { CredentialSheet, type CredentialRow } from "@/features/admin/credential-sheet";
 import { MemberEditDialog } from "@/features/admin/member-edit-dialog";
 import { MemberManageDialog } from "@/features/admin/member-manage-dialog";
 import {
@@ -24,6 +24,8 @@ import { TeachersToolbar } from "./toolbar";
 export function DocentesPage() {
   const { session } = useRouteContext({ from: "/admin/docentes" });
   const schoolId = session.primarySchoolId;
+  // The name that goes on the sheet of credentials.
+  const schoolName = session.school?.display_name || session.school?.name || "El colegio";
 
   // The list is filtered and paginated in the server: the school may
   // have hundreds of teachers and the browser never sees all of them.
@@ -46,7 +48,7 @@ export function DocentesPage() {
   const [newCourseSubjectId, setNewCourseSubjectId] = useState("");
   // The data of access of the users just created: the username and the
   // PIN, shown once so the admin can print the card of each person.
-  const [credentials, setCredentials] = useState<AccessCredential[]>([]);
+  const [credentials, setCredentials] = useState<CredentialRow[]>([]);
   // The teacher whose management modal is open, and the one being edited.
   const [selectedTeacher, setSelectedTeacher] = useState<SchoolMemberRow | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<SchoolMemberRow | null>(null);
@@ -128,7 +130,15 @@ export function DocentesPage() {
       // assigned to it, so it has material to see from the start.
       ...(newCourseSubjectId ? { course_subject_ids: [newCourseSubjectId] } : {}),
     });
-    setCredentials((prev) => [{ username: created.username, pin: created.pin }, ...prev]);
+    setCredentials((prev) => [
+      {
+        fullName: fullName.trim(),
+        role: "Docente",
+        username: created.username,
+        pin: created.pin,
+      },
+      ...prev,
+    ]);
     setUsername("");
     setFullName("");
     setNewCourseSubjectId("");
@@ -159,9 +169,10 @@ export function DocentesPage() {
         }
       />
 
-      <AccessDataCard
-        credentials={credentials}
-        roleLabel="el docente"
+      <CredentialSheet
+        rows={credentials}
+        schoolName={schoolName}
+        subject="docentes"
         onHide={() => setCredentials([])}
       />
 

@@ -8,6 +8,7 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
 import { SectionCard } from "@/components/ui-kit";
+import { cn } from "@/lib/utils";
 
 export type AccessCredential = {
   /** The text the person signs in with. */
@@ -18,7 +19,15 @@ export type AccessCredential = {
 
 /** A button that copies a secret to the clipboard. When the clipboard is denied (an insecure
  * context, for example) it falls back to a prompt, so the admin can still copy it by hand. */
-function CopyButton({ value, prompt }: { value: string; prompt: string }) {
+export function CopyButton({
+  value,
+  prompt,
+  className,
+}: {
+  value: string;
+  prompt: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -35,7 +44,10 @@ function CopyButton({ value, prompt }: { value: string; prompt: string }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted",
+        className,
+      )}
     >
       {copied ? (
         <>
