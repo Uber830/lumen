@@ -140,13 +140,12 @@ describe("el alta de un colegio", () => {
     await typeInto(inputOf(panel, "Colegio o instituto"), "Colegio del Roble");
     await click(panel, "Registrar colegio");
 
-    expect(panel.textContent).toContain("Entrar como administrador");
+    expect(panel.textContent).toContain("Ver como administrador");
 
-    await typeInto(inputOf(panel, "Motivo de la ayuda"), "El colegio pidió cargar sus estudiantes");
-    await click(panel, "Entrar como administrador");
+    await click(panel, "Ver como administrador");
 
     expect(post).toHaveBeenCalledWith(`/v1/platform/schools/${SCHOOL_ID}/admin-session`, {
-      reason: "El colegio pidió cargar sus estudiantes",
+      reason: "El colegio pidió que le carguemos su equipo.",
     });
     // La sesión cambió el alcance: la página se carga de nuevo.
     expect(assign).toHaveBeenCalledWith("/admin");

@@ -19,6 +19,10 @@ import {
 } from "@/lib/platform/hooks";
 import type { RegisteredSchool, SchoolAdminCreated } from "@/lib/platform/types";
 
+// The reason of the help: the console opens it when the school asks
+// for it.
+const HELP_REASON = "El colegio pidió que le carguemos su equipo.";
+
 /** The onboarding of a school, in two steps.
  *
  * The first step registers the school: the team only writes what it knows
@@ -41,8 +45,6 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
   const [adminName, setAdminName] = useState("");
   const [adminUsername, setAdminUsername] = useState("");
   const [admin, setAdmin] = useState<SchoolAdminCreated | null>(null);
-  // The help: the team enters the school as its administrator.
-  const [helpReason, setHelpReason] = useState("");
   // The erasure of an alta that was a mistake.
   const [erasing, setErasing] = useState(false);
   const [eraseName, setEraseName] = useState("");
@@ -56,7 +58,6 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
     setAdminName("");
     setAdminUsername("");
     setAdmin(null);
-    setHelpReason("");
     setErasing(false);
     setEraseName("");
     register.reset();
@@ -103,15 +104,12 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
 
   /** Open the help: the team enters the school as its administrator. */
   async function onStartHelp() {
-    if (!created || helpReason.trim().length === 0) {
-      setProblem("Escribe el motivo de la ayuda: el caso que se trabaja.");
-      return;
-    }
+    if (!created) return;
     setProblem(null);
     try {
       await startSession.mutateAsync({
         schoolId: created.school_id,
-        reason: helpReason.trim(),
+        reason: HELP_REASON,
       });
       reset();
       onClose();
@@ -225,21 +223,14 @@ export function RegisterSchool({ open, onClose }: { open: boolean; onClose: () =
                 administradores? Entras como su administrador: la ayuda caduca sola y queda en la
                 auditoría.
               </p>
-              <input
-                value={helpReason}
-                onChange={(event) => setHelpReason(event.target.value)}
-                placeholder="Motivo de la ayuda"
-                aria-label="Motivo de la ayuda"
-                className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
-              />
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   icon={LogIn}
                   size="sm"
                   onClick={() => void onStartHelp()}
-                  disabled={startSession.isPending || helpReason.trim().length === 0}
+                  disabled={startSession.isPending}
                 >
-                  {startSession.isPending ? "Entrando..." : "Entrar como administrador"}
+                  {startSession.isPending ? "Entrando..." : "Ver como administrador"}
                 </Button>
                 {!erasing ? (
                   <Button variant="ghost" size="sm" icon={Trash2} onClick={() => setErasing(true)}>
