@@ -77,7 +77,9 @@ function Colegios() {
         }
       />
 
-      <section className="surface-card overflow-hidden">
+      {/* The box of the schools breathes like the rail: the same margin
+          on every side, and the columns that do not fit are folded away. */}
+      <section className="surface-card mx-3 mb-[18px] overflow-hidden">
         <Toolbar>
           <SearchField
             value={q}
@@ -151,13 +153,13 @@ function Colegios() {
                     <th scope="col" className="px-5 py-3 font-semibold">
                       Colegio
                     </th>
-                    <th scope="col" className="px-5 py-3 font-semibold">
+                    <th scope="col" className="px-5 py-3 font-semibold max-[899px]:hidden">
                       Estudiantes
                     </th>
-                    <th scope="col" className="px-5 py-3 font-semibold">
+                    <th scope="col" className="px-5 py-3 font-semibold max-[899px]:hidden">
                       Docentes
                     </th>
-                    <th scope="col" className="px-5 py-3 font-semibold">
+                    <th scope="col" className="px-5 py-3 font-semibold max-[1179px]:hidden">
                       Cobertura
                     </th>
                     <th scope="col" className="px-5 py-3 font-semibold">
@@ -188,21 +190,21 @@ function Colegios() {
                           {[school.short_code, school.city].filter(Boolean).join(" · ")}
                         </span>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 max-[899px]:hidden">
                         {school.students > 0 ? (
                           school.students.toLocaleString("es-CO")
                         ) : (
                           <span className="text-muted-foreground">Sin reportar</span>
                         )}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 max-[899px]:hidden">
                         {school.teachers > 0 ? (
                           school.teachers.toLocaleString("es-CO")
                         ) : (
                           <span className="text-muted-foreground">Sin reportar</span>
                         )}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 max-[1179px]:hidden">
                         <span className="flex items-center gap-2">
                           <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
                             <span
