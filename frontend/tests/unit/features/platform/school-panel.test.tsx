@@ -90,13 +90,13 @@ describe("el panel del colegio en la consola de plataforma", () => {
     mocks.detail = detail();
   });
 
-  it("ofrece la ayuda: entrar como administrador del colegio", async () => {
+  it("ofrece la ayuda dentro de los datos de acceso", async () => {
     const { panel, cleanup } = await render();
 
-    expect(panel.textContent).toContain("Ayuda al colegio");
-    expect(panel.textContent).toContain("Entrar como administrador");
-    // Sin motivo la ayuda no se abre: el motivo va al caso de la auditoría.
-    expect(buttonOf(panel, "Entrar como administrador").disabled).toBe(true);
+    expect(panel.textContent).toContain("Datos de acceso");
+    expect(panel.textContent).toContain("Ver como administrador");
+    // La sección "El colegio" ya no está en el panel.
+    expect(panel.textContent).not.toContain("Los grados, los estudiantes y los docentes");
 
     await cleanup();
   });
@@ -109,16 +109,15 @@ describe("el panel del colegio en la consola de plataforma", () => {
     });
     const { panel, cleanup } = await render();
 
-    await typeInto(inputOf(panel, "Motivo de la ayuda"), "El colegio pidió cargar sus estudiantes");
     await act(async () => {
-      buttonOf(panel, "Entrar como administrador").dispatchEvent(
+      buttonOf(panel, "Ver como administrador").dispatchEvent(
         new MouseEvent("click", { bubbles: true }),
       );
     });
 
     expect(mocks.startSession).toHaveBeenCalledWith({
       schoolId: SCHOOL_ID,
-      reason: "El colegio pidió cargar sus estudiantes",
+      reason: "El colegio pidió que le carguemos su equipo.",
     });
 
     await cleanup();

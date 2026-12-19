@@ -3,7 +3,6 @@ import {
   BookOpen,
   Check,
   KeyRound,
-  LifeBuoy,
   LogIn,
   Trash2,
   UserPlus,
@@ -27,13 +26,12 @@ import {
   useStartAdminSession,
 } from "@/lib/platform/hooks";
 import type { AdminPinResponse, SchoolAdminCreated } from "@/lib/platform/types";
-import {
-  MATERIAL_STATUS_LABEL,
-  MATERIAL_STATUS_TONE,
-  SCHOOL_STATUS_LABEL,
-  SCHOOL_STATUS_TONE,
-} from "@/lib/platform/types";
+import { MATERIAL_STATUS_LABEL, MATERIAL_STATUS_TONE } from "@/lib/platform/types";
 import { cn } from "@/lib/utils";
+
+// The reason of the help: the console opens it from the panel of the
+// school, when the school already asked for it.
+const HELP_REASON = "El colegio pidió que le carguemos su equipo.";
 
 /** Figures and catalog coverage; a 409 lists the schools to confirm. */
 export function SchoolPanel({
@@ -66,8 +64,6 @@ export function SchoolPanel({
   const [adminName, setAdminName] = useState("");
   const [adminUsername, setAdminUsername] = useState("");
   const [newAdmin, setNewAdmin] = useState<SchoolAdminCreated | null>(null);
-  // The help: the reason of the case, written when the session opens.
-  const [helpReason, setHelpReason] = useState("");
   // The erasure: the name the team has to write to confirm it.
   const [erasing, setErasing] = useState(false);
   const [eraseName, setEraseName] = useState("");
@@ -150,17 +146,13 @@ export function SchoolPanel({
 
   /** Open the help: the team enters the school as its administrator. */
   async function onStartHelp() {
-    if (!detail || helpReason.trim().length === 0) {
-      setProblem("Escribe el motivo de la ayuda: el caso que se trabaja.");
-      return;
-    }
+    if (!detail) return;
     setProblem(null);
     try {
       await startSession.mutateAsync({
         schoolId: detail.id,
-        reason: helpReason.trim(),
+        reason: HELP_REASON,
       });
-      setHelpReason("");
       setNotice("Ya estás dentro del colegio: puedes cargarle sus personas desde su panel.");
       // The scope of the session changed: the page is loaded again so
       // the panel of the school opens with it.
@@ -248,45 +240,6 @@ export function SchoolPanel({
 
           {detail && (
             <>
-              <section>
-                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
-                  El colegio
-                </h3>
-                <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-sm">
-                  <dt className="text-muted-foreground">Estado</dt>
-                  <dd>
-                    <StatusPill
-                      label={SCHOOL_STATUS_LABEL[detail.status] ?? detail.status}
-                      tone={SCHOOL_STATUS_TONE[detail.status] ?? "muted"}
-                    />
-                  </dd>
-                  <dt className="text-muted-foreground">Estudiantes</dt>
-                  <dd>
-                    {detail.students > 0 ? (
-                      detail.students.toLocaleString("es-CO")
-                    ) : (
-                      <span className="text-muted-foreground">Sin reportar</span>
-                    )}
-                  </dd>
-                  <dt className="text-muted-foreground">Docentes</dt>
-                  <dd>
-                    {detail.teachers > 0 ? (
-                      detail.teachers.toLocaleString("es-CO")
-                    ) : (
-                      <span className="text-muted-foreground">Sin reportar</span>
-                    )}
-                  </dd>
-                  <dt className="text-muted-foreground">Material</dt>
-                  <dd>
-                    {detail.covered} de {detail.total} piezas publicadas
-                  </dd>
-                </dl>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Los grados, los estudiantes y los docentes los carga y los actualiza el
-                  administrador del colegio.
-                </p>
-              </section>
-
               <section>
                 <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
                   <Users className="size-3.5" strokeWidth={1.9} aria-hidden />
@@ -400,6 +353,123 @@ export function SchoolPanel({
                     </p>
                   </Callout>
                 )}
+
+                {/* La ayuda de arranque: el equipo entra al colegio como su
+                    administrador cuando el colegio lo pide. */}
+                <div className="mt-4 space-y-3 rounded-lg border border-border bg-muted/40 px-3 py-3">
+                  <p className="text-xs text-muted-foreground">
+                    Un colegio que está empezando puede pedirle al equipo que le cargue sus
+                    estudiantes, sus docentes o sus administradores. La ayuda caduca sola y queda en
+                    la auditoría.
+                  </p>
+                  {activeSession ? (
+                    <>
+                      <p className="text-xs text-warning">
+                        {activeSession.full_name ?? activeSession.username} está dentro como
+                        administrador. La sesión termina sola a las{" "}
+                        {new Date(activeSession.expires_at).toLocaleString("es-CO", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        .
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          icon={LogIn}
+                          size="sm"
+                          onClick={() => window.location.assign("/admin")}
+                        >
+                          Ir al panel del colegio
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void onCloseHelp(activeSession.membership_id)}
+                          disabled={closeSession.isPending}
+                        >
+                          Salir del colegio
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <Button
+                      icon={LogIn}
+                      size="sm"
+                      onClick={() => void onStartHelp()}
+                      disabled={startSession.isPending}
+                    >
+                      {startSession.isPending ? "Entrando..." : "Ver como administrador"}
+                    </Button>
+                  )}
+                </div>
+
+                {/* El borrado del colegio, con la confirmación escrita. */}
+                <div className="mt-3 space-y-3 rounded-lg border border-destructive/30 px-3 py-3">
+                  {!erasing ? (
+                    <>
+                      <p className="text-xs text-muted-foreground">
+                        Borra el colegio con todo lo que tiene: sus personas, sus cursos y sus
+                        notas. No se puede deshacer.
+                      </p>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon={Trash2}
+                        onClick={() => {
+                          setErasing(true);
+                          setEraseName("");
+                          setFigures(null);
+                          setProblem(null);
+                        }}
+                      >
+                        Borrar el colegio
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs text-destructive">
+                        Escribe <strong>{detail.name}</strong> para confirmar. Se borra todo: no hay
+                        vuelta atrás.
+                      </p>
+                      {figures && (
+                        <p className="text-xs text-destructive">
+                          El colegio tiene {figures.students} estudiante(s) y {figures.teachers}{" "}
+                          docente(s): se van con él.
+                        </p>
+                      )}
+                      <input
+                        value={eraseName}
+                        onChange={(event) => setEraseName(event.target.value)}
+                        placeholder={detail.name}
+                        aria-label="El nombre del colegio"
+                        className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => void onEraseSchool()}
+                          disabled={eraseName.trim() !== detail.name || eraseSchool.isPending}
+                        >
+                          {eraseSchool.isPending ? "Borrando..." : "Borrar para siempre"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setErasing(false);
+                            setEraseName("");
+                            setFigures(null);
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </section>
 
               <section>
@@ -438,139 +508,6 @@ export function SchoolPanel({
                   El interruptor habilita o retira el material para este colegio. El cambio aplica
                   de inmediato.
                 </p>
-              </section>
-
-              <section>
-                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
-                  <LifeBuoy className="size-3.5" strokeWidth={1.9} aria-hidden />
-                  Ayuda al colegio
-                </h3>
-                {activeSession ? (
-                  <div className="space-y-3 rounded-lg border border-warning/40 bg-warning-soft px-3 py-3">
-                    <p className="text-xs text-warning">
-                      {activeSession.full_name ?? activeSession.username} está dentro como
-                      administrador. La sesión termina sola a las{" "}
-                      {new Date(activeSession.expires_at).toLocaleString("es-CO", {
-                        day: "2-digit",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      .
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        icon={LogIn}
-                        size="sm"
-                        onClick={() => window.location.assign("/admin")}
-                      >
-                        Ir al panel del colegio
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void onCloseHelp(activeSession.membership_id)}
-                        disabled={closeSession.isPending}
-                      >
-                        Salir del colegio
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3 rounded-lg border border-border bg-muted/40 px-3 py-3">
-                    <p className="text-xs text-muted-foreground">
-                      Un colegio que está empezando puede pedirle al equipo que le cargue sus
-                      estudiantes, sus docentes o sus administradores. La ayuda entra como su
-                      administrador, caduca sola y queda en la auditoría.
-                    </p>
-                    <label className="grid gap-1 text-sm">
-                      <span className="text-xs font-medium">Motivo de la ayuda</span>
-                      <input
-                        value={helpReason}
-                        onChange={(event) => setHelpReason(event.target.value)}
-                        placeholder="El colegio pidió que le carguemos sus estudiantes"
-                        aria-label="Motivo de la ayuda"
-                        className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
-                      />
-                    </label>
-                    <Button
-                      icon={LogIn}
-                      size="sm"
-                      onClick={() => void onStartHelp()}
-                      disabled={startSession.isPending || helpReason.trim().length === 0}
-                    >
-                      {startSession.isPending ? "Entrando..." : "Entrar como administrador"}
-                    </Button>
-                  </div>
-                )}
-              </section>
-
-              <section>
-                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-3">
-                  <Trash2 className="size-3.5" strokeWidth={1.9} aria-hidden />
-                  Borrar el colegio
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Borra el colegio con todo lo que tiene: sus personas, sus cursos y sus notas. No
-                  se puede deshacer.
-                </p>
-                {!erasing ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    icon={Trash2}
-                    className="mt-3"
-                    onClick={() => {
-                      setErasing(true);
-                      setEraseName("");
-                      setFigures(null);
-                      setProblem(null);
-                    }}
-                  >
-                    Borrar el colegio
-                  </Button>
-                ) : (
-                  <div className="mt-3 space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft px-3 py-3">
-                    <p className="text-xs text-destructive">
-                      Escribe <strong>{detail.name}</strong> para confirmar. Se borra todo: no hay
-                      vuelta atrás.
-                    </p>
-                    {figures && (
-                      <p className="text-xs text-destructive">
-                        El colegio tiene {figures.students} estudiante(s) y {figures.teachers}{" "}
-                        docente(s): se van con él.
-                      </p>
-                    )}
-                    <input
-                      value={eraseName}
-                      onChange={(event) => setEraseName(event.target.value)}
-                      placeholder={detail.name}
-                      aria-label="El nombre del colegio"
-                      className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={() => void onEraseSchool()}
-                        disabled={eraseName.trim() !== detail.name || eraseSchool.isPending}
-                      >
-                        {eraseSchool.isPending ? "Borrando..." : "Borrar para siempre"}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setErasing(false);
-                          setEraseName("");
-                          setFigures(null);
-                        }}
-                      >
-                        Cancelar
-                      </Button>
-                    </div>
-                  </div>
-                )}
               </section>
 
               {pendingRemoval && pendingRemoval.length > 0 && (
